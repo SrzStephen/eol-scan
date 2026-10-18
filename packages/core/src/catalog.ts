@@ -49,7 +49,7 @@ export function buildCatalog(raw: RawCatalogFile): Catalog {
     get,
     resolve(ecosystem, name) {
       let n = name;
-      if (ecosystem === 'docker') n = n.replace(/^(index\.)?docker\.io\//, '');
+      if (ecosystem === 'docker') n = n.replace(/^(index\.)?docker\.io\//, '').replace(/^library\//, '');
       const viaPurl = byPurl.get(normalisePurl(`pkg:${ecosystem}/${n}`));
       if (viaPurl) return viaPurl;
       const table = aliasTable(ecosystem);

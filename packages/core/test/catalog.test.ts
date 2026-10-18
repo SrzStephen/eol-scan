@@ -14,6 +14,7 @@ it.each([
   ['npm', '@angular/core', 'angular'], ['npm', 'next', 'nextjs'], ['pypi', 'Django', 'django'], ['gem', 'rails', 'rails'],
   ['maven', 'org.springframework.boot/spring-boot', 'spring-boot'], ['composer', 'laravel/framework', 'laravel'],
   ['runtime', 'node', 'nodejs'], ['runtime', 'golang', 'go'],
+  ['docker', 'library/alpine', 'alpine-linux'], ['docker', 'docker.io/library/ubuntu', 'ubuntu'],
 ])('resolve(%s, %s) → %s', (eco, name, product) => expect(cat.resolve(eco as Ecosystem, name)?.name).toBe(product));
 it('returns undefined for libraries endoflife.date does not track', () => expect(cat.resolve('npm', 'left-pad')).toBeUndefined());
 it('normalisePurl', () => {
