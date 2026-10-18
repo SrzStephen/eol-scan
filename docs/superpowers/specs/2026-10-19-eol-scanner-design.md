@@ -309,7 +309,7 @@ Config errors: a diagnostic on `.eolrc.toml` (with position); CLI exit 2.
   - Colours are contributed theme colours `eol.redColor` (`#e51400`), `eol.orangeColor`
     (`#f48c06`), `eol.yellowColor` (`#e5c400`), so users can change them in
     `workbench.colorCustomizations`.
-- **Status bar:** `$(shield) EOL n🔴 n🟠 n🟡`; clicking it focuses the tree. When data is stale
+- **Status bar:** `$(shield) EOL n🔴 n🟡 n🟠`; clicking it focuses the tree. When data is stale
   or offline: `$(warning) EOL data Nd old`.
 - **Settings (display only):** `eol.severity.red|orange|yellow`,
   `eol.decorations.gutter|overviewRuler|inlineText`, `eol.tree.groupBy`, `eol.serverPath`,
