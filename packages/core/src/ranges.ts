@@ -1,4 +1,4 @@
-import { minVersion, validRange } from 'semver';
+import { Range, minVersion, validRange } from 'semver';
 
 export type RangeFlavor = 'npm' | 'pep440' | 'ruby' | 'composer';
 
@@ -15,10 +15,15 @@ export function lowerBound(range: string, flavor: RangeFlavor): string | undefin
   if (flavor === 'npm') {
     try {
       if (validRange(range) === null) return undefined;
-      const min = minVersion(range)?.version;
-      if (min === undefined) return undefined;
-      // semver reports 0.0.0 for '*' and upper-bound-only ranges; treat as no lower bound unless a 0 was written.
-      return min === '0.0.0' && !/0/.test(range) ? undefined : min;
+      // minVersion reports 0.0.0 for '*' and upper-bound-only ranges ('<10', '<=20'), which have no
+      // real lower bound. Decide from the parsed comparators: some comparator must be a non-ANY
+      // one with an operator other than '<' / '<=' (semver normalises '>=0.0.0' to ANY and '0.x'
+      // to '<1.0.0-0', so those explicit-zero lower bounds are recognised from the text instead).
+      const hasLower = new Range(range).set.some((comps) =>
+        comps.some((c) => c.value !== '' && c.operator !== '<' && c.operator !== '<='));
+      const explicitZero = /(^|[\s|=^~])v?0(\.(0|x|\*|X))*(?![\d.])/.test(range);
+      if (!hasLower && !explicitZero) return undefined;
+      return minVersion(range)?.version;
     } catch {
       return undefined;
     }

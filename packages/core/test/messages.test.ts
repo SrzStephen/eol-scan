@@ -44,6 +44,17 @@ it('null dates', () => {
   expect(formatMessage({ product: 'x', cycle: '1', source: 'image', context: 'c', release: o1, classification: classify(o1, T, tiers) }))
     .toBe('x 1 active support has ended; security fixes only (c).');
 });
+it('latest omitted or without eolFrom', () => {
+  const r: Release = { name: 'x', codename: null, label: 'x', releaseDate: '2020-01-01', isLts: false, isEol: true, eolFrom: '2024-01-01', isMaintained: false, latest: null };
+  const input = { product: 'x', cycle: '1', source: 'image' as Source, context: 'c', release: r, classification: classify(r, T, tiers) };
+  expect(formatMessage(input)).toBe('x 1 reached end of life on 2024-01-01 (c).');
+  expect(formatMessage({ ...input, latest: { ...r, name: '9', isEol: false, eolFrom: null } })).toBe('x 1 reached end of life on 2024-01-01 (c). Latest supported: 9.');
+});
+it('orange with null eolFrom omits until', () => {
+  const r: Release = { name: 'x', codename: null, label: 'x', releaseDate: '2020-01-01', isLts: false, isEol: false, eolFrom: null, isEoas: true, eoasFrom: '2025-01-01', isMaintained: true, latest: null };
+  expect(formatMessage({ product: 'x', cycle: '1', source: 'image', context: 'c', release: r, classification: classify(r, T, tiers) }))
+    .toBe('x 1 active support ended on 2025-01-01; security fixes only (c).');
+});
 it('unknown', () => {
   expect(unknownMessage('python', '9.9', 'Dockerfile FROM python:9.9', true)).toBe('Could not match python 9.9 to an endoflife.date release (Dockerfile FROM python:9.9).');
   expect(unknownMessage('myimage', '1.0', 'Dockerfile FROM myimage:1.0', false)).toBe('myimage is not tracked by endoflife.date (Dockerfile FROM myimage:1.0).');
