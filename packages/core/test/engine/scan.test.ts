@@ -104,6 +104,21 @@ describe('scan', () => {
     const r = await scan({ root: repo('basic'), files: ['.nvmrc', 'README.md'], config: DEFAULT_CONFIG, catalog: cat, today: T });
     expect(r.items.map(i => i.file)).toEqual(['.nvmrc']);
   });
+  it('files option: absolute path inside root is found', async () => {
+    const r = await scan({ root: repo('basic'), files: [join(repo('basic'), '.nvmrc')], config: DEFAULT_CONFIG, catalog: cat, today: T });
+    expect(r.items.map(i => i.file)).toEqual(['.nvmrc']);
+    expect(r.errors).toEqual([]);
+  });
+  it('files option: .. path resolving inside root is found', async () => {
+    const r = await scan({ root: repo('basic'), files: ['node_modules/../.nvmrc'], config: DEFAULT_CONFIG, catalog: cat, today: T });
+    expect(r.items.map(i => i.file)).toEqual(['.nvmrc']);
+  });
+  it('files option: path outside root yields a ScanError and no finding', async () => {
+    const outside = join(repo('mixed'), '.nvmrc');
+    const r = await scan({ root: repo('basic'), files: [outside, '../mixed/.nvmrc'], config: DEFAULT_CONFIG, catalog: cat, today: T });
+    expect(r.items).toEqual([]);
+    expect(r.errors.map(e => e.file)).toEqual([outside, '../mixed/.nvmrc']);
+  });
   it('exclude globs from config apply', async () => {
     const config = parseConfig('exclude = ["skip/**"]\n', 'x').config;
     const r = await scan({ root: repo('excl'), config, catalog: cat, today: T });

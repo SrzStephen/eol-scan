@@ -1,7 +1,9 @@
+import { isAbsolute, relative, resolve } from 'node:path';
 import picomatch from 'picomatch';
 import { glob } from 'tinyglobby';
 import { DEFAULT_EXCLUDES, type Config } from '../config/defaults.js';
 import type { Detector } from '../detectors/types.js';
+import type { ScanError } from './scan.js';
 
 const norm = (p: string): string => p.replace(/\\/g, '/').replace(/^\.\//, '');
 
@@ -15,7 +17,7 @@ export function excludePatterns(config: Config): string[] {
 }
 
 export async function collectFiles(
-  root: string, detectors: Detector[], config: Config, files?: string[],
+  root: string, detectors: Detector[], config: Config, files?: string[], errors?: ScanError[],
 ): Promise<{ path: string; detectors: Detector[] }[]> {
   const matchers = detectors.map((d) => ({ d, m: picomatch(globsFor(d, config).map(norm), { dot: true }) }));
   const assign = (path: string): Detector[] => matchers.filter((x) => x.m(path)).map((x) => x.d);
@@ -24,7 +26,13 @@ export async function collectFiles(
   let paths: string[];
   if (files) {
     const isExcluded = picomatch(exclude.map(norm), { dot: true });
-    paths = [...new Set(files.map(norm))].filter((p) => !isExcluded(p));
+    const rel: string[] = [];
+    for (const f of files) {
+      const r = norm(relative(root, resolve(root, f)));
+      if (r === '..' || r.startsWith('../') || isAbsolute(r)) errors?.push({ file: f, message: 'Path is outside the scan root' });
+      else rel.push(r);
+    }
+    paths = [...new Set(rel)].filter((p) => !isExcluded(p));
   } else {
     const patterns = [...new Set(detectors.flatMap((d) => globsFor(d, config)))];
     paths = patterns.length === 0 ? [] : await glob(patterns, { cwd: root, dot: true, ignore: exclude, onlyFiles: true });

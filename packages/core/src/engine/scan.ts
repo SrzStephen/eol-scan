@@ -39,7 +39,7 @@ export async function scan(opts: ScanOptions): Promise<ScanResult> {
   const { root, config, catalog, today } = opts;
   const detectors = opts.detectors ?? allDetectors;
   const errors: ScanError[] = [];
-  const collected = await collectFiles(root, detectors, config, opts.files);
+  const collected = await collectFiles(root, detectors, config, opts.files, errors);
 
   const textCache = new Map<string, string | undefined>();
   const text = (rel: string): string | undefined => {
