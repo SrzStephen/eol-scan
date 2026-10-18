@@ -9,3 +9,5 @@ export * from './config/load.js';
 export * from './config/ignore.js';
 export * from './config/append.js';
 export * from './detectors/index.js';
+export * from './engine/scan.js';
+export * from './protocol.js';

@@ -1,0 +1,125 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { Catalog } from '../catalog.js';
+import { classify } from '../classify.js';
+import { matchIgnore } from '../config/ignore.js';
+import type { Config } from '../config/defaults.js';
+import { allDetectors } from '../detectors/index.js';
+import type { Detector, Finding } from '../detectors/types.js';
+import { formatMessage, latestSupported, unknownMessage } from '../messages.js';
+import { matchCycle } from '../matcher.js';
+import type { Ecosystem, Range, Source, Tier } from '../types.js';
+import { collectFiles } from './collect.js';
+import { hasInlineIgnore } from './inline-ignore.js';
+import { resolvePrecedence } from './resolve.js';
+
+export { collectFiles } from './collect.js';
+export { hasInlineIgnore } from './inline-ignore.js';
+export { resolvePrecedence } from './resolve.js';
+
+export interface InventoryItem {
+  id: string;
+  detector: string; ecosystem: Ecosystem; name: string; rawVersion: string; version?: string; source: Source; context: string;
+  file: string; range: Range; anchorFile: string; anchorRange: Range;
+  product?: string; productLabel?: string; cycle?: string; releaseDate?: string; latestPatch?: string;
+  tier: Tier; kind?: 'eol' | 'eoas'; date?: string; daysUntil?: number;
+  message: string; link?: string;
+  latest?: { cycle: string; eolFrom: string | null };
+  ignoredBy?: { kind: 'config'; index: number; line: number; hasReason: boolean } | { kind: 'inline' };
+}
+export interface ScanError { file: string; message: string }
+export interface ScanResult { items: InventoryItem[]; errors: ScanError[] }
+export interface ScanOptions { root: string; files?: string[]; config: Config; catalog: Catalog; today: string; detectors?: Detector[] }
+
+function readText(root: string, rel: string): string | undefined {
+  try { return readFileSync(join(root, rel), 'utf8'); } catch { return undefined; }
+}
+
+export async function scan(opts: ScanOptions): Promise<ScanResult> {
+  const { root, config, catalog, today } = opts;
+  const detectors = opts.detectors ?? allDetectors;
+  const errors: ScanError[] = [];
+  const collected = await collectFiles(root, detectors, config, opts.files);
+
+  const textCache = new Map<string, string | undefined>();
+  const text = (rel: string): string | undefined => {
+    if (!textCache.has(rel)) textCache.set(rel, readText(root, rel));
+    return textCache.get(rel);
+  };
+  const ctx = { readFile: text };
+
+  let findings: Finding[] = [];
+  for (const { path, detectors: ds } of collected) {
+    const content = text(path);
+    if (content === undefined) { errors.push({ file: path, message: 'Could not read file' }); continue; }
+    for (const d of ds) {
+      try {
+        findings.push(...d.detect({ path, text: content }, ctx));
+      } catch (e) {
+        errors.push({ file: path, message: e instanceof Error ? e.message : String(e) });
+      }
+    }
+  }
+
+  findings = findings.flatMap((f) => {
+    const product = f.product ?? catalog.resolve(f.ecosystem, f.name)?.name;
+    if (product === undefined && f.optional) return [];
+    return [product === undefined ? f : { ...f, product }];
+  });
+  findings = resolvePrecedence(findings);
+
+  const items = findings.map((f): InventoryItem => {
+    const anchorFile = f.anchor?.file ?? f.file;
+    const anchorRange = f.anchor?.range ?? f.range;
+    const base = {
+      detector: f.detector, ecosystem: f.ecosystem, name: f.name, rawVersion: f.rawVersion, source: f.source, context: f.context,
+      file: f.file, range: f.range, anchorFile, anchorRange,
+      ...(f.version !== undefined ? { version: f.version } : {}),
+    };
+    const product = f.product !== undefined ? catalog.get(f.product) : undefined;
+    const release = product && f.version !== undefined ? matchCycle(product, f.version, catalog.codenames(product.name)) : undefined;
+    let item: InventoryItem;
+    if (!product || !release) {
+      item = {
+        id: `${anchorFile}:${anchorRange.start.line}:${f.product ?? f.name}:${f.version ?? f.rawVersion}`,
+        ...base, tier: 'unknown',
+        ...(f.product !== undefined ? { product: f.product } : {}),
+        ...(product ? { productLabel: product.label, link: `https://endoflife.date/${product.name}` } : {}),
+        message: unknownMessage(f.name, f.rawVersion, f.context, product !== undefined),
+      };
+    } else {
+      const c = classify(release, today, config.tiers);
+      const latest = c.tier === 'ok' ? undefined : latestSupported(product, today);
+      item = {
+        id: `${anchorFile}:${anchorRange.start.line}:${product.name}:${f.version ?? f.rawVersion}`,
+        ...base, product: product.name, productLabel: product.label, cycle: release.name, releaseDate: release.releaseDate,
+        ...(release.latest ? { latestPatch: release.latest.name } : {}),
+        tier: c.tier,
+        ...(c.kind !== undefined ? { kind: c.kind } : {}),
+        ...(c.date !== undefined ? { date: c.date } : {}),
+        ...(c.daysUntil !== undefined ? { daysUntil: c.daysUntil } : {}),
+        message: formatMessage({
+          product: product.name, cycle: release.name, source: f.source, context: f.context,
+          release, classification: c, ...(latest ? { latest } : {}),
+        }),
+        link: `https://endoflife.date/${product.name}`,
+        ...(latest ? { latest: { cycle: latest.name, eolFrom: latest.eolFrom } } : {}),
+      };
+    }
+    const anchorText = text(anchorFile);
+    if (anchorText !== undefined && hasInlineIgnore(anchorText, anchorRange.start.line)) {
+      item.ignoredBy = { kind: 'inline' };
+    } else {
+      const rule = matchIgnore({ file: anchorFile, ...(item.product !== undefined ? { product: item.product } : {}), ...(item.cycle !== undefined ? { cycle: item.cycle } : {}) }, config.ignore, today);
+      if (rule) item.ignoredBy = { kind: 'config', index: rule.index, line: rule.line, hasReason: !!rule.reason };
+    }
+    return item;
+  });
+
+  const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+  items.sort((a, b) =>
+    cmp(a.anchorFile, b.anchorFile) || a.anchorRange.start.line - b.anchorRange.start.line
+    || cmp(a.file, b.file) || a.range.start.line - b.range.start.line || a.range.start.character - b.range.start.character
+    || cmp(a.id, b.id));
+  return { items, errors };
+}
