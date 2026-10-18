@@ -11,6 +11,9 @@ it('npm upper-bound-only ranges with a 0 in the text have no lower bound', () =>
   expect(lowerBound('<10', 'npm')).toBeUndefined();
   expect(lowerBound('<=20', 'npm')).toBeUndefined();
 });
+it.each(['<=0', '<=0.0.0', '<=0.x', '<=0 || <=5', '<0'])('npm upper-bound-only %s has no lower bound', (r) => {
+  expect(lowerBound(r, 'npm')).toBeUndefined();
+});
 it('npm explicit zero lower bounds are kept', () => {
   expect(lowerBound('>=0.0.0', 'npm')).toBe('0.0.0');
   expect(lowerBound('0.x', 'npm')).toBe('0.0.0');

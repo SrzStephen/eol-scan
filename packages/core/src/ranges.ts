@@ -18,10 +18,11 @@ export function lowerBound(range: string, flavor: RangeFlavor): string | undefin
       // minVersion reports 0.0.0 for '*' and upper-bound-only ranges ('<10', '<=20'), which have no
       // real lower bound. Decide from the parsed comparators: some comparator must be a non-ANY
       // one with an operator other than '<' / '<=' (semver normalises '>=0.0.0' to ANY and '0.x'
-      // to '<1.0.0-0', so those explicit-zero lower bounds are recognised from the text instead).
+      // to '<1.0.0-0', so those explicit-zero lower bounds are recognised from the text instead, looking only at clauses that do not start with '<' or '<=').
       const hasLower = new Range(range).set.some((comps) =>
         comps.some((c) => c.value !== '' && c.operator !== '<' && c.operator !== '<='));
-      const explicitZero = /(^|[\s|=^~])v?0(\.(0|x|\*|X))*(?![\d.])/.test(range);
+      const explicitZero = range.replace(/(>=|<=|[<>=^~])\s+/g, '$1').split(/\|\||\s+/)
+        .some((cl) => !cl.startsWith('<') && /^(>=|=|\^|~)?v?0(\.(0|x|\*|X))*$/.test(cl));
       if (!hasLower && !explicitZero) return undefined;
       return minVersion(range)?.version;
     } catch {
