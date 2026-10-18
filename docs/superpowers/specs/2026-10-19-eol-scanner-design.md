@@ -31,24 +31,37 @@ that is end of life, has lost security support, or is about to.
 
 ## 2. Tiers and classification
 
+**What the API fields mean.** These were checked against the API v1 OpenAPI spec and live
+data during planning:
+- **`eol`** is the end of **security** support for most products; 207 products label the
+  phase before it "Security Support".
+- **`eoas`** is the end of **active** support, i.e. bug fixes. Python 3.13, Node 22 and
+  Django 5.2 all have `isEoas: true` today while still getting security fixes.
+- **`eoes`** (extended support) is not used in v1.
+
 | Tier | Condition (evaluated on `today`) | Default severity | Code |
 |---|---|---|---|
-| 🔴 red | `isEol` or `eolFrom ≤ today` (includes "past EOL **and** past EOAS") | error | `EOL001` |
-| 🟠 orange | not red, and `isEoas` or `eoasFrom ≤ today` | warning | `EOL002` |
-| 🟡 yellow | not red/orange, and `min(eoasFrom, eolFrom) − today ≤ days` (default 30) | information | `EOL003` |
+| 🔴 red | `isEol` or `eolFrom ≤ today`. The end of life / security support date has passed; this also covers releases past both EOL and EOAS | error | `EOL001` |
+| 🟡 yellow | not red, and `eolFrom − today ≤ days` (default 30). Security support ends soon | warning | `EOL003` |
+| 🟠 orange | not red/yellow, and `isEoas` or `eoasFrom ≤ today`. Active support ended; security fixes only | information | `EOL002` |
 | ✅ ok | otherwise; also any release with `eolFrom = null` and `isEol = false` | — | — |
 | ❔ unknown | product or cycle could not be determined | none (or hint) | `EOL000` |
 
 Rules:
-- Evaluated in order; first match wins.
+- Evaluated in the order **red → yellow → orange**; first match wins. A component losing
+  security support in 25 days is more urgent than one whose bug-fix phase has ended.
 - A disabled tier means findings in it are treated as **ok**, not demoted to the next tier.
-- `null` dates are ignored in the `min()`; if both are null, yellow cannot apply.
-- The yellow message names whichever milestone is nearer.
+- `isEoas` / `eoasFrom` are absent for products without an active-support phase; orange
+  then cannot apply.
 - Diagnostic `codeDescription.href` links to `https://endoflife.date/<product>`.
 
-Message format:
-`python 3.8 reached end of life on 2024-10-07 (Dockerfile FROM python:3.8-slim). Latest supported: 3.13 (until 2029-10-31).`
-Range-sourced findings use "…allows python 3.8, which reached end of life…".
+Message formats:
+- red: `python 3.8 reached end of life on 2024-10-07 (Dockerfile FROM python:3.8-slim). Latest supported: 3.15 (until 2031-10-31).`
+- yellow: `postgresql 14 reaches end of life on 2026-11-12 (in 24 days) (docker-compose.yml image postgres:14). Latest supported: 18 (until 2030-11-14).`
+- orange: `nodejs 22 active support ended on 2025-10-21; security fixes only until 2027-04-30 (.nvmrc 22). Latest supported: 26 (until 2029-04-30).`
+- Range-sourced findings replace the subject with "…allows python 3.8, which reached end of life…".
+- "Latest supported" is the newest release whose tier is ok on `today`. It is omitted if
+  there is none.
 
 ## 3. Architecture
 
@@ -150,9 +163,14 @@ Where to anchor the diagnostic:
 
 - Normalise the raw version: strip `v` and the image tag suffix after the version
   (`3.8-slim-bookworm` → `3.8`), and map product-specific forms
-  (`net6.0` → `6.0`, `nodejs16.x` → `16`, `ubuntu-22.04` → `22.04`).
+  (`net6.0` → `6.0`, `v18.2.0` → `18.2.0`).
 - Pick the release whose `name` is the **longest dot-boundary prefix** of the version
   (`3.12.4` → `3.12`; `20.11.1` → `20`; `22.04` → `22.04`).
+- Matching order: exact release `name` (case-insensitive; this is how `aws-lambda`
+  `nodejs16.x`, `github-actions-runner-images` `ubuntu-22.04` and `windows-server` `2022`
+  match) → release `codename` (case-insensitive, first word: `bookworm` → debian 12) or the
+  `codenames` table in `aliases.json` (ubuntu `jammy` → 22.04) → longest dot-boundary prefix →
+  floating.
 - Floating tags (`lts`, `latest`, `stable`, `3`) resolve to the newest matching cycle; this is
   normally ok.
 - `${VAR}` / `ARG` tags: substitute the Dockerfile `ARG` default or the compose `.env` value.
@@ -203,11 +221,11 @@ Parsed with `smol-toml`, then validated with `schema/eolrc.schema.json`. The sch
 published so Taplo / Even Better TOML provide autocomplete via `#:schema`.
 
 ```toml
-#:schema https://<published-location>/eolrc.schema.json
+#:schema https://unpkg.com/eol-scan/schema/eolrc.schema.json
 
 cache_ttl_hours = 48
 unrecognised = "off"          # off | hint
-include = []                  # extra globs
+include = []                  # extra globs for YAML files that may contain image: keys
 exclude = []
 api_base_url = "https://endoflife.date/api/v1"
 
@@ -215,14 +233,14 @@ api_base_url = "https://endoflife.date/api/v1"
 enabled = true
 severity = "error"            # error | warning | information | hint
 
-[tiers.orange]
+[tiers.yellow]                 # security support (EOL) ends within `days`
 enabled = true
 severity = "warning"
+days = 30
 
-[tiers.yellow]
+[tiers.orange]                 # active support ended; security fixes only
 enabled = true
 severity = "information"
-days = 30
 
 [[ignore]]                    # all keys optional; at least one selector required
 product = "python"
@@ -273,7 +291,7 @@ Config errors: a diagnostic on `.eolrc.toml` (with position); CLI exit 2.
   bundled `eol-lsp`, or `eol.serverPath` if set.
 - **Problems / squiggles:** standard diagnostics from the server.
 - **Tree view** (`End of Life` view container in the Activity Bar):
-  - Groups: 🔴 End of life / 🟠 No security support / 🟡 Expiring soon / ✅ Supported /
+  - Groups: 🔴 End of life / 🟡 Expiring soon / 🟠 Active support ended / ✅ Supported /
     ❔ Unrecognised.
   - Group by Status (default) / File / Product; the choice is remembered per workspace.
   - Multi-root: one top-level node per folder.
@@ -283,7 +301,7 @@ Config errors: a diagnostic on `.eolrc.toml` (with position); CLI exit 2.
   - Toolbar: Rescan, Refresh cache now, Group by, Open `.eolrc.toml`.
   - Context menu: Ignore until…, Ignore in this file, Copy upgrade suggestion, Open on
     endoflife.date.
-  - Badge: red + orange count. The footer shows catalog age / expiry.
+  - Badge: red + yellow count. The footer shows catalog age / expiry.
 - **Decorations:**
   - Gutter dot, overview-ruler mark, optional end-of-line text
     (`● EOL 2 years ago`, `● EOAS in 13 days`).
@@ -301,14 +319,15 @@ Config errors: a diagnostic on `.eolrc.toml` (with position); CLI exit 2.
 ## 9. CLI and pre-commit
 
 ```
-eol-scan [paths…] [--fail-on none|yellow|orange|red] [--format table|json|sarif]
+eol-scan [paths…] [--fail-on none|orange|yellow|red] [--format table|json|sarif]
          [--output <file>] [--offline] [--refresh] [--config <path>] [--today YYYY-MM-DD]
          [--debug-tls]
 ```
 
 - No paths → current directory. File paths with no matching detector are silently skipped,
   so pre-commit can pass every staged filename.
-- `--fail-on` defaults to `none` (report only).
+- `--fail-on` defaults to `none` (report only). Urgency order is orange < yellow < red, so
+  `--fail-on=yellow` fails on yellow or red findings.
 - `--today` exists for reproducible CI runs and tests.
 - Exit codes:
   - `0`: nothing at or above `--fail-on`.
