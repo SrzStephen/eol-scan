@@ -5,3 +5,6 @@ export * from './catalog.js';
 export * from './matcher.js';
 export * from './ranges.js';
 export * from './messages.js';
+export * from './config/load.js';
+export * from './config/ignore.js';
+export * from './config/append.js';
