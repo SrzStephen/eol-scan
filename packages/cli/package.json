@@ -1,0 +1,23 @@
+{
+  "name": "eol-scan",
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.15"
+  },
+  "bin": {
+    "eol-scan": "dist/eol-scan.js",
+    "eol-lsp": "dist/eol-lsp.js"
+  },
+  "files": ["dist", "schema"],
+  "scripts": {
+    "build": "node build.mjs",
+    "prepack": "node -e \"require('node:fs').cpSync('../../schema','schema',{recursive:true})\""
+  },
+  "dependencies": {
+    "commander": "15.0.0",
+    "picocolors": "1.1.1",
+    "undici": "8.12.2",
+    "vscode-languageserver": "10.1.2"
+  }
+}

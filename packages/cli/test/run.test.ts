@@ -1,0 +1,89 @@
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { CatalogUnavailableError } from '@eol-scan/core';
+import { cli, err, fixtureCatalog, out, repo } from './helpers.js';
+
+const TODAY = ['--today', '2026-10-19'];
+
+describe('runCli', () => {
+  it('report-only by default: exit 0 even with red findings', async () => expect(await cli([...TODAY, repo('basic')])).toBe(0));
+
+  it.each([['red', 1], ['yellow', 1], ['orange', 1], ['none', 0]] as const)('--fail-on=%s on red+orange repo → %i', async (lvl, code) =>
+    expect(await cli([...TODAY, `--fail-on=${lvl}`, repo('basic')])).toBe(code));
+
+  it('--fail-on=yellow ignores orange-only repo', async () => expect(await cli([...TODAY, '--fail-on=yellow', repo('orange-only')])).toBe(0));
+  it('--fail-on=orange fails on orange-only repo', async () => expect(await cli([...TODAY, '--fail-on=orange', repo('orange-only')])).toBe(1));
+
+  it('ignored items never fail the run', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'eol-cli-'));
+    writeFileSync(join(dir, '.nvmrc'), '16\n');
+    writeFileSync(join(dir, '.eolrc.toml'), '[[ignore]]\nproduct = "nodejs"\ncycle = "16"\nreason = "pinned by vendor"\n');
+    expect(await cli([...TODAY, '--fail-on=orange', dir])).toBe(0);
+    expect(out()).toContain('1 ignored');
+  });
+
+  it('config error → exit 2 with position', async () => {
+    expect(await cli([repo('bad-config')])).toBe(2);
+    expect(err()).toMatch(/\.eolrc\.toml:1:\d+/);
+    expect(err()).toMatch(/^eol-scan: /);
+  });
+
+  it('catalog unavailable → exit 2 with hint', async () => {
+    const code = await cli([repo('basic')], { loadCatalog: async () => { throw new CatalogUnavailableError('No cached endoflife.date data is available and offline mode is on.'); } });
+    expect(code).toBe(2);
+    expect(err()).toMatch(/^eol-scan: No cached endoflife\.date data/m);
+    expect(err()).toMatch(/--offline|network|cache/i);
+  });
+
+  it('bad SSL_CERT_FILE → exit 2', async () => {
+    expect(await cli([repo('basic')], { env: { SSL_CERT_FILE: '/nonexistent/ca.pem' } })).toBe(2);
+    expect(err()).toMatch(/^eol-scan: SSL_CERT_FILE/m);
+  });
+
+  it('usage errors → exit 2', async () => {
+    expect(await cli(['--fail-on=purple', repo('basic')])).toBe(2);
+    expect(await cli(['--format', 'xml', repo('basic')])).toBe(2);
+    expect(await cli(['--today', 'yesterday', repo('basic')])).toBe(2);
+    expect(await cli(['--bogus'])).toBe(2);
+  });
+
+  it('json format is versioned', async () => {
+    await cli([...TODAY, '--format', 'json', repo('basic')]);
+    const j = JSON.parse(out());
+    expect(j.version).toBe(1);
+    expect(j.items[0]).toMatchObject({ file: '.nvmrc', product: 'nodejs', cycle: '16', tier: 'red' });
+    expect(j.catalog).toEqual({ fetchedAt: '2026-10-19T00:00:00.000Z', stale: false });
+  });
+
+  it('--output writes file instead of stdout', async () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'eol-cli-')), 'r.json');
+    expect(await cli([...TODAY, '--format', 'json', '--output', file, repo('basic')])).toBe(0);
+    expect(out()).toBe('');
+    expect(JSON.parse(readFileSync(file, 'utf8')).version).toBe(1);
+  });
+
+  it('passing file paths scans only those (pre-commit mode)', async () => {
+    // Files are root-relative to the git root of cwd, so results use repo-relative paths.
+    const rel = 'packages/core/test/fixtures/repos/basic';
+    expect(await cli([...TODAY, '--format', 'json', `${rel}/.python-version`, 'README.md'])).toBe(0);
+    const j = JSON.parse(out());
+    expect(j.items.map((i: { file: string }) => i.file)).toEqual([`${rel}/.python-version`]);
+  });
+
+  it('warns on stale catalog on stderr', async () => {
+    await cli([repo('basic')], { loadCatalog: async () => ({ raw: fixtureCatalog, fetchedAt: '2026-10-01T00:00:00.000Z', stale: true, warning: 'endoflife.date data is 18 days old' }) });
+    expect(err()).toMatch(/^eol-scan: warning: endoflife\.date data is 18 days old$/m);
+  });
+
+  it('--debug-tls prints trust sources to stderr', async () => {
+    await cli(['--debug-tls', '--offline', repo('basic')]);
+    expect(err()).toMatch(/^trust: system \(\d+ certificates\)$/m);
+  });
+
+  it('--version prints the version and exits 0', async () => {
+    expect(await cli(['--version'])).toBe(0);
+    expect(out()).toMatch(/^\d+\.\d+\.\d+$/m);
+  });
+});

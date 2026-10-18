@@ -11,3 +11,6 @@ export * from './config/append.js';
 export * from './detectors/index.js';
 export * from './engine/scan.js';
 export * from './protocol.js';
+export * from './net/cache.js';
+export * from './net/tls.js';
+export * from './net/http.js';
