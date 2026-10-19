@@ -23,7 +23,7 @@ const inlineSchema = {
 const pkg = JSON.parse(readFileSync(here('./package.json'), 'utf8'));
 
 await build({
-  entryPoints: { 'eol-scan': here('./src/scan-main.ts') },
+  entryPoints: { 'eol-scan': here('./src/scan-main.ts'), 'eol-lsp': here('./src/lsp/main.ts') },
   outdir: here('./dist'),
   bundle: true,
   platform: 'node',
