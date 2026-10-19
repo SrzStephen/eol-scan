@@ -1,4 +1,4 @@
-import { parseTree, type Node } from 'jsonc-parser';
+import { parseTree, printParseErrorCode, type Node, type ParseError } from 'jsonc-parser';
 import type { Finding, SourceFile } from '../types.js';
 import { rangeAt } from './position.js';
 import { lowerBound, type RangeFlavor } from '../../ranges.js';
@@ -7,7 +7,9 @@ export interface Entry { section: string; name: string; raw: string; start: numb
 
 /** String-valued members of the top-level object sections `sections`, with offsets of the string contents. */
 export function jsonEntries(text: string, sections: string[]): Entry[] {
-  const root = parseTree(text);
+  const errors: ParseError[] = [];
+  const root = parseTree(text, errors);
+  if (errors[0]) throw new Error(`Invalid JSON: ${printParseErrorCode(errors[0].error)}`);
   if (!root || root.type !== 'object') return [];
   const out: Entry[] = [];
   for (const section of sections) {

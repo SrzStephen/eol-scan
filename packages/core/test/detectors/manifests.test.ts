@@ -25,3 +25,10 @@ it('pyproject requires-python (PEP 621 and poetry)', () => {
 it('Gemfile ruby and gems', () => expect(run('Gemfile', 'source "https://rubygems.org"\nruby "~> 3.1"\ngem "rails", "~> 7.0.4"\n').map(f => [f.name, f.version, f.range.start.line])).toEqual([['ruby', '3.1', 1], ['rails', '7.0.4', 2]]));
 it('composer.json php and packages', () => expect(run('composer.json', '{"require":{"php":"^8.1","laravel/framework":"^10.0","ext-json":"*"}}').map(f => [f.name, f.version])).toEqual([['php', '8.1'], ['laravel/framework', '10.0']]));
 it('unparseable range → finding with version undefined (unknown)', () => expect(run('package.json', '{"engines":{"node":"<20"}}')[0]!.version).toBeUndefined());
+it('malformed pyproject.toml throws', () => expect(() => run('pyproject.toml', '[project\nrequires-python = ')).toThrow(/Invalid pyproject TOML/));
+it('malformed package.json throws', () => expect(() => run('package.json', '{"engines": {"node": ">=16"')).toThrow(/Invalid JSON/));
+it('malformed composer.json throws', () => expect(() => run('composer.json', '{"require": {"php": "^8.1",,}')).toThrow(/Invalid JSON/));
+it('peer/optional/dev-group dependency paths are not scanned', () => {
+  expect(run('package.json', '{"peerDependencies":{"react":"^17.0.0"},"optionalDependencies":{"fsevents":"2.3.0"}}')).toEqual([]);
+  expect(run('pyproject.toml', '[project.optional-dependencies]\ndev = ["pytest>=7.0"]\n[tool.poetry.group.dev.dependencies]\npytest = "^7.0"\n')).toEqual([]);
+});

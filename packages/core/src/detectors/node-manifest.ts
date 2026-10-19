@@ -1,7 +1,7 @@
 import type { Detector, Finding } from './types.js';
 import { jsonEntries, rangeFinding } from './util/json-deps.js';
 
-const DEP_SECTIONS = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'];
+const DEP_SECTIONS = ['dependencies', 'devDependencies'];
 // workspace:, file:, link:, git+, http(s):, npm: aliases, and user/repo or ./path specifiers are not version ranges.
 const NOT_A_RANGE = /^(?:[a-z][a-z0-9+.-]*:|\.{1,2}\/|~\/|[^@\s]+\/[^@\s]+$)/i;
 

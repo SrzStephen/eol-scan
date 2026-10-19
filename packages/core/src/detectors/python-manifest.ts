@@ -33,7 +33,9 @@ export const pythonManifestDetectors: Detector[] = [{
   id: 'pyproject', globs: ['**/pyproject.toml'], examples: ['pyproject.toml'],
   detect(file) {
     let doc: Table;
-    try { doc = parseToml(file.text) as Table; } catch { return []; }
+    try { doc = parseToml(file.text) as Table; } catch (e) {
+      throw new Error(`Invalid pyproject TOML: ${e instanceof Error ? e.message : String(e)}`);
+    }
     const all = file.text.split('\n').map((t) => (t.endsWith('\r') ? t.slice(0, -1) : t));
     const sections = all.map(sectionOf);
     // Line of the first `key =` inside the named table, searching from `from`.
@@ -78,22 +80,10 @@ export const pythonManifestDetectors: Detector[] = [{
       }
     };
     requirementList('project', 'dependencies', project.dependencies);
-    if (isTable(project['optional-dependencies'])) {
-      for (const [g, list] of Object.entries(project['optional-dependencies'])) requirementList('project.optional-dependencies', g, list);
-    }
-    if (isTable(doc['dependency-groups'])) {
-      for (const [g, list] of Object.entries(doc['dependency-groups'])) requirementList('dependency-groups', g, list);
-    }
 
     const poetry = isTable(doc.tool) && isTable(doc.tool.poetry) ? doc.tool.poetry : {};
     const poetryTables: [string, Table][] = [];
     if (isTable(poetry.dependencies)) poetryTables.push(['tool.poetry.dependencies', poetry.dependencies]);
-    if (isTable(poetry['dev-dependencies'])) poetryTables.push(['tool.poetry.dev-dependencies', poetry['dev-dependencies']]);
-    if (isTable(poetry.group)) {
-      for (const [g, v] of Object.entries(poetry.group)) {
-        if (isTable(v) && isTable(v.dependencies)) poetryTables.push([`tool.poetry.group.${g}.dependencies`, v.dependencies]);
-      }
-    }
     for (const [section, table] of poetryTables) {
       for (const [name, v] of Object.entries(table)) {
         const spec = typeof v === 'string' ? v : isTable(v) && typeof v.version === 'string' ? v.version : undefined;
