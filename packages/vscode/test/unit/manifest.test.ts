@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { allDetectors } from '@eol-scan/core';
 import { describe, expect, it } from 'vitest';
 
 const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
@@ -32,11 +33,29 @@ describe('package.json contributions', () => {
     expect(props['eol.tree.groupBy'].enum).toEqual(['status', 'file', 'product']);
     expect(props['eol.trace.server'].enum).toEqual(['off', 'messages', 'verbose']);
   });
-  it('declares activation events', () => {
-    expect(pkg.activationEvents).toEqual([
-      ...['**/.nvmrc', '**/Dockerfile', '**/.gitlab-ci.yml', '**/package.json', '**/pyproject.toml', '**/go.mod', '**/*.csproj', '**/pom.xml', '**/.github/workflows/*.yml', '**/*.tf', '**/.eolrc.toml'].map((g) => `workspaceContains:${g}`),
-      'onView:eol.tree',
-    ]);
+  it('declares a workspaceContains activation event for every detector glob, plus the config and the view', () => {
+    // VS Code globs have no extglob, so `y?(a)ml` is spelled as a brace group.
+    const vsGlob = (g: string) => g.replace(/y\?\(a\)ml/g, '{yml,yaml}');
+    const globs = [...new Set(allDetectors.flatMap((d) => d.globs).map(vsGlob))];
+    expect(globs.every((g) => !g.includes('?('))).toBe(true);
+    expect(pkg.activationEvents).toEqual([...[...globs, '**/.eolrc.toml'].map((g) => `workspaceContains:${g}`), 'onView:eol.tree']);
+    for (const g of ['**/Gemfile', '**/requirements*.txt', '**/serverless.{yml,yaml}', '**/.github/workflows/*.{yml,yaml}', '**/rust-toolchain.toml', '**/package.json', '**/.nvmrc']) {
+      expect(pkg.activationEvents).toContain(`workspaceContains:${g}`);
+    }
+  });
+  it('describes the tiers as the spec defines them', () => {
+    const desc = Object.fromEntries(pkg.contributes.colors.map((c: { id: string; description: string }) => [c.id, c.description]));
+    expect(desc).toEqual({
+      'eol.redColor': 'End-of-life (expired) items',
+      'eol.orangeColor': 'Items whose active support has ended (security fixes only)',
+      'eol.yellowColor': 'Items whose security support ends soon',
+    });
+    const props = pkg.contributes.configuration.properties;
+    expect(props['eol.severity.yellow'].description).toBe('Diagnostic severity for items approaching end of life.');
+    expect(props['eol.severity.orange'].description).toBe('Diagnostic severity for items whose active support has ended (security fixes only).');
+  });
+  it('restricts eol.serverPath to machine scope', () => {
+    expect(pkg.contributes.configuration.properties['eol.serverPath'].scope).toBe('machine');
   });
 });
 

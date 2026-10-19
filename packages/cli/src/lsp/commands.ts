@@ -1,6 +1,17 @@
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { appendIgnore, findConfigFile, type AddIgnoreArgs } from '@eol-scan/core';
+
+/** The config file's text, or undefined when it does not exist. Any other read error is rethrown so nothing overwrites it. */
+export function readConfigText(p: string): string | undefined {
+  try {
+    return readFileSync(p, 'utf8');
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+    throw e;
+  }
+}
 
 export interface ConfigFs { read(p: string): string | undefined; write(p: string, s: string): void }
 

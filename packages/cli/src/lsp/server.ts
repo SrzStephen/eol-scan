@@ -10,7 +10,7 @@ import {
   type AddIgnoreArgs, type Catalog, type DisplaySettings, type InventoryPayload, type loadCatalog,
 } from '@eol-scan/core';
 import { codeActionsFor } from './code-actions.js';
-import { executeAddIgnore } from './commands.js';
+import { executeAddIgnore, readConfigText } from './commands.js';
 import { clearFolder, folderDiagnostics, newFolder, reloadConfig, scanFolder, watcherGlobs, type FolderState } from './workspace.js';
 
 export interface ServerDeps {
@@ -222,7 +222,7 @@ export function startServer(connection: Connection, deps: ServerDeps): void {
         const args = params.arguments?.[0] as AddIgnoreArgs | undefined;
         if (!args?.folderUri) throw new ResponseError(-32602, 'eol.server.addIgnore requires a folderUri argument');
         const path = executeAddIgnore(args, {
-          read: (p) => { try { return readFileSync(p, 'utf8'); } catch { return undefined; } },
+          read: readConfigText,
           write: (p, c) => writeFileSync(p, c),
         });
         const f = folders.get(args.folderUri) ?? all().find((x) => x.uri.replace(/\/+$/, '') === args.folderUri.replace(/\/+$/, ''));

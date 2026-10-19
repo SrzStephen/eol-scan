@@ -69,7 +69,7 @@ export function configDiagnostics(err: ConfigError | undefined, warnings: Config
     });
   }
   for (const w of warnings) {
-    out.push({ range: lineRange(w.line), severity: DiagnosticSeverity.Warning, source: DIAGNOSTIC_SOURCE, message: w.message });
+    out.push({ range: lineRange(w.line), severity: DiagnosticSeverity.Information, source: DIAGNOSTIC_SOURCE, message: w.message });
   }
   return out;
 }

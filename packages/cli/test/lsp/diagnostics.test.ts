@@ -58,7 +58,7 @@ describe('configDiagnostics', () => {
     const d = configDiagnostics(err, [{ line: 7, message: 'Ignore entry has no `until` or `reason`.' }]);
     expect(d).toHaveLength(2);
     expect(d[0]).toMatchObject({ severity: DiagnosticSeverity.Error, source: 'eol-scan', message: 'cache_ttl_hours: must be integer', range: { start: { line: 3 } } });
-    expect(d[1]).toMatchObject({ severity: DiagnosticSeverity.Warning, source: 'eol-scan', range: { start: { line: 7, character: 0 } } });
+    expect(d[1]).toMatchObject({ severity: DiagnosticSeverity.Information, source: 'eol-scan', range: { start: { line: 7, character: 0 } } });
   });
 
   it('puts an error without a line on line 0 and returns nothing when clean', () => {

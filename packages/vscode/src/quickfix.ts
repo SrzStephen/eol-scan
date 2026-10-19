@@ -1,5 +1,6 @@
 import { SERVER_COMMANDS, type AddIgnoreArgs, type DiagnosticData } from '@eol-scan/core';
 import * as vscode from 'vscode';
+import { todayIso } from './today.js';
 import type { Node } from './tree.js';
 
 const FORMAT_ERROR = 'Use YYYY-MM-DD.';
@@ -12,10 +13,6 @@ export function validateUntil(input: string, today: string): string | undefined 
   const date = new Date(Date.UTC(y, mo - 1, d));
   if (date.getUTCFullYear() !== y || date.getUTCMonth() !== mo - 1 || date.getUTCDate() !== d) return FORMAT_ERROR;
   return input > today ? undefined : 'Date must be in the future.';
-}
-
-export function todayString(now: Date = new Date()): string {
-  return now.toISOString().slice(0, 10);
 }
 
 /** Today plus 90 days, as YYYY-MM-DD. */
@@ -79,7 +76,7 @@ const rule = (t: IgnoreTarget & { product: string }): AddIgnoreArgs => ({ folder
 export async function ignoreUntil(getClient: () => Sender, input: DiagnosticData | Node | undefined): Promise<void> {
   const target = ignoreTarget(input);
   if (!target?.product) return;
-  const today = todayString();
+  const today = todayIso();
   const until = await vscode.window.showInputBox({
     prompt: "Ignore until (YYYY-MM-DD)", value: defaultUntil(today), validateInput: (v) => validateUntil(v, today),
   });

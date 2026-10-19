@@ -59,7 +59,7 @@ export function parseConfig(text: string, path: string): LoadedConfig {
   const warnings: ConfigWarning[] = [];
   const ignore: IgnoreRule[] = ((data.ignore ?? []) as Record<string, string>[]).map((r, index) => {
     const line = lines[index] ?? 0;
-    if (!r.until && !r.reason) warnings.push({ line, message: 'Ignore entry has no `until` or `reason`; add them so the suppression is reviewed.' });
+    if (!r.until || !r.reason) warnings.push({ line, message: 'Ignore entry has no `until` or `reason`; add them so the suppression is reviewed.' });
     return { ...r, index, line } as IgnoreRule;
   });
   const t = data.tiers ?? {};

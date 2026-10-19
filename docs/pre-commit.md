@@ -12,6 +12,8 @@ repos:
       - id: eol-scan
 ```
 
+In staged-file mode the hook applies version-file precedence only among the staged files, so it can report a finding the editor suppresses (for example `package.json` `engines.node` when an unstaged `.nvmrc` in the same directory overrides it). The full-repository scan in section 3 matches the editor.
+
 ## 2. Blocking commits
 
 Use `--fail-on` to make the hook exit non-zero when a finding reaches a given urgency.
@@ -26,6 +28,8 @@ repos:
 ```
 
 Urgency runs from most to least urgent: `red` (end of life reached), `yellow` (security support ends soon), `orange` (active support ended, security fixes only). `--fail-on=<level>` fails on that level and on every more urgent one, so `--fail-on=orange` fails on red, yellow and orange. `--fail-on=none` never fails; this is the default.
+
+The hook still sees only the staged files here, so version-file precedence applies only among them and a finding the editor suppresses (for example `engines.node` overridden by an unstaged `.nvmrc`) can fail the commit. Use the full-repository scan in section 3 to match the editor.
 
 ## 3. Scanning the whole repository on every commit
 

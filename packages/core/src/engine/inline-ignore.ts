@@ -1,8 +1,14 @@
 const MARKER = /(?:#|\/\/|<!--|\/\*|;|--)\s*eol-ignore\b/;
 
-/** True when `line` (0-based) carries an `eol-ignore` comment, or the line directly above does. */
+/** The marker as the first non-whitespace content of a line, so the line is a pure comment. */
+const LEADING_MARKER = new RegExp(`^\\s*${MARKER.source}`);
+
+/**
+ * True when `line` (0-based) carries an `eol-ignore` comment, or the line directly above is a pure `eol-ignore`
+ * comment line. A trailing marker on the line above belongs to that line's own item and does not carry over.
+ */
 export function hasInlineIgnore(text: string, line: number): boolean {
   const lines = text.split(/\r?\n/);
   if (MARKER.test(lines[line] ?? '')) return true;
-  return line > 0 && MARKER.test(lines[line - 1] ?? '');
+  return line > 0 && LEADING_MARKER.test(lines[line - 1] ?? '');
 }

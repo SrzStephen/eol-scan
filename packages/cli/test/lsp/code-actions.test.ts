@@ -6,7 +6,7 @@ import { DiagnosticSeverity, type CodeAction, type Diagnostic } from 'vscode-lan
 import { appendIgnore, INVENTORY_CHANGED, SERVER_COMMANDS, type DiagnosticData, type loadCatalog } from '@eol-scan/core';
 import { hasInlineIgnore } from '../../../core/src/engine/inline-ignore.js';
 import { codeActionsFor, commentPrefixFor } from '../../src/lsp/code-actions.js';
-import { executeAddIgnore } from '../../src/lsp/commands.js';
+import { executeAddIgnore, readConfigText } from '../../src/lsp/commands.js';
 import { okCatalog, repo, startTestClient, uri, type TestClient } from './client.js';
 
 const data: DiagnosticData = { itemId: 'x', folderUri: 'file:///r', product: 'python', cycle: '3.8', tier: 'red', file: 'Dockerfile', link: 'https://endoflife.date/python' };
@@ -93,6 +93,24 @@ describe('executeAddIgnore', () => {
     const path = executeAddIgnore({ folderUri: 'file:///nonexistent-eol-root', product: 'python', cycle: '3.8' }, fs);
     expect(path).toBe('/nonexistent-eol-root/.eolrc.toml');
     expect(writes).toEqual({ [path]: appendIgnore(undefined, { product: 'python', cycle: '3.8' }) });
+  });
+
+  it('a read error other than ENOENT fails the command and writes nothing', () => {
+    let wrote = false;
+    const fs = {
+      read: (): string | undefined => { throw Object.assign(new Error('EACCES: permission denied'), { code: 'EACCES' }); },
+      write: () => { wrote = true; },
+    };
+    expect(() => executeAddIgnore({ folderUri: 'file:///nonexistent-eol-root', product: 'python', cycle: '3.8' }, fs)).toThrow(/EACCES/);
+    expect(wrote).toBe(false);
+  });
+
+  it('readConfigText returns undefined only for a missing file and rethrows other errors', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'eol-read-'));
+    expect(readConfigText(join(dir, 'missing.toml'))).toBeUndefined();
+    writeFileSync(join(dir, 'c.toml'), 'x = 1\n');
+    expect(readConfigText(join(dir, 'c.toml'))).toBe('x = 1\n');
+    expect(() => readConfigText(dir)).toThrow(expect.objectContaining({ code: 'EISDIR' }));
   });
 });
 

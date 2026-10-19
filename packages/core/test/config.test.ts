@@ -30,6 +30,11 @@ describe('config', () => {
     expect(config.ignore[1]).toMatchObject({ file: 'legacy/**', index: 1, line: 7 });
     expect(warnings).toEqual([{ line: 7, message: 'Ignore entry has no `until` or `reason`; add them so the suppression is reviewed.' }]);
   });
+  it('warns on an ignore entry missing only `until` (permanent) or only `reason`', () => {
+    const text = '[[ignore]]\nproduct = "python"\nreason = "pinned by vendor"\n\n[[ignore]]\nproduct = "nodejs"\nuntil = 2027-01-31\n\n[[ignore]]\nproduct = "go"\nuntil = 2027-01-31\nreason = "OPS-1"\n';
+    const { warnings } = parseConfig(text, '/r/.eolrc.toml');
+    expect(warnings.map((w) => w.line)).toEqual([0, 4]);
+  });
   it('TOML syntax error carries position', () => {
     expect(() => parseConfig('cache_ttl_hours = \n', '/r/.eolrc.toml')).toThrow(expect.objectContaining({ name: 'ConfigError', line: 0 }));
   });

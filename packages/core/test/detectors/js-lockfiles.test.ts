@@ -45,6 +45,18 @@ it('yarn.lock restricted to direct deps when package.json exists', () => {
   const f = run('yarn.lock', lock, { 'package.json': pkg });
   expect(f.map(x => [x.name, x.version, x.range.start.line, x.anchor?.range.start.line])).toEqual([['@angular/core', '15.2.10', 4, 2]]);
 });
+it('package-lock in a workspaces root keeps member deps not listed in the root manifest', () => {
+  const root = '{\n  "workspaces": ["packages/*"],\n  "devDependencies": {\n    "typescript": "^5.0.0"\n  }\n}\n';
+  const lock = JSON.stringify({ lockfileVersion: 3, packages: { '': {}, 'node_modules/@angular/core': { version: '15.2.10' }, 'node_modules/typescript': { version: '5.4.5' } } }, null, 2);
+  const f = run('package-lock.json', lock, { 'package.json': root });
+  expect(f.map(x => [x.name, x.version, x.anchor?.file, x.anchor?.range.start.line])).toEqual([['@angular/core', '15.2.10', undefined, undefined], ['typescript', '5.4.5', 'package.json', 3]]);
+});
+it('yarn.lock in a workspaces root keeps member deps not listed in the root manifest', () => {
+  const root = '{\n  "workspaces": ["packages/*"],\n  "devDependencies": {\n    "typescript": "^5.0.0"\n  }\n}\n';
+  const lock = '"@angular/core@^15.0.0":\n  version "15.2.10"\n\ntypescript@^5.0.0:\n  version "5.4.5"\n';
+  const f = run('yarn.lock', lock, { 'package.json': root });
+  expect(f.map(x => [x.name, x.version, x.anchor?.file])).toEqual([['@angular/core', '15.2.10', undefined], ['typescript', '5.4.5', 'package.json']]);
+});
 it('pnpm-lock v9 importers', () => {
   expect(run('pnpm-lock.yaml', "lockfileVersion: '9.0'\nimporters:\n  .:\n    dependencies:\n      '@angular/core':\n        specifier: ^15.0.0\n        version: 15.2.10(rxjs@7.8.1)\n")[0]).toMatchObject({ name: '@angular/core', version: '15.2.10' });
 });

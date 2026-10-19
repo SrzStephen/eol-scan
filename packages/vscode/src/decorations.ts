@@ -1,6 +1,7 @@
 import type { InventoryItem, Range } from '@eol-scan/core';
 import * as vscode from 'vscode';
 import type { InventoryStore } from './inventory-store.js';
+import { todayIso } from './today.js';
 import { ageString } from './tree.js';
 
 type DecoTier = 'red' | 'yellow' | 'orange';
@@ -82,7 +83,7 @@ export class EolDecorations implements vscode.Disposable {
     const types = this.types;
     if (!types) return;
     const inlineText = vscode.workspace.getConfiguration('eol.decorations').get<boolean>('inlineText', true);
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayIso();
     const specs = decorationSpecs(this.store.itemsForFile(editor.document.uri.toString()), today, { inlineText });
     for (const tier of TIERS) {
       editor.setDecorations(types[tier], specs[tier].map((s) => ({

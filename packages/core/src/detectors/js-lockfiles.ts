@@ -23,6 +23,18 @@ function lockFinding(detector: string, file: SourceFile, ctx: DetectContext, nam
   return f;
 }
 
+/**
+ * Direct dependencies of the sibling package.json, used to keep only direct lock entries. A workspaces root
+ * lists few of its members' dependencies, so no filter applies there (undefined, as when the manifest is absent).
+ */
+function directDeps(ctx: DetectContext, manifest: string) {
+  const text = ctx.readFile(manifest);
+  if (text === undefined) return undefined;
+  const root = parseTree(text);
+  if (root?.type === 'object' && findNodeAtLocation(root, ['workspaces']) !== undefined) return undefined;
+  return jsonManifestDeps(ctx, manifest);
+}
+
 function parseJson(text: string) {
   const errors: ParseError[] = [];
   const root = parseTree(text, errors);
@@ -36,7 +48,7 @@ const packageLock: Detector = {
     const root = parseJson(file.text);
     if (!root || root.type !== 'object') return [];
     const manifest = join(dirOf(file.path), 'package.json');
-    const direct = jsonManifestDeps(ctx, manifest);
+    const direct = directDeps(ctx, manifest);
     const wanted = direct && new Set(direct.map((e) => e.name));
     const names: { name: string; path: (string | number)[]; label: string }[] = [];
     const packages = findNodeAtLocation(root, ['packages']);
@@ -76,7 +88,7 @@ const yarnLock: Detector = {
   id: 'yarn-lock', globs: ['**/yarn.lock'], examples: ['yarn.lock'],
   detect(file, ctx) {
     const manifest = join(dirOf(file.path), 'package.json');
-    const direct = jsonManifestDeps(ctx, manifest);
+    const direct = directDeps(ctx, manifest);
     const lines = file.text.split('\n').map((l) => l.replace(/\r$/, ''));
     const out: Finding[] = [];
     for (let i = 0; i < lines.length; i++) {

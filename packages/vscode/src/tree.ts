@@ -1,6 +1,7 @@
 import type { InventoryItem, InventoryPayload } from '@eol-scan/core';
 import * as vscode from 'vscode';
 import type { InventoryStore } from './inventory-store.js';
+import { todayIso } from './today.js';
 
 export type GroupBy = 'status' | 'file' | 'product';
 type Tier = InventoryItem['tier'];
@@ -188,7 +189,7 @@ export class EolTreeProvider implements vscode.TreeDataProvider<Node>, vscode.Di
       return t;
     }
     const { item } = node;
-    const now = new Date().toISOString().slice(0, 10);
+    const now = todayIso();
     const l = itemLabel(item, this.mode, now);
     const t = new vscode.TreeItem(l.label, S.None);
     t.description = l.description;
