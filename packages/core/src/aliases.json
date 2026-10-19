@@ -12,7 +12,15 @@
     "azul/zulu-openjdk": "azul-zulu",
     "mcr.microsoft.com/dotnet/sdk": "dotnet",
     "mcr.microsoft.com/dotnet/aspnet": "dotnet",
-    "mcr.microsoft.com/dotnet/runtime": "dotnet"
+    "mcr.microsoft.com/dotnet/runtime": "dotnet",
+    "mcr.microsoft.com/devcontainers/python": "python",
+    "mcr.microsoft.com/devcontainers/javascript-node": "nodejs",
+    "mcr.microsoft.com/devcontainers/typescript-node": "nodejs",
+    "mcr.microsoft.com/devcontainers/go": "go",
+    "mcr.microsoft.com/devcontainers/java": "eclipse-temurin",
+    "mcr.microsoft.com/devcontainers/dotnet": "dotnet",
+    "mcr.microsoft.com/devcontainers/ruby": "ruby",
+    "mcr.microsoft.com/devcontainers/php": "php"
   },
   "npm": {
     "@angular/core": "angular", "vue": "vue", "electron": "electron",
