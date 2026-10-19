@@ -25,3 +25,4 @@ export * from './types.js';
 export { rangeAt, findOnLine } from './util/position.js';
 
 export const allDetectors: Detector[] = [...versionFileDetectors, ...dockerfileDetectors, ...yamlImageDetectors, ...devcontainerDetectors, ...gitlabCiDetectors, ...githubActionsDetectors, ...nodeManifestDetectors, ...pythonManifestDetectors, ...rubyManifestDetectors, ...phpManifestDetectors, ...dotnetProjectDetectors, ...mavenDetectors, ...gradleDetectors, ...jsLockfileDetectors, ...pythonLockfileDetectors, ...rubyLockfileDetectors, ...phpLockfileDetectors, ...nugetLockfileDetectors, ...terraformDetectors, ...serverlessSamDetectors];
+export { DETECTOR_PRODUCTS } from './products.js';

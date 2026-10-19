@@ -67,7 +67,10 @@ describe('runCli', () => {
   it('passing file paths scans only those (pre-commit mode)', async () => {
     // Files are root-relative to the git root of cwd, so results use repo-relative paths.
     const rel = 'packages/core/test/fixtures/repos/basic';
-    expect(await cli([...TODAY, '--format', 'json', `${rel}/.python-version`, 'README.md'])).toBe(0);
+    // Use an empty config: the repo's own .eolrc.toml excludes test fixtures from the self-scan.
+    const emptyConfig = join(mkdtempSync(join(tmpdir(), 'eol-cli-')), '.eolrc.toml');
+    writeFileSync(emptyConfig, '');
+    expect(await cli([...TODAY, '--config', emptyConfig, '--format', 'json', `${rel}/.python-version`, 'README.md'])).toBe(0);
     const j = JSON.parse(out());
     expect(j.items.map((i: { file: string }) => i.file)).toEqual([`${rel}/.python-version`]);
   });

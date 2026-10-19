@@ -1,7 +1,7 @@
 // Usage: node scripts/make-catalog-fixture.mjs <out>
 import { writeFileSync } from 'node:fs';
 
-const KEEP = new Set(`nodejs python ruby go rust dotnet eclipse-temurin amazon-corretto azul-zulu ubuntu debian alpine-linux postgresql mysql redis nginx angular vue electron nextjs nuxt react django rails laravel symfony spring-boot php terraform aws-lambda amazon-rds-postgresql amazon-rds-mysql amazon-eks github-actions-runner-images macos windows-server`.split(/\s+/));
+const KEEP = new Set(`nodejs python ruby go rust dotnet eclipse-temurin amazon-corretto azul-zulu dotnetfx ubuntu debian alpine-linux postgresql mysql redis nginx angular vue electron nextjs nuxt react django rails laravel symfony spring-boot php terraform aws-lambda amazon-rds-postgresql amazon-rds-mysql amazon-eks github-actions-runner-images macos windows-server`.split(/\s+/));
 
 const out = process.argv[2];
 if (!out) { console.error('usage: make-catalog-fixture.mjs <out>'); process.exit(2); }

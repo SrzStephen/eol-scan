@@ -1,0 +1,28 @@
+name: CI
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22.x, 24.x]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: node packages/cli/build.mjs
+      - run: xvfb-run -a npm run test:smoke -w packages/vscode
+      - run: npm run package -w packages/vscode
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vsix-node-${{ matrix.node }}
+          path: packages/vscode/*.vsix
+          if-no-files-found: error
