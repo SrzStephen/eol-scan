@@ -41,11 +41,11 @@ export function parseImageRef(ref: string): ImageRef | undefined {
   else if (NAMED_VERSIONS.has(tag) || CODENAMES[tag]) out.version = tag;
   else out.version = first;
 
-  // The OS codename is only derived when it is not itself the image version (e.g. ubuntu:jammy).
-  for (const [i, s] of segs.entries()) {
+  // No base-OS finding when the image is the OS itself (ubuntu:jammy, debian:bookworm-slim).
+  for (const s of segs) {
     const lower = s.toLowerCase();
     const alpine = /^alpine(\d+\.\d+)$/.exec(lower);
-    if (CODENAMES[lower] && !(i === 0 && out.version === first)) {
+    if (CODENAMES[lower] && CODENAMES[lower] !== image.slice(image.lastIndexOf('/') + 1)) {
       out.osCodename = lower; out.osProduct = CODENAMES[lower]; out.osVersion = lower; break;
     }
     if (alpine) { out.osCodename = lower; out.osProduct = 'alpine-linux'; out.osVersion = alpine[1]; break; }

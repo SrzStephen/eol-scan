@@ -29,3 +29,12 @@ it('os codename yields second finding', () => {
 it('JDK tag segment yields eclipse-temurin finding', () => {
   expect(imageFindings('maven:3.8-eclipse-temurin-11', at, 'x', 'gitlab-ci').map(f => [f.name, f.version, f.optional ?? false])).toEqual([['maven', '3.8', true], ['eclipse-temurin', '11', false]]);
 });
+
+it('codename tag on a non-OS image derives the base-OS finding', () => {
+  expect(imageFindings('node:bookworm-slim', at, 'x', 'dockerfile').map(f => [f.name, f.product, f.version])).toEqual([
+    ['node', undefined, 'bookworm'], ['debian', 'debian', 'bookworm']]);
+});
+it('OS image with its own codename yields exactly one finding', () => {
+  expect(imageFindings('ubuntu:jammy', at, 'x', 'dockerfile')).toHaveLength(1);
+  expect(imageFindings('debian:bookworm-slim', at, 'x', 'dockerfile')).toHaveLength(1);
+});
