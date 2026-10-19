@@ -1,12 +1,16 @@
+import { readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
+import { fileURLToPath } from 'node:url';
 import {
-  DidChangeWatchedFilesNotification, MessageType, TextDocumentSyncKind,
-  type Connection, type Diagnostic, type InitializeParams, type InitializeResult,
+  DidChangeWatchedFilesNotification, MessageType, ResponseError, ShowDocumentRequest, TextDocumentSyncKind,
+  type CodeAction, type CodeActionParams, type Connection, type Diagnostic, type InitializeParams, type InitializeResult,
 } from 'vscode-languageserver/node';
 import {
   buildCaBundle, buildCatalog, createFetch, DEFAULT_CONFIG, defaultCacheDir, INVENTORY_CHANGED, INVENTORY_REQUEST, SERVER_COMMANDS, todayIso,
-  type Catalog, type DisplaySettings, type InventoryPayload, type loadCatalog,
+  type AddIgnoreArgs, type Catalog, type DisplaySettings, type InventoryPayload, type loadCatalog,
 } from '@eol-scan/core';
+import { codeActionsFor } from './code-actions.js';
+import { executeAddIgnore } from './commands.js';
 import { clearFolder, folderDiagnostics, newFolder, reloadConfig, scanFolder, watcherGlobs, type FolderState } from './workspace.js';
 
 export interface ServerDeps {
@@ -34,12 +38,27 @@ export function startServer(connection: Connection, deps: ServerDeps): void {
     if (!folders.has(uri)) folders.set(uri, newFolder(uri, name, structuredClone(DEFAULT_CONFIG)));
   };
 
+  // Notifications are fire-and-forget; a failed write (e.g. closed connection) must not become an unhandled rejection.
+  const notify = (method: string, params?: unknown): void => {
+    const log = (e: unknown): void => connection.console.error(`eol-scan: notification ${method} failed: ${errorText(e)}`);
+    try { void Promise.resolve(connection.sendNotification(method, params)).catch(log); } catch (e) { log(e); }
+  };
+
   const send = (map: Map<string, Diagnostic[]>): void => {
-    for (const [uri, diagnostics] of map) void connection.sendDiagnostics({ uri, diagnostics });
+    for (const [uri, diagnostics] of map) {
+      // A send can throw synchronously or return a rejected promise; neither may escape or stop the other sends.
+      try {
+        void Promise.resolve(connection.sendDiagnostics({ uri, diagnostics })).catch((e: unknown) => {
+          connection.console.error(`eol-scan: publishing diagnostics for ${uri} failed: ${errorText(e)}`);
+        });
+      } catch (e) {
+        connection.console.error(`eol-scan: publishing diagnostics for ${uri} failed: ${errorText(e)}`);
+      }
+    }
   };
 
   // Returns true when the catalog (or its availability) changed in a way that needs a rescan.
-  async function loadCat(): Promise<boolean> {
+  async function loadCat(forceRefresh = false): Promise<boolean> {
     const first = [...folders.values()][0]?.config ?? DEFAULT_CONFIG;
     const previous = catalogInfo.fetchedAt;
     const hadCatalog = catalog !== undefined;
@@ -52,6 +71,7 @@ export function startServer(connection: Connection, deps: ServerDeps): void {
         fetch: createFetch(bundle.ca, deps.env),
         now: deps.now,
         ...(display.offline ? { offline: true } : {}),
+        ...(forceRefresh ? { refresh: true } : {}),
       });
       const changed = !hadCatalog || loaded.fetchedAt !== previous;
       if (changed) catalog = buildCatalog(loaded.raw);
@@ -62,7 +82,7 @@ export function startServer(connection: Connection, deps: ServerDeps): void {
       const message = errorText(e);
       if (catalog === undefined) {
         catalogInfo = { stale: false, error: message };
-        if (message !== lastError) void connection.sendNotification('window/showMessage', { type: MessageType.Error, message: `eol-scan: ${message}` });
+        if (message !== lastError) notify('window/showMessage', { type: MessageType.Error, message: `eol-scan: ${message}` });
       } else {
         // Keep serving the catalog we have; record why the refresh failed.
         catalogInfo = { ...catalogInfo, warning: message };
@@ -97,7 +117,7 @@ export function startServer(connection: Connection, deps: ServerDeps): void {
 
   async function refresh(list: FolderState[]): Promise<void> {
     await Promise.all(list.map(rescan));
-    void connection.sendNotification(INVENTORY_CHANGED);
+    notify(INVENTORY_CHANGED);
   }
 
   function schedule(f: FolderState): void {
@@ -180,6 +200,45 @@ export function startServer(connection: Connection, deps: ServerDeps): void {
     })),
     catalog: catalogInfo,
   }));
+
+  connection.onCodeAction((params: CodeActionParams): CodeAction[] => {
+    if (params.context.diagnostics.length === 0) return [];
+    let text = '';
+    try { text = readFileSync(fileURLToPath(params.textDocument.uri), 'utf8'); } catch { /* indentation falls back to none */ }
+    return codeActionsFor(params.context.diagnostics, params.textDocument.uri, text);
+  });
+
+  connection.onExecuteCommand(async (params) => {
+    const all = (): FolderState[] => [...folders.values()];
+    switch (params.command) {
+      case SERVER_COMMANDS.refresh:
+        await loadCat(true);
+        await refresh(all());
+        return null;
+      case SERVER_COMMANDS.rescan:
+        await refresh(all());
+        return null;
+      case SERVER_COMMANDS.addIgnore: {
+        const args = params.arguments?.[0] as AddIgnoreArgs | undefined;
+        if (!args?.folderUri) throw new ResponseError(-32602, 'eol.server.addIgnore requires a folderUri argument');
+        const path = executeAddIgnore(args, {
+          read: (p) => { try { return readFileSync(p, 'utf8'); } catch { return undefined; } },
+          write: (p, c) => writeFileSync(p, c),
+        });
+        const f = folders.get(args.folderUri) ?? all().find((x) => x.uri.replace(/\/+$/, '') === args.folderUri.replace(/\/+$/, ''));
+        if (f) await refresh([f]);
+        return path;
+      }
+      case SERVER_COMMANDS.openUrl: {
+        const url = params.arguments?.[0];
+        if (typeof url !== 'string') throw new ResponseError(-32602, 'eol.server.openUrl requires a URL argument');
+        await connection.sendRequest(ShowDocumentRequest.type, { uri: url, external: true });
+        return null;
+      }
+      default:
+        throw new ResponseError(-32601, `Unknown command: ${params.command}`);
+    }
+  });
 
   const stop = (): void => {
     if (checkTimer) clearInterval(checkTimer);

@@ -24,6 +24,8 @@ export interface TestClientOptions {
   timeoutMs?: number;
   /** Make the server's next sendDiagnostics throw once (simulates a failing publish). */
   failSendOnce?: boolean;
+  /** Make the server's next sendDiagnostics return a rejected promise once (simulates a failed transport write). */
+  rejectSendOnce?: boolean;
 }
 
 export interface TestClient {
@@ -35,6 +37,8 @@ export interface TestClient {
   nextNotification<T = unknown>(method: string, timeoutMs?: number): Promise<T>;
   nextDiagnosticsWithin(uri: string, timeoutMs: number): Promise<Diagnostic[]>;
   pendingNotifications(method: string): number;
+  /** Resolves with the params of the next window/showDocument request the server made. */
+  nextShowDocument(): Promise<{ uri: string; external?: boolean }>;
   dispose(): void;
 }
 
@@ -47,6 +51,11 @@ export async function startTestClient(opts: TestClientOptions = {}): Promise<Tes
     const real = serverConn.sendDiagnostics.bind(serverConn);
     let failed = false;
     serverConn.sendDiagnostics = (p) => { if (!failed) { failed = true; throw new Error('simulated publish failure'); } return real(p); };
+  }
+  if (opts.rejectSendOnce) {
+    const real = serverConn.sendDiagnostics.bind(serverConn);
+    let failed = false;
+    serverConn.sendDiagnostics = (p) => { if (!failed) { failed = true; return Promise.reject(new Error('simulated rejected publish')); } return real(p); };
   }
   startServer(serverConn, {
     loadCatalog: opts.loadCatalog ?? okCatalog,
@@ -84,6 +93,7 @@ export async function startTestClient(opts: TestClientOptions = {}): Promise<Tes
   client.onNotification('textDocument/publishDiagnostics', (p: { uri: string; diagnostics: Diagnostic[] }) => push(`diag:${p.uri}`, p.diagnostics));
   client.onNotification('window/showMessage', (p: unknown) => push('note:window/showMessage', p));
   client.onNotification('eol/inventoryChanged', (p: unknown) => push('note:eol/inventoryChanged', p));
+  client.onRequest('window/showDocument', (p: unknown) => { push('req:window/showDocument', p); return { success: true }; });
   client.onRequest('client/registerCapability', () => null);
   client.onRequest('workspace/configuration', () => []);
   client.listen();
@@ -105,6 +115,7 @@ export async function startTestClient(opts: TestClientOptions = {}): Promise<Tes
     nextDiagnostics: (u) => take<Diagnostic[]>(`diag:${u}`, `diagnostics for ${u}`),
     nextNotification: (m, ms) => take(`note:${m}`, `notification ${m}`, ms),
     nextDiagnosticsWithin: (u, ms) => take<Diagnostic[]>(`diag:${u}`, `diagnostics for ${u}`, ms),
+    nextShowDocument: () => take('req:window/showDocument', 'window/showDocument'),
     pendingNotifications: (m) => queues.get(`note:${m}`)?.length ?? 0,
     dispose() { client.dispose(); serverConn.dispose(); toServer.destroy(); toClient.destroy(); },
   };
