@@ -8,3 +8,11 @@ export class EventEmitter<T> {
   fire(e: T): void { for (const l of [...this.listeners]) l(e); }
   dispose(): void { this.listeners = []; }
 }
+
+export const CodeActionKind = { QuickFix: { value: "quickfix" } };
+export class CodeAction {
+  diagnostics?: unknown[];
+  command?: unknown;
+  kind?: unknown;
+  constructor(public title: string, kind?: unknown) { this.kind = kind; }
+}

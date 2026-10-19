@@ -1,9 +1,10 @@
-import { SERVER_COMMANDS } from '@eol-scan/core';
+import { SERVER_COMMANDS, type DiagnosticData } from '@eol-scan/core';
 import * as vscode from 'vscode';
 import type { LanguageClient } from 'vscode-languageclient/node';
 import { createClient, startClient } from './client.js';
 import { EolDecorations } from './decorations.js';
 import { InventoryStore } from './inventory-store.js';
+import { IgnoreUntilProvider, ignoreInFile, ignoreUntil } from './quickfix.js';
 import { createStatusBar } from './statusbar.js';
 import { EolTreeProvider, badgeFor, footerText, upgradeSuggestion, type GroupBy, type Node } from './tree.js';
 
@@ -30,7 +31,7 @@ async function openConfig(store: InventoryStore, node?: Node): Promise<void> {
   await vscode.window.showTextDocument(target);
 }
 
-export async function activate(context: vscode.ExtensionContext): Promise<void> {
+export async function activate(context: vscode.ExtensionContext): Promise<{ store: InventoryStore }> {
   const store = new InventoryStore();
   const configured = vscode.workspace.getConfiguration('eol').get<GroupBy>('tree.groupBy', 'status');
   const provider = new EolTreeProvider(store, context.workspaceState, configured);
@@ -57,12 +58,19 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       if (text) await vscode.env.clipboard.writeText(text);
       else void vscode.window.showInformationMessage('No upgrade suggestion available for this item.');
     }),
+    vscode.languages.registerCodeActionsProvider({ scheme: 'file' }, new IgnoreUntilProvider(), IgnoreUntilProvider.metadata),
+    vscode.commands.registerCommand('eol.ignoreUntil', (data?: DiagnosticData) => ignoreUntil(() => client, data)),
+    vscode.commands.registerCommand('eol.ignoreInFile', (node?: Node) =>
+      ignoreInFile(() => client, node?.kind === 'item'
+        ? { folderUri: node.folderUri, product: node.item.product, cycle: node.item.cycle, file: node.item.anchorFile }
+        : undefined)),
     vscode.commands.registerCommand('eol.openOnSite', async (node?: Node) => {
       if (node?.kind === 'item' && node.item.link) await vscode.env.openExternal(vscode.Uri.parse(node.item.link));
     }),
   );
   client = createClient(context, store);
   await startClient(client, store);
+  return { store };
 }
 
 export async function deactivate(): Promise<void> {

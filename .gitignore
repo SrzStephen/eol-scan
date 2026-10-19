@@ -3,3 +3,6 @@ dist
 *.vsix
 .vscode-test
 dist-types
+
+dist-smoke
+.stage

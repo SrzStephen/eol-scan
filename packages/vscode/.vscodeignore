@@ -1,0 +1,8 @@
+src
+test
+node_modules
+scripts
+dist-smoke
+dist-types
+.vscode-test
+*.vsix

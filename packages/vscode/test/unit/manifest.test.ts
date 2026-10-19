@@ -39,3 +39,16 @@ describe('package.json contributions', () => {
     ]);
   });
 });
+
+describe("extension identity", () => {
+  it("keeps a distinct workspace name, and stages the manifest as eol-scan", async () => {
+    const { stagedManifest } = await import("../../scripts/stage-manifest.mjs");
+    expect(pkg.name).toBe("eol-scan-vscode");
+    expect(pkg.publisher).toBe("eol-scan");
+    const staged = stagedManifest(pkg);
+    expect(staged.name).toBe("eol-scan");
+    expect(`${staged.publisher}.${staged.name}`).toBe("eol-scan.eol-scan");
+    expect(staged.scripts).toBeUndefined();
+    expect(staged.devDependencies).toBeUndefined();
+  });
+});
