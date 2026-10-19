@@ -4,4 +4,4 @@
   entry: eol-scan
   language: node
   require_serial: true
-  files: '(^|/)(\.nvmrc|\.node-version|\.python-version|\.ruby-version|\.java-version|\.tool-versions|\.?mise\.toml|\.sdkmanrc|rust-toolchain(\.toml)?|global\.json|go\.mod|package\.json|pyproject\.toml|Gemfile|composer\.json|Dockerfile(\.[^/]*)?|[^/]*\.Dockerfile|Containerfile(\.[^/]*)?|[^/]*compose[^/]*\.ya?ml|values[^/]*\.ya?ml|\.devcontainer\.json|\.gitlab-ci\.ya?ml)$|(^|/)\.gitlab/ci/.*\.ya?ml$|(^|/)(k8s|kubernetes|manifests|deploy|charts|helm)/.*\.ya?ml$|(^|/)\.devcontainer/([^/]+/)?devcontainer\.json$'
+  files: '(^|/)(\.nvmrc|\.node-version|\.python-version|\.ruby-version|\.java-version|\.tool-versions|\.?mise\.toml|\.sdkmanrc|rust-toolchain(\.toml)?|global\.json|go\.mod|package\.json|pyproject\.toml|Gemfile|composer\.json|[^/]*\.(cs|fs|vb)proj|Directory\.Build\.props|pom\.xml|build\.gradle(\.kts)?|Dockerfile(\.[^/]*)?|[^/]*\.Dockerfile|Containerfile(\.[^/]*)?|[^/]*compose[^/]*\.ya?ml|values[^/]*\.ya?ml|\.devcontainer\.json|\.gitlab-ci\.ya?ml)$|(^|/)\.gitlab/ci/.*\.ya?ml$|(^|/)(k8s|kubernetes|manifests|deploy|charts|helm)/.*\.ya?ml$|(^|/)\.devcontainer/([^/]+/)?devcontainer\.json$'

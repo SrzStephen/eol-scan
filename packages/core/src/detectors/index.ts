@@ -9,7 +9,11 @@ import { pythonManifestDetectors } from './python-manifest.js';
 import { rubyManifestDetectors } from './ruby-manifest.js';
 import { phpManifestDetectors } from './php-manifest.js';
 
+import { dotnetProjectDetectors } from './dotnet-project.js';
+import { mavenDetectors } from './maven.js';
+import { gradleDetectors } from './gradle.js';
+
 export * from './types.js';
 export { rangeAt, findOnLine } from './util/position.js';
 
-export const allDetectors: Detector[] = [...versionFileDetectors, ...dockerfileDetectors, ...yamlImageDetectors, ...devcontainerDetectors, ...gitlabCiDetectors, ...nodeManifestDetectors, ...pythonManifestDetectors, ...rubyManifestDetectors, ...phpManifestDetectors];
+export const allDetectors: Detector[] = [...versionFileDetectors, ...dockerfileDetectors, ...yamlImageDetectors, ...devcontainerDetectors, ...gitlabCiDetectors, ...nodeManifestDetectors, ...pythonManifestDetectors, ...rubyManifestDetectors, ...phpManifestDetectors, ...dotnetProjectDetectors, ...mavenDetectors, ...gradleDetectors];
