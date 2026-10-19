@@ -12,8 +12,9 @@ import { phpManifestDetectors } from './php-manifest.js';
 import { dotnetProjectDetectors } from './dotnet-project.js';
 import { mavenDetectors } from './maven.js';
 import { gradleDetectors } from './gradle.js';
+import { jsLockfileDetectors } from './js-lockfiles.js';
 
 export * from './types.js';
 export { rangeAt, findOnLine } from './util/position.js';
 
-export const allDetectors: Detector[] = [...versionFileDetectors, ...dockerfileDetectors, ...yamlImageDetectors, ...devcontainerDetectors, ...gitlabCiDetectors, ...nodeManifestDetectors, ...pythonManifestDetectors, ...rubyManifestDetectors, ...phpManifestDetectors, ...dotnetProjectDetectors, ...mavenDetectors, ...gradleDetectors];
+export const allDetectors: Detector[] = [...versionFileDetectors, ...dockerfileDetectors, ...yamlImageDetectors, ...devcontainerDetectors, ...gitlabCiDetectors, ...nodeManifestDetectors, ...pythonManifestDetectors, ...rubyManifestDetectors, ...phpManifestDetectors, ...dotnetProjectDetectors, ...mavenDetectors, ...gradleDetectors, ...jsLockfileDetectors];
