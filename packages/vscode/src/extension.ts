@@ -59,11 +59,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ stor
       else void vscode.window.showInformationMessage('No upgrade suggestion available for this item.');
     }),
     vscode.languages.registerCodeActionsProvider({ scheme: 'file' }, new IgnoreUntilProvider(), IgnoreUntilProvider.metadata),
-    vscode.commands.registerCommand('eol.ignoreUntil', (data?: DiagnosticData) => ignoreUntil(() => client, data)),
-    vscode.commands.registerCommand('eol.ignoreInFile', (node?: Node) =>
-      ignoreInFile(() => client, node?.kind === 'item'
-        ? { folderUri: node.folderUri, product: node.item.product, cycle: node.item.cycle, file: node.item.anchorFile }
-        : undefined)),
+    vscode.commands.registerCommand('eol.ignoreUntil', (arg?: DiagnosticData | Node) => ignoreUntil(() => client, arg)),
+    vscode.commands.registerCommand('eol.ignoreInFile', (arg?: DiagnosticData | Node) => ignoreInFile(() => client, arg)),
     vscode.commands.registerCommand('eol.openOnSite', async (node?: Node) => {
       if (node?.kind === 'item' && node.item.link) await vscode.env.openExternal(vscode.Uri.parse(node.item.link));
     }),

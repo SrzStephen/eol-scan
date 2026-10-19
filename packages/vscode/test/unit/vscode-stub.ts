@@ -16,3 +16,7 @@ export class CodeAction {
   kind?: unknown;
   constructor(public title: string, kind?: unknown) { this.kind = kind; }
 }
+
+export const window = {
+  showInputBox: async (_options?: unknown): Promise<string | undefined> => undefined,
+};

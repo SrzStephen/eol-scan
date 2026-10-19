@@ -1,5 +1,6 @@
 import { SERVER_COMMANDS, type AddIgnoreArgs, type DiagnosticData } from '@eol-scan/core';
 import * as vscode from 'vscode';
+import type { Node } from './tree.js';
 
 const FORMAT_ERROR = 'Use YYYY-MM-DD.';
 
@@ -59,23 +60,40 @@ async function send(client: { sendRequest(method: string, params: unknown): Prom
 
 type Sender = Parameters<typeof send>[0];
 
-/** `eol.ignoreUntil(data)`: prompts for a date and reason, then adds a dated ignore rule via the server. */
-export async function ignoreUntil(getClient: () => Sender, data: DiagnosticData | undefined): Promise<void> {
-  if (!data?.product) return;
+interface IgnoreTarget { folderUri: string; product?: string; cycle?: string; file?: string }
+
+/** Maps a diagnostic payload or a tree node (the two ways the commands are invoked) to the item to ignore. */
+export function ignoreTarget(input: DiagnosticData | Node | undefined): IgnoreTarget | undefined {
+  if (!input) return undefined;
+  if ("kind" in input) {
+    return input.kind === "item"
+      ? { folderUri: input.folderUri, product: input.item.product, cycle: input.item.cycle, file: input.item.anchorFile }
+      : undefined;
+  }
+  return { folderUri: input.folderUri, product: input.product, cycle: input.cycle, file: input.file };
+}
+
+const rule = (t: IgnoreTarget & { product: string }): AddIgnoreArgs => ({ folderUri: t.folderUri, product: t.product, ...(t.cycle !== undefined ? { cycle: t.cycle } : {}) });
+
+/** `eol.ignoreUntil`: prompts for a date and reason, then adds a dated ignore rule via the server. */
+export async function ignoreUntil(getClient: () => Sender, input: DiagnosticData | Node | undefined): Promise<void> {
+  const target = ignoreTarget(input);
+  if (!target?.product) return;
   const today = todayString();
   const until = await vscode.window.showInputBox({
-    prompt: 'Ignore until (YYYY-MM-DD)', value: defaultUntil(today), validateInput: (v) => validateUntil(v, today),
+    prompt: "Ignore until (YYYY-MM-DD)", value: defaultUntil(today), validateInput: (v) => validateUntil(v, today),
   });
   if (until === undefined) return;
   const reason = await promptReason();
   if (reason === undefined) return;
-  await send(getClient(), { folderUri: data.folderUri, product: data.product, ...(data.cycle !== undefined ? { cycle: data.cycle } : {}), until, reason: reason.trim() });
+  await send(getClient(), { ...rule({ ...target, product: target.product }), until, reason: reason.trim() });
 }
 
 /** `eol.ignoreInFile` (tree context): ignores the product/cycle for the item's anchor file only. */
-export async function ignoreInFile(getClient: () => Sender, target: { folderUri: string; product?: string; cycle?: string; file: string } | undefined): Promise<void> {
-  if (!target?.product) return;
+export async function ignoreInFile(getClient: () => Sender, input: DiagnosticData | Node | undefined): Promise<void> {
+  const target = ignoreTarget(input);
+  if (!target?.product || target.file === undefined) return;
   const reason = await promptReason();
   if (reason === undefined) return;
-  await send(getClient(), { folderUri: target.folderUri, product: target.product, ...(target.cycle !== undefined ? { cycle: target.cycle } : {}), file: target.file, reason: reason.trim() });
+  await send(getClient(), { ...rule({ ...target, product: target.product }), file: target.file, reason: reason.trim() });
 }

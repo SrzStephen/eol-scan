@@ -9,6 +9,12 @@ const stage = `${root}.stage`;
 const pkg = JSON.parse(readFileSync(`${root}package.json`, 'utf8'));
 const vsix = `${root}eol-scan-${pkg.version}.vsix`;
 
+const publish = process.argv.find((a) => a.startsWith('--publish='))?.slice('--publish='.length);
+if (publish !== undefined && publish !== 'vsce' && publish !== 'ovsx') {
+  console.error(`unknown --publish target: ${publish}`);
+  process.exit(1);
+}
+
 rmSync(stage, { recursive: true, force: true });
 mkdirSync(stage);
 writeFileSync(`${stage}/package.json`, `${JSON.stringify(stagedManifest(pkg), null, 2)}\n`);
@@ -26,13 +32,12 @@ const exec = (bin, args) => {
   if (r.status !== 0) process.exit(r.status ?? 1);
 };
 
-const publish = process.argv.find((a) => a.startsWith('--publish='))?.slice('--publish='.length);
 if (publish) {
   // Package first so the published artifact is the .vsix listed by `unzip -l`.
   exec(vsceBin, ['package', '--no-dependencies', '--allow-missing-repository', '--out', vsix]);
   if (publish === 'vsce') exec(vsceBin, ['publish', '--packagePath', vsix]);
   else if (publish === 'ovsx') exec(ovsxBin, ['publish', vsix]);
-  else throw new Error(`unknown --publish target: ${publish}`);
+  else process.exit(1);
 } else {
   exec(vsceBin, ['package', '--no-dependencies', '--allow-missing-repository', '--out', vsix]);
 }
