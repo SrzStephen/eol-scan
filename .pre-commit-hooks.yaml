@@ -1,0 +1,7 @@
+- id: eol-scan
+  name: End-of-life scan
+  description: Report runtimes and images that are past, or close to, end of life.
+  entry: eol-scan
+  language: node
+  require_serial: true
+  files: '(^|/)(\.nvmrc|\.node-version|\.python-version|\.ruby-version|\.java-version|\.tool-versions|\.?mise\.toml|\.sdkmanrc|rust-toolchain(\.toml)?|global\.json|go\.mod)$'
