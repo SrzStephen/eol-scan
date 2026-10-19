@@ -9,17 +9,19 @@ import {
 } from '@eol-scan/core';
 import pkg from '../package.json' with { type: 'json' };
 import { formatJson } from './format/json.js';
+import { formatSarif } from './format/sarif.js';
 import { formatTable, TIER_RANK } from './format/table.js';
 
 export { formatTable, TIER_RANK } from './format/table.js';
 export { formatJson } from './format/json.js';
+export { formatSarif } from './format/sarif.js';
 
 export interface CliIo { stdout(s: string): void; stderr(s: string): void; isTTY: boolean; env: Record<string, string | undefined>; cwd: string; now(): Date }
 export interface CliDeps { loadCatalog?: typeof coreLoadCatalog }
 
 interface Options {
   failOn: 'none' | 'orange' | 'yellow' | 'red';
-  format: 'table' | 'json';
+  format: 'table' | 'json' | 'sarif';
   output?: string;
   offline?: boolean;
   refresh?: boolean;
@@ -57,7 +59,7 @@ function parseArgs(argv: string[], io: CliIo): Promise<{ paths: string[]; opts: 
     .description('Scan a repository for end-of-life software versions')
     .argument('[paths...]', 'directories or files to scan (default: current directory)')
     .addOption(new Option('--fail-on <level>', 'exit 1 when findings at or above this level exist').choices(['none', 'orange', 'yellow', 'red']).default('none'))
-    .addOption(new Option('--format <fmt>', 'output format').choices(['table', 'json']).default('table'))
+    .addOption(new Option('--format <fmt>', 'output format').choices(['table', 'json', 'sarif']).default('table'))
     .option('--output <file>', 'write the report to a file instead of stdout')
     .option('--offline', 'use cached endoflife.date data only')
     .option('--refresh', 'ignore the cache TTL and refetch')
@@ -151,9 +153,12 @@ export async function runCli(argv: string[], io: CliIo, deps: CliDeps = {}): Pro
     for (const e of result.errors) io.stderr(`eol-scan: warning: ${e.file}: ${e.message}\n`);
 
     const color = io.isTTY && !io.env['NO_COLOR'] && opts.output === undefined;
+    const t = catalogConfig.tiers;
     const text = opts.format === 'json'
       ? formatJson(result, { fetchedAt: loaded.fetchedAt, stale: loaded.stale })
-      : formatTable(result, { color });
+      : opts.format === 'sarif'
+        ? `${JSON.stringify(formatSarif(result, { toolVersion: pkg.version, severities: { red: t.red.severity, yellow: t.yellow.severity, orange: t.orange.severity } }), null, 2)}\n`
+        : formatTable(result, { color });
     if (opts.output !== undefined) {
       const file = isAbsolute(opts.output) ? opts.output : resolve(io.cwd, opts.output);
       try { writeFileSync(file, text); } catch (e) { throw new UsageError(`Could not write ${opts.output}: ${e instanceof Error ? e.message : String(e)}`); }
