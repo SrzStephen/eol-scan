@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 
@@ -20,6 +21,10 @@ const inlineSchema = {
   },
 };
 
+// jsonc-parser's package main is a UMD build with dynamic requires (./impl/format) that esbuild cannot resolve
+// when bundling. Point it at the ESM entry instead.
+const jsoncEsm = createRequire(import.meta.url).resolve('jsonc-parser/package.json').replace(/package\.json$/, 'lib/esm/main.js');
+
 const pkg = JSON.parse(readFileSync(here('./package.json'), 'utf8'));
 
 await build({
@@ -29,6 +34,7 @@ await build({
   platform: 'node',
   format: 'esm',
   target: 'node22',
+  alias: { 'jsonc-parser': jsoncEsm },
   external: Object.keys(pkg.dependencies),
   banner: {
     js: [
