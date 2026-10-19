@@ -137,4 +137,46 @@ describe('eol-lsp', () => {
     const inv: InventoryPayload = await c.sendRequest(INVENTORY_REQUEST);
     expect(inv.catalog.fetchedAt).toBe('2026-10-19T06:00:00.000Z');
   });
+
+  it('recovers when a publish fails: a later rescan of that folder still publishes', async () => {
+    const dir = tmpCopy('basic');
+    const nvmrc = uri(dir, '.nvmrc');
+    const c = await start({ rootUri: uri(dir), failSendOnce: true });
+    // The initial publish threw once (first diagnostics lost); the server must stay alive and usable.
+    await c.nextNotification(INVENTORY_CHANGED);
+    writeFileSync(join(dir, '.nvmrc'), '24\n');
+    await c.sendNotification('workspace/didChangeWatchedFiles', { changes: [{ uri: nvmrc, type: 2 }] });
+    await c.nextNotification(INVENTORY_CHANGED);
+    const inv: InventoryPayload = await c.sendRequest(INVENTORY_REQUEST);
+    expect(inv.folders[0]!.items.some((i) => i.file === '.nvmrc' && i.tier === 'red')).toBe(false);
+    // diagnostics for the other file in the folder were published by the recovered rescan
+    expect((await c.nextDiagnostics(uri(dir, '.python-version'))).length).toBeGreaterThan(0);
+  });
+
+  it('merges severity overrides across didChangeConfiguration calls', async () => {
+    const nvmrc = uri(repo('basic'), '.nvmrc');
+    const py = uri(repo('basic'), '.python-version');
+    const c = await start({ rootUri: uri(repo('basic')) });
+    await c.nextDiagnostics(nvmrc);
+    await c.nextDiagnostics(py);
+    await c.sendNotification('workspace/didChangeConfiguration', { settings: { eol: { severity: { red: 'hint' } } } });
+    expect((await c.nextDiagnostics(nvmrc))[0]!.severity).toBe(DiagnosticSeverity.Hint);
+    await c.nextDiagnostics(py);
+    await c.sendNotification('workspace/didChangeConfiguration', { settings: { eol: { severity: { orange: 'error' } } } });
+    expect((await c.nextDiagnostics(nvmrc))[0]!.severity).toBe(DiagnosticSeverity.Hint); // red override kept
+    expect((await c.nextDiagnostics(py))[0]!.severity).toBe(DiagnosticSeverity.Error);
+  });
+
+  it('a timed-out wait does not consume the next matching message', async () => {
+    const dir = tmpCopy('basic');
+    const nvmrc = uri(dir, '.nvmrc');
+    const c = await start({ rootUri: uri(dir) });
+    await c.nextDiagnostics(nvmrc);
+    await c.nextNotification(INVENTORY_CHANGED);
+    await expect(c.nextNotification(INVENTORY_CHANGED, 30)).rejects.toThrow(/timed out/);
+    writeFileSync(join(dir, '.nvmrc'), '24\n');
+    await c.sendNotification('workspace/didChangeWatchedFiles', { changes: [{ uri: nvmrc, type: 2 }] });
+    // The abandoned waiter must not have swallowed this one.
+    await c.nextNotification(INVENTORY_CHANGED);
+  });
 });

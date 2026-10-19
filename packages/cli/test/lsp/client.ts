@@ -22,6 +22,8 @@ export interface TestClientOptions {
   loadCatalog?: typeof loadCatalog;
   catalogCheckMs?: number;
   timeoutMs?: number;
+  /** Make the server's next sendDiagnostics throw once (simulates a failing publish). */
+  failSendOnce?: boolean;
 }
 
 export interface TestClient {
@@ -30,7 +32,8 @@ export interface TestClient {
   sendNotification(method: string, params?: unknown): Promise<void>;
   /** Resolves with the next unconsumed publishDiagnostics for the uri; fails after the timeout instead of hanging. */
   nextDiagnostics(uri: string): Promise<Diagnostic[]>;
-  nextNotification<T = unknown>(method: string): Promise<T>;
+  nextNotification<T = unknown>(method: string, timeoutMs?: number): Promise<T>;
+  nextDiagnosticsWithin(uri: string, timeoutMs: number): Promise<Diagnostic[]>;
   pendingNotifications(method: string): number;
   dispose(): void;
 }
@@ -40,6 +43,11 @@ export async function startTestClient(opts: TestClientOptions = {}): Promise<Tes
   const toServer = new PassThrough();
   const toClient = new PassThrough();
   const serverConn = createConnection(ProposedFeatures.all, new StreamMessageReader(toServer), new StreamMessageWriter(toClient));
+  if (opts.failSendOnce) {
+    const real = serverConn.sendDiagnostics.bind(serverConn);
+    let failed = false;
+    serverConn.sendDiagnostics = (p) => { if (!failed) { failed = true; throw new Error('simulated publish failure'); } return real(p); };
+  }
   startServer(serverConn, {
     loadCatalog: opts.loadCatalog ?? okCatalog,
     now: () => new Date(2026, 9, 19),
@@ -57,13 +65,18 @@ export async function startTestClient(opts: TestClientOptions = {}): Promise<Tes
     if (w) w(value);
     else queues.set(key, [...(queues.get(key) ?? []), value]);
   };
-  const take = <T>(key: string, label: string): Promise<T> => {
+  const take = <T>(key: string, label: string, ms = timeoutMs): Promise<T> => {
     const q = queues.get(key);
     if (q && q.length > 0) return Promise.resolve(q.shift() as T);
     return new Promise<T>((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error(`timed out after ${timeoutMs}ms waiting for ${label}`)), timeoutMs);
       const list = waiters.get(key) ?? [];
-      list.push((v) => { clearTimeout(timer); resolve(v as T); });
+      const waiter = (v: unknown): void => { clearTimeout(timer); resolve(v as T); };
+      const timer = setTimeout(() => {
+        const i = list.indexOf(waiter);
+        if (i >= 0) list.splice(i, 1);
+        reject(new Error(`timed out after ${ms}ms waiting for ${label}`));
+      }, ms);
+      list.push(waiter);
       waiters.set(key, list);
     });
   };
@@ -90,7 +103,8 @@ export async function startTestClient(opts: TestClientOptions = {}): Promise<Tes
     sendRequest: (method, params) => client.sendRequest(method, params),
     sendNotification: (method, params) => client.sendNotification(method, params),
     nextDiagnostics: (u) => take<Diagnostic[]>(`diag:${u}`, `diagnostics for ${u}`),
-    nextNotification: (m) => take(`note:${m}`, `notification ${m}`),
+    nextNotification: (m, ms) => take(`note:${m}`, `notification ${m}`, ms),
+    nextDiagnosticsWithin: (u, ms) => take<Diagnostic[]>(`diag:${u}`, `diagnostics for ${u}`, ms),
     pendingNotifications: (m) => queues.get(`note:${m}`)?.length ?? 0,
     dispose() { client.dispose(); serverConn.dispose(); toServer.destroy(); toClient.destroy(); },
   };

@@ -55,14 +55,16 @@ export function toDiagnostics(
   return out;
 }
 
-const lineRange = (line: number) => ({ start: { line, character: 0 }, end: { line, character: Number.MAX_SAFE_INTEGER } });
+// LSP uinteger is capped at 2^31-1; larger values can make strict clients reject the message.
+const LINE_END = 2147483647;
+const lineRange = (line: number) => ({ start: { line, character: 0 }, end: { line, character: LINE_END } });
 
 export function configDiagnostics(err: ConfigError | undefined, warnings: ConfigWarning[]): Diagnostic[] {
   const out: Diagnostic[] = [];
   if (err) {
     const line = err.line ?? 0;
     out.push({
-      range: err.column !== undefined ? { start: { line, character: err.column }, end: { line, character: Number.MAX_SAFE_INTEGER } } : lineRange(line),
+      range: err.column !== undefined ? { start: { line, character: err.column }, end: { line, character: LINE_END } } : lineRange(line),
       severity: DiagnosticSeverity.Error, source: DIAGNOSTIC_SOURCE, message: err.message,
     });
   }

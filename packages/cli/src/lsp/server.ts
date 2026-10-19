@@ -78,6 +78,7 @@ export function startServer(connection: Connection, deps: ServerDeps): void {
 
   function rescan(f: FolderState): Promise<void> {
     f.chain = f.chain.then(async () => {
+     try {
       reloadConfig(f, DEFAULT_CONFIG);
       if (catalog) {
         try { await scanFolder(f, catalog, todayIso(deps.now())); } catch (e) { f.items = []; f.errors = [{ file: '', message: errorText(e) }]; }
@@ -86,6 +87,10 @@ export function startServer(connection: Connection, deps: ServerDeps): void {
         f.errors = [];
       }
       publish(f);
+     } catch (e) {
+      // Keep the chain usable: a failed scan or publish must not block later rescans of this folder.
+      connection.console.error(`eol-scan: rescan of ${f.uri} failed: ${errorText(e)}`);
+     }
     });
     return f.chain;
   }
@@ -105,6 +110,8 @@ export function startServer(connection: Connection, deps: ServerDeps): void {
     checking = true;
     try {
       if (await loadCat()) await refresh([...folders.values()]);
+    } catch (e) {
+      connection.console.error(`eol-scan: catalog check failed: ${errorText(e)}`);
     } finally {
       checking = false;
     }
@@ -134,8 +141,12 @@ export function startServer(connection: Connection, deps: ServerDeps): void {
       }
     }
     for (const f of folders.values()) reloadConfig(f, DEFAULT_CONFIG);
-    await loadCat();
-    await refresh([...folders.values()]);
+    try {
+      await loadCat();
+      await refresh([...folders.values()]);
+    } catch (e) {
+      connection.console.error(`eol-scan: initial scan failed: ${errorText(e)}`);
+    }
     checkTimer = setInterval(() => { void checkCatalog(); }, deps.catalogCheckMs ?? 3_600_000);
     checkTimer.unref();
     connection.workspace.onDidChangeWorkspaceFolders((e) => {
@@ -159,7 +170,7 @@ export function startServer(connection: Connection, deps: ServerDeps): void {
   connection.onDidChangeConfiguration((e) => {
     const settings = (e.settings as { eol?: DisplaySettings } | null | undefined)?.eol;
     if (!settings) return;
-    display = { ...display, ...settings };
+    display = { ...display, ...settings, ...(settings.severity ? { severity: { ...display.severity, ...settings.severity } } : {}) };
     for (const f of folders.values()) publish(f);
   });
 

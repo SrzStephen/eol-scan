@@ -65,4 +65,14 @@ describe('configDiagnostics', () => {
     expect(configDiagnostics(new ConfigError('bad', '/r/.eolrc.toml'), [])[0]!.range.start.line).toBe(0);
     expect(configDiagnostics(undefined, [])).toEqual([]);
   });
+
+  it('end-of-line characters are valid LSP uintegers (<= 2^31-1)', () => {
+    const d = configDiagnostics(new ConfigError('bad', '/r/.eolrc.toml', 1, 2), [{ line: 4, message: 'w' }]);
+    for (const x of d) {
+      expect(Number.isInteger(x.range.end.character)).toBe(true);
+      expect(x.range.end.character).toBeLessThanOrEqual(2147483647);
+    }
+    const lineOnly = configDiagnostics(new ConfigError('bad', '/r/.eolrc.toml', 1), []);
+    expect(lineOnly[0]!.range.end.character).toBeLessThanOrEqual(2147483647);
+  });
 });
