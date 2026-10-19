@@ -119,9 +119,11 @@ export async function runCli(argv: string[], io: CliIo, deps: CliDeps = {}): Pro
     }
     for (const w of bundle.warnings) io.stderr(`eol-scan: warning: ${w}\n`);
 
-    const { targets } = planTargets(paths, io);
-    const configs: LoadedConfig[] = targets.map((t) => {
-      const lc = loadConfig(t.root, opts.config !== undefined ? { path: resolve(io.cwd, opts.config) } : {});
+    const { base, targets } = planTargets(paths, io);
+    // No existing path (e.g. pre-commit passing only deleted files): scan nothing, but still load config from base.
+    const configRoots = targets.length > 0 ? targets.map((t) => t.root) : [base];
+    const configs: LoadedConfig[] = configRoots.map((root) => {
+      const lc = loadConfig(root, opts.config !== undefined ? { path: resolve(io.cwd, opts.config) } : {});
       for (const w of lc.warnings) io.stderr(`eol-scan: warning: ${lc.path ?? '.eolrc.toml'}:${w.line + 1}: ${w.message}\n`);
       return lc;
     });

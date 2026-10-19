@@ -72,6 +72,13 @@ describe('runCli', () => {
     expect(j.items.map((i: { file: string }) => i.file)).toEqual([`${rel}/.python-version`]);
   });
 
+  it('every path nonexistent (e.g. pre-commit deleted files) → exit 0, empty result', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'eol-cli-'));
+    expect(await cli([...TODAY, '--format', 'json', join(dir, 'deleted.txt')])).toBe(0);
+    const j = JSON.parse(out());
+    expect(j.items).toEqual([]);
+  });
+
   it('warns on stale catalog on stderr', async () => {
     await cli([repo('basic')], { loadCatalog: async () => ({ raw: fixtureCatalog, fetchedAt: '2026-10-01T00:00:00.000Z', stale: true, warning: 'endoflife.date data is 18 days old' }) });
     expect(err()).toMatch(/^eol-scan: warning: endoflife\.date data is 18 days old$/m);
