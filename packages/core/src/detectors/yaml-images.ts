@@ -7,7 +7,7 @@ import { parseYamlDoc, scalarRange, walkPairs } from './util/yaml.js';
 const base = (p: string): string => p.slice(p.lastIndexOf('/') + 1);
 const dirOf = (p: string): string => (p.includes('/') ? p.slice(0, p.lastIndexOf('/') + 1) : '');
 
-const text = (n: unknown): string | undefined =>
+export const text = (n: unknown): string | undefined =>
   YAML.isScalar(n) && n.value !== null && n.value !== undefined && typeof n.value !== 'object'
     ? (typeof n.value === 'number' && typeof n.source === 'string' ? n.source : String(n.value))
     : undefined;
@@ -22,7 +22,7 @@ function envMap(src: string | undefined): Map<string, string> {
   return m;
 }
 
-function substitute(ref: string, env: Map<string, string>): string {
+export function substitute(ref: string, env: Map<string, string>): string {
   return ref.replace(/\$\{(\w+)(?:(:?-)([^}]*))?\}|\$(\w+)/g, (m, braced: string | undefined, op: string | undefined, dflt: string | undefined, bare: string | undefined) => {
     const v = env.get(braced ?? bare ?? '');
     if (v !== undefined && !(op === ':-' && v === '')) return v;
