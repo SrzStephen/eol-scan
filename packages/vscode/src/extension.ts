@@ -2,6 +2,7 @@ import { SERVER_COMMANDS } from '@eol-scan/core';
 import * as vscode from 'vscode';
 import type { LanguageClient } from 'vscode-languageclient/node';
 import { createClient, startClient } from './client.js';
+import { EolDecorations } from './decorations.js';
 import { InventoryStore } from './inventory-store.js';
 import { createStatusBar } from './statusbar.js';
 import { EolTreeProvider, badgeFor, footerText, upgradeSuggestion, type GroupBy, type Node } from './tree.js';
@@ -40,7 +41,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     view.message = cur ? footerText(cur.catalog, new Date()) : undefined;
   };
   context.subscriptions.push(
-    store, createStatusBar(store), provider, view, store.onDidChange(updateView),
+    store, createStatusBar(store), new EolDecorations(store, context.extensionUri), provider, view, store.onDidChange(updateView),
     vscode.commands.registerCommand('eol.rescan', () => runServerCommand(SERVER_COMMANDS.rescan)),
     vscode.commands.registerCommand('eol.refreshCache', () => runServerCommand(SERVER_COMMANDS.refresh)),
     vscode.commands.registerCommand('eol.groupBy', async () => {
