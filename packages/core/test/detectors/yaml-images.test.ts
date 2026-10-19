@@ -55,3 +55,13 @@ it('detector globs and examples', () => {
     expect(allDetectors.some(d => d.id === 'yaml-images' && picomatch.isMatch(p, d.globs, { dot: true })), p).toBe(true);
   expect(allDetectors.some(d => d.id === 'yaml-images' && picomatch.isMatch('src/config.yml', d.globs, { dot: true }))).toBe(false);
 });
+it('compose file under a k8s-style dir is handled by compose only', () => {
+  const f = run('deploy/docker-compose.prod.yml', 'services:\n  db:\n    image: postgres:${PG_VERSION:-13}\n', { 'deploy/.env': 'PG_VERSION=14\n' });
+  expect(f).toHaveLength(1);
+  expect(f[0]).toMatchObject({ detector: 'compose', name: 'postgres', version: '14', range: { start: { line: 2 } } });
+});
+it('non-compose file under deploy/ is still scanned by yaml-images', () => {
+  const f = run('deploy/app.yaml', 'spec:\n  image: nginx:1.20\n');
+  expect(f).toHaveLength(1);
+  expect(f[0]).toMatchObject({ detector: 'yaml-images', name: 'nginx', version: '1.20' });
+});

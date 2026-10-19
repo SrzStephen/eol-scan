@@ -64,6 +64,8 @@ const yamlImages: Detector = {
   globs: ['**/values*.y?(a)ml', '**/{k8s,kubernetes,manifests,deploy,charts,helm}/**/*.y?(a)ml'],
   examples: ['values.yaml', 'charts/app/values-prod.yml', 'k8s/app.yaml', 'deploy/svc.yml'],
   detect(file) {
+    // Compose files are owned by the compose detector, wherever they live.
+    if (/compose.*\.ya?ml$/.test(base(file.path))) return [];
     const out: Finding[] = [];
     const prefix = `${base(file.path)} image`;
     for (const doc of parseYamlDoc(file.text)) {
