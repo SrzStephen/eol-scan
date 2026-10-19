@@ -1,0 +1,6 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "outDir": "dist-types", "rootDir": ".", "types": ["node", "vscode"] },
+  "include": ["src", "package.json"], "exclude": ["test", "dist", "dist-types"],
+  "references": [{ "path": "../core" }]
+}

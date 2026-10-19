@@ -1,0 +1,202 @@
+{
+  "name": "eol-scan-vscode",
+  "displayName": "End of Life Scanner",
+  "description": "Highlights end-of-life and soon-to-expire runtimes, images and tooling in your workspace.",
+  "version": "0.1.0",
+  "private": true,
+  "publisher": "eol-scan",
+  "type": "module",
+  "engines": {
+    "vscode": "^1.101.0",
+    "node": ">=22.15"
+  },
+  "main": "./dist/extension.cjs",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "activationEvents": [
+    "workspaceContains:**/.nvmrc",
+    "workspaceContains:**/Dockerfile",
+    "workspaceContains:**/.gitlab-ci.yml",
+    "workspaceContains:**/package.json",
+    "workspaceContains:**/pyproject.toml",
+    "workspaceContains:**/go.mod",
+    "workspaceContains:**/*.csproj",
+    "workspaceContains:**/pom.xml",
+    "workspaceContains:**/.github/workflows/*.yml",
+    "workspaceContains:**/*.tf",
+    "workspaceContains:**/.eolrc.toml",
+    "onView:eol.tree"
+  ],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "eol",
+          "title": "End of Life",
+          "icon": "media/eol.svg"
+        }
+      ]
+    },
+    "views": {
+      "eol": [
+        {
+          "id": "eol.tree",
+          "name": "End of Life"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "eol.rescan",
+        "title": "Rescan"
+      },
+      {
+        "command": "eol.refreshCache",
+        "title": "Refresh endoflife.date data"
+      },
+      {
+        "command": "eol.groupBy",
+        "title": "Group by…"
+      },
+      {
+        "command": "eol.openConfig",
+        "title": "Open .eolrc.toml"
+      },
+      {
+        "command": "eol.ignoreUntil",
+        "title": "Ignore until…"
+      },
+      {
+        "command": "eol.ignoreInFile",
+        "title": "Ignore in this file"
+      },
+      {
+        "command": "eol.copyUpgrade",
+        "title": "Copy upgrade suggestion"
+      },
+      {
+        "command": "eol.openOnSite",
+        "title": "Open on endoflife.date"
+      }
+    ],
+    "colors": [
+      {
+        "id": "eol.redColor",
+        "description": "End-of-life (expired) items",
+        "defaults": {
+          "dark": "#e51400",
+          "light": "#e51400",
+          "highContrast": "#e51400"
+        }
+      },
+      {
+        "id": "eol.orangeColor",
+        "description": "Items reaching end of life soon",
+        "defaults": {
+          "dark": "#f48c06",
+          "light": "#f48c06",
+          "highContrast": "#f48c06"
+        }
+      },
+      {
+        "id": "eol.yellowColor",
+        "description": "Items with a newer supported cycle available",
+        "defaults": {
+          "dark": "#e5c400",
+          "light": "#e5c400",
+          "highContrast": "#e5c400"
+        }
+      }
+    ],
+    "configuration": {
+      "title": "End of Life",
+      "properties": {
+        "eol.severity.red": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning",
+            "information",
+            "hint"
+          ],
+          "default": "error",
+          "description": "Diagnostic severity for expired items."
+        },
+        "eol.severity.yellow": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning",
+            "information",
+            "hint"
+          ],
+          "default": "warning",
+          "description": "Diagnostic severity for items approaching end of life."
+        },
+        "eol.severity.orange": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning",
+            "information",
+            "hint"
+          ],
+          "default": "information",
+          "description": "Diagnostic severity for items with a newer cycle available."
+        },
+        "eol.decorations.gutter": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show gutter icons."
+        },
+        "eol.decorations.overviewRuler": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show overview ruler marks."
+        },
+        "eol.decorations.inlineText": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show inline text after the line."
+        },
+        "eol.tree.groupBy": {
+          "type": "string",
+          "enum": [
+            "status",
+            "file",
+            "product"
+          ],
+          "default": "status",
+          "description": "How to group items in the tree."
+        },
+        "eol.serverPath": {
+          "type": "string",
+          "default": "",
+          "description": "Path to a custom language server module (defaults to the bundled server)."
+        },
+        "eol.offline": {
+          "type": "boolean",
+          "default": false,
+          "description": "Never fetch data from endoflife.date."
+        },
+        "eol.trace.server": {
+          "type": "string",
+          "enum": [
+            "off",
+            "messages",
+            "verbose"
+          ],
+          "default": "off",
+          "description": "Trace communication with the language server."
+        }
+      }
+    }
+  },
+  "devDependencies": {
+    "@types/vscode": "1.101.0"
+  },
+  "dependencies": {
+    "vscode-languageclient": "10.1.2"
+  }
+}
