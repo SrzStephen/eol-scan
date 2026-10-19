@@ -80,6 +80,18 @@
         "title": "Open on endoflife.date"
       }
     ],
+    "menus": {
+      "view/title": [
+        { "command": "eol.rescan", "when": "view == eol.tree", "group": "navigation@1" },
+        { "command": "eol.refreshCache", "when": "view == eol.tree", "group": "navigation@2" },
+        { "command": "eol.groupBy", "when": "view == eol.tree", "group": "navigation@3" },
+        { "command": "eol.openConfig", "when": "view == eol.tree", "group": "navigation@4" }
+      ],
+      "view/item/context": [
+        { "command": "eol.copyUpgrade", "when": "view == eol.tree && viewItem =~ /^eolItem/", "group": "eol@1" },
+        { "command": "eol.openOnSite", "when": "view == eol.tree && viewItem =~ /^eolItem/", "group": "eol@2" }
+      ]
+    },
     "colors": [
       {
         "id": "eol.redColor",

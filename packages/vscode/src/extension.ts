@@ -1,14 +1,65 @@
+import { SERVER_COMMANDS } from '@eol-scan/core';
 import * as vscode from 'vscode';
 import type { LanguageClient } from 'vscode-languageclient/node';
 import { createClient, startClient } from './client.js';
 import { InventoryStore } from './inventory-store.js';
 import { createStatusBar } from './statusbar.js';
+import { EolTreeProvider, badgeFor, footerText, upgradeSuggestion, type GroupBy, type Node } from './tree.js';
 
 let client: LanguageClient | undefined;
 
+async function runServerCommand(command: string): Promise<void> {
+  await client?.sendRequest('workspace/executeCommand', { command });
+}
+
+async function openConfig(store: InventoryStore, node?: Node): Promise<void> {
+  const folders = store.current?.folders ?? [];
+  const uri = node?.kind === 'folder' ? node.uri : node?.kind === 'item' ? node.folderUri : undefined;
+  const folder = folders.find((f) => f.uri === uri) ?? folders[0];
+  const target = folder?.configPath
+    ? vscode.Uri.file(folder.configPath)
+    : folder ? vscode.Uri.joinPath(vscode.Uri.parse(folder.uri), '.eolrc.toml')
+    : vscode.workspace.workspaceFolders?.[0] && vscode.Uri.joinPath(vscode.workspace.workspaceFolders[0].uri, '.eolrc.toml');
+  if (!target) return;
+  try {
+    await vscode.workspace.fs.stat(target);
+  } catch {
+    await vscode.workspace.fs.writeFile(target, new TextEncoder().encode('# eol-scan configuration\n'));
+  }
+  await vscode.window.showTextDocument(target);
+}
+
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
   const store = new InventoryStore();
-  context.subscriptions.push(store, createStatusBar(store));
+  const configured = vscode.workspace.getConfiguration('eol').get<GroupBy>('tree.groupBy', 'status');
+  const provider = new EolTreeProvider(store, context.workspaceState, configured);
+  const view = vscode.window.createTreeView<Node>('eol.tree', { treeDataProvider: provider });
+  const updateView = (): void => {
+    const cur = store.current;
+    view.badge = cur ? badgeFor(store.counts()) : undefined;
+    view.message = cur ? footerText(cur.catalog, new Date()) : undefined;
+  };
+  context.subscriptions.push(
+    store, createStatusBar(store), provider, view, store.onDidChange(updateView),
+    vscode.commands.registerCommand('eol.rescan', () => runServerCommand(SERVER_COMMANDS.rescan)),
+    vscode.commands.registerCommand('eol.refreshCache', () => runServerCommand(SERVER_COMMANDS.refresh)),
+    vscode.commands.registerCommand('eol.groupBy', async () => {
+      const pick = await vscode.window.showQuickPick(
+        [{ label: 'Status', id: 'status' }, { label: 'File', id: 'file' }, { label: 'Product', id: 'product' }]
+          .map((p) => ({ ...p, description: p.id === provider.groupBy ? 'current' : '' })),
+        { placeHolder: 'Group by' });
+      if (pick) provider.setGroupBy(pick.id as GroupBy);
+    }),
+    vscode.commands.registerCommand('eol.openConfig', (node?: Node) => openConfig(store, node)),
+    vscode.commands.registerCommand('eol.copyUpgrade', async (node?: Node) => {
+      const text = node?.kind === 'item' ? upgradeSuggestion(node.item) : undefined;
+      if (text) await vscode.env.clipboard.writeText(text);
+      else void vscode.window.showInformationMessage('No upgrade suggestion available for this item.');
+    }),
+    vscode.commands.registerCommand('eol.openOnSite', async (node?: Node) => {
+      if (node?.kind === 'item' && node.item.link) await vscode.env.openExternal(vscode.Uri.parse(node.item.link));
+    }),
+  );
   client = createClient(context, store);
   await startClient(client, store);
 }
