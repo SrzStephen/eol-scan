@@ -31,7 +31,6 @@ pub fn js_trim(s: &str) -> &str {
 }
 
 /// JS `String.prototype.trimStart`.
-#[allow(dead_code)] // used by yaml_images (next commit)
 pub fn js_trim_start(s: &str) -> &str {
     s.trim_start_matches(is_js_ws)
 }
