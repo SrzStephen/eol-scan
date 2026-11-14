@@ -34,6 +34,26 @@ for (const raw of run.stdout.replace(/\s+$/, '').split('\n')) {
     lines.push({ spans: [[raw, isSummary ? COLORS.fg : COLORS[section], true]] });
     continue;
   }
+  if (!/^\s+\S+:\d+\s/.test(raw)) {
+    // Group header (repeated finding): message wrapped with a hanging indent, "N locations" kept as dim suffix.
+    const hm = raw.match(/^(\s+)(.*?)(\s{2,}\d+ locations?)?$/);
+    let text = hm[2];
+    const w = COLS - hm[1].length;
+    let firstLine = true;
+    while (text.length > 0) {
+      let cut = text.length;
+      if (text.length > w) { cut = text.lastIndexOf(' ', w); if (cut <= 0) cut = w; }
+      const chunk = text.slice(0, cut).trimEnd();
+      text = text.slice(cut).trimStart();
+      const pad = firstLine ? hm[1] : hm[1] + '  ';
+      const last = text.length === 0;
+      const spans = [[pad + chunk, COLORS.fg]];
+      if (last && hm[3]) spans.push([hm[3], COLORS.dim]);
+      lines.push({ spans });
+      firstLine = false;
+    }
+    continue;
+  }
   const m = raw.match(/^(\s+)(\S+)(\s+)(.*)$/);
   const [, indent, loc, gap, rest] = m;
   let first = true;
