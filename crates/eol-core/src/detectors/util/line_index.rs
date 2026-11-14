@@ -47,18 +47,9 @@ impl<'a> LineIndex<'a> {
         }
     }
 
-    pub fn text(&self) -> &'a str {
-        self.text
-    }
-
     /// Number of `\n`-separated lines (TS `text.split('\n').length`).
     pub fn line_count(&self) -> usize {
         self.starts.len()
-    }
-
-    /// Byte offset where 0-based `line` starts.
-    pub fn line_start(&self, line: usize) -> Option<usize> {
-        self.starts.get(line).copied()
     }
 
     /// Text of `line` without its `\n` / `\r\n` terminator.

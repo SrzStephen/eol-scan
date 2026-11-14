@@ -211,15 +211,8 @@ impl<'a> ManifestAnchors<'a> {
             .as_ref()
     }
 
-    /// Dependency entries of a sibling package.json; `None` when absent or unparseable.
-    pub fn json_deps(&mut self, manifest: &str) -> Option<&JsonDeps> {
-        match self.index(manifest, ManifestKind::JsonDeps)? {
-            Index::Json { deps, .. } => Some(deps),
-            Index::Names(_) => None,
-        }
-    }
-
-    /// Like [`Self::json_deps`], but `None` as well for a workspaces root: it lists few of its
+    /// Direct dependencies of a sibling package.json: `None` when it is absent or unparseable, and
+    /// for a workspaces root, which lists few of its
     /// members' dependencies, so no direct-dependency filter applies there.
     pub fn direct_deps(&mut self, manifest: &str) -> Option<&JsonDeps> {
         match self.index(manifest, ManifestKind::JsonDeps)? {
@@ -330,8 +323,12 @@ mod tests {
         ]);
         let mut a = ManifestAnchors::new(&ctx);
         assert!(a.direct_deps("a/package.json").is_none());
-        assert!(a.json_deps("a/package.json").is_some());
-        assert!(a.json_deps("b/package.json").is_none());
+        assert!(a
+            .anchor("a/package.json", "x", ManifestKind::JsonDeps)
+            .is_some());
+        assert!(a
+            .anchor("b/package.json", "x", ManifestKind::JsonDeps)
+            .is_none());
         let r = a
             .anchor("a/package.json", "x", ManifestKind::JsonDeps)
             .unwrap();
