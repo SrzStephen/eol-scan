@@ -158,5 +158,6 @@ mod tests {
         let all = all_detectors();
         let ids: Vec<&str> = all.iter().map(|d| d.id()).collect();
         assert_eq!(ids, TS_ORDER[..ids.len()]);
+        assert!(ids.len() >= 16, "the Task 7 detectors are registered");
     }
 }

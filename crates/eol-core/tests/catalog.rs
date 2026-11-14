@@ -1,6 +1,7 @@
 mod common;
 use common::{fixture_catalog, fixture_raw};
 use eol_core::catalog::{aliases_json, check_aliases, normalise_purl};
+use eol_core::detectors::DETECTOR_PRODUCTS;
 use eol_core::types::Ecosystem;
 use eol_core::types::Ecosystem::*;
 
@@ -88,11 +89,52 @@ fn reports_detector_products_missing() {
     );
 }
 
-// The TS test also passes DETECTOR_PRODUCTS (detectors are ported in a later task); aliases only here.
 #[test]
 fn committed_aliases_pass_against_fixture() {
     assert_eq!(
-        check_aliases(&fixture_raw(), &aliases_json(), &[]),
+        check_aliases(&fixture_raw(), &aliases_json(), DETECTOR_PRODUCTS),
         Vec::<String>::new()
     );
+}
+
+fn rust_sources(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+    for e in std::fs::read_dir(dir).unwrap() {
+        let p = e.unwrap().path();
+        if p.is_dir() {
+            rust_sources(&p, out);
+        } else if p.extension().is_some_and(|x| x == "rs") {
+            out.push(p);
+        }
+    }
+}
+
+/// Port of the TS test: a catalog product id used as a string literal in a detector source must be
+/// listed in `DETECTOR_PRODUCTS` (so the nightly alias check covers it). Unit-test modules
+/// (`#[cfg(test)]`, always at the end of a file) are not detector code and are skipped.
+#[test]
+fn detector_products_covers_every_catalog_product_literal_used_in_detector_sources() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/detectors");
+    // 'mysql' appears as an RDS engine name in terraform; the product used there is amazon-rds-mysql.
+    let mut names: std::collections::HashSet<String> =
+        fixture_raw().result.into_iter().map(|p| p.name).collect();
+    names.remove("mysql");
+    let literal = regex::Regex::new(r#""([a-z][a-z0-9.-]*)""#).unwrap();
+    let mut files = Vec::new();
+    rust_sources(&dir, &mut files);
+    assert!(files.len() >= 10, "found the detector sources");
+    let mut found = std::collections::BTreeSet::new();
+    for f in files {
+        let text = std::fs::read_to_string(&f).unwrap();
+        let code = text.split("#[cfg(test)]").next().unwrap();
+        for m in literal.captures_iter(code) {
+            if names.contains(&m[1]) {
+                found.insert(m[1].to_string());
+            }
+        }
+    }
+    let missing: Vec<_> = found
+        .into_iter()
+        .filter(|n| !DETECTOR_PRODUCTS.contains(&n.as_str()))
+        .collect();
+    assert_eq!(missing, Vec::<String>::new());
 }
