@@ -44,7 +44,7 @@ export class IgnoreUntilProvider implements vscode.CodeActionProvider {
   }
 }
 
-const UPGRADEABLE_BASENAME = /^(\.(nvmrc|node-version|python-version|ruby-version|java-version)|Containerfile|Dockerfile(\..*)?|.*\.Dockerfile)$/;
+const UPGRADEABLE_BASENAME = /^(\.(nvmrc|node-version|python-version|ruby-version|java-version)|Containerfile(\..*)?|Dockerfile(\..*)?|.*\.Dockerfile)$/;
 
 /** True for single-version files and Dockerfiles whose anchor text is the version token itself. */
 export function isUpgradeableFile(file: string): boolean {
@@ -52,7 +52,7 @@ export function isUpgradeableFile(file: string): boolean {
 }
 
 const baseName = (file: string): string => file.split(/[\\/]/).pop() ?? '';
-const isContainerFile = (file: string): boolean => /^(Containerfile|Dockerfile(\..*)?|.*\.Dockerfile)$/.test(baseName(file));
+const isContainerFile = (file: string): boolean => /^(Containerfile(\..*)?|Dockerfile(\..*)?|.*\.Dockerfile)$/.test(baseName(file));
 const BARE_ONLY = /^\.(python|ruby|java)-version$/;
 
 /**

@@ -82,8 +82,8 @@ describe('tree-node invocation', () => {
 });
 
 describe('isUpgradeableFile', () => {
-  it.each(['.nvmrc', '.node-version', '.python-version', '.ruby-version', '.java-version', 'Dockerfile', 'Dockerfile.prod', 'app.Dockerfile', 'Containerfile', 'sub/dir/.nvmrc'])('true for %s', (f) => expect(isUpgradeableFile(f)).toBe(true));
-  it.each(['package.json', 'go.mod', 'compose.yml'])('false for %s', (f) => expect(isUpgradeableFile(f)).toBe(false));
+  it.each(['.nvmrc', '.node-version', '.python-version', '.ruby-version', '.java-version', 'Dockerfile', 'Dockerfile.prod', 'app.Dockerfile', 'Containerfile', 'Containerfile.dev', 'sub/dir/Containerfile.prod', 'sub/dir/.nvmrc'])('true for %s', (f) => expect(isUpgradeableFile(f)).toBe(true));
+  it.each(['package.json', 'go.mod', 'compose.yml', 'ContainerfileX', 'MyContainerfile'])('false for %s', (f) => expect(isUpgradeableFile(f)).toBe(false));
 });
 
 describe('buildUpgradeEdit', () => {
