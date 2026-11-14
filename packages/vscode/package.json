@@ -3,6 +3,7 @@
   "displayName": "End of Life Scanner",
   "description": "Highlights end-of-life and soon-to-expire runtimes, images and tooling in your workspace.",
   "version": "0.1.0",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/SrzStephen/eol-scan.git",
