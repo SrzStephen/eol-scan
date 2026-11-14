@@ -8,10 +8,10 @@ mod schema;
 
 pub use defaults::*;
 
-use toml::value::{Datetime, Offset};
+use toml::value::Datetime;
 use toml::{Table, Value};
 
-use crate::dates::{format_iso, shift_days};
+use crate::dates::format_iso;
 use crate::position::utf16_col;
 use crate::types::{Severity, TierConfig};
 
@@ -38,7 +38,7 @@ pub struct LoadedConfig {
     pub warnings: Vec<ConfigWarning>,
 }
 
-/// Mirrors `isoDates`: dates become `YYYY-MM-DD` strings (UTC date for offset datetimes).
+/// Mirrors `isoDates`: dates become `YYYY-MM-DD` strings (local calendar date, offset ignored, as smol-toml).
 fn datetime_to_string(dt: &Datetime) -> String {
     let Some(d) = dt.date else {
         // Local time: TS slices the ISO string to 10 chars; any non-date string behaves the same.
@@ -47,16 +47,7 @@ fn datetime_to_string(dt: &Datetime) -> String {
             .map(|t| format!("{:02}:{:02}:{:02}", t.hour, t.minute, t.second.unwrap_or(0)))
             .unwrap_or_default();
     };
-    let (mut y, mut m, mut day) = (i32::from(d.year), u32::from(d.month), u32::from(d.day));
-    if let (Some(t), Some(off)) = (dt.time, dt.offset) {
-        let minutes = match off {
-            Offset::Z => 0,
-            Offset::Custom { minutes } => i64::from(minutes),
-        };
-        let total = i64::from(t.hour) * 60 + i64::from(t.minute) - minutes;
-        (y, m, day) = shift_days(y, m, day, total.div_euclid(1440));
-    }
-    format_iso(y, m, day)
+    format_iso(i32::from(d.year), u32::from(d.month), u32::from(d.day))
 }
 
 fn isoify(v: Value) -> Value {

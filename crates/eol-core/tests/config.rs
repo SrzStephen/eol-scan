@@ -71,8 +71,10 @@ fn toml_dates_become_iso_and_ignore_lines_recorded() {
 }
 
 #[test]
-fn datetimes_with_offset_use_utc_date() {
+fn datetimes_with_offset_keep_local_date() {
     let l = parse_config("[[ignore]]\nproduct=\"x\"\nuntil=2027-01-31T23:00:00-05:00\n").unwrap();
+    assert_eq!(l.config.ignore[0].until.as_deref(), Some("2027-01-31"));
+    let l = parse_config("[[ignore]]\nproduct=\"x\"\nuntil=2027-02-01T02:00:00+05:00\n").unwrap();
     assert_eq!(l.config.ignore[0].until.as_deref(), Some("2027-02-01"));
     let l = parse_config("[[ignore]]\nproduct=\"x\"\nuntil=2027-01-31T10:00:00Z\n").unwrap();
     assert_eq!(l.config.ignore[0].until.as_deref(), Some("2027-01-31"));
