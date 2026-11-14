@@ -6,6 +6,7 @@ const code = await runCli(process.argv.slice(2), {
   stdout: (s) => { process.stdout.write(s); },
   stderr: (s) => { process.stderr.write(s); },
   isTTY: Boolean(process.stdout.isTTY),
+  stderrIsTTY: process.stderr.isTTY === true,
   env: process.env,
   cwd: process.cwd(),
   now: () => new Date(),

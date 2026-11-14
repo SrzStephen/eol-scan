@@ -21,6 +21,7 @@ export interface CliOptions {
   cwd?: string;
   env?: Record<string, string | undefined>;
   isTTY?: boolean;
+  stderrIsTTY?: boolean;
   loadCatalog?: typeof loadCatalog;
 }
 
@@ -31,6 +32,7 @@ export async function cli(argv: string[], opts: CliOptions = {}): Promise<number
     stdout: (s) => { stdout += s; },
     stderr: (s) => { stderr += s; },
     isTTY: opts.isTTY ?? false,
+    ...(opts.stderrIsTTY !== undefined ? { stderrIsTTY: opts.stderrIsTTY } : {}),
     env: opts.env ?? {},
     cwd: opts.cwd ?? process.cwd(),
     now: () => new Date(2026, 9, 19, 12),

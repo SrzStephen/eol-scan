@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CatalogUnavailableError } from '@eol-scan/core';
+import { CatalogUnavailableError, type loadCatalog } from '@eol-scan/core';
 import { cli, err, fixtureCatalog, out, repo } from './helpers.js';
 
 const TODAY = ['--today', '2026-10-19'];
@@ -95,5 +95,25 @@ describe('runCli', () => {
   it('--version prints the version and exits 0', async () => {
     expect(await cli(['--version'])).toBe(0);
     expect(out()).toMatch(/^\d+\.\d+\.\d+$/m);
+  });
+
+  const fetching: typeof loadCatalog = async (o) => {
+    await o.fetch('https://example.invalid/x', { headers: {} }).catch(() => undefined);
+    return { raw: fixtureCatalog, fetchedAt: '2026-10-19T00:00:00.000Z', stale: false };
+  };
+  it('writes "fetching endoflife.date data…" to stderr only when stderrIsTTY and a fetch happens', async () => {
+    await cli([...TODAY, repo('basic')], { stderrIsTTY: true, loadCatalog: fetching });
+    expect(err()).toContain('fetching endoflife.date data…');
+    expect(err()).toContain('\r\x1b[2K');
+    await cli([...TODAY, repo('basic')], { stderrIsTTY: true });
+    expect(err()).not.toContain('fetching');
+  });
+  it('writes nothing extra when stderrIsTTY is false', async () => {
+    await cli([...TODAY, repo('basic')], { stderrIsTTY: false, loadCatalog: fetching });
+    expect(err()).toBe('');
+  });
+  it('exit codes are unchanged', async () => {
+    expect(await cli([...TODAY, '--fail-on=red', repo('basic')], { stderrIsTTY: true, loadCatalog: fetching })).toBe(1);
+    expect(await cli([...TODAY, repo('basic')], { stderrIsTTY: true, loadCatalog: fetching })).toBe(0);
   });
 });

@@ -85,4 +85,14 @@ describe('formatTable', () => {
     const heads = formatTable(r, { color: false }).split('\n').filter((l) => /^ {2}\S/.test(l) && !l.startsWith('  End')).map((l) => l.trim().split(/[ :]/)[0]);
     expect(heads).toEqual(['e.yml', 'aaa', 'a1.yml', 'a4.yml', 'u.yml']);
   });
+
+  const HINT = 'Gate CI with --fail-on red · ignore inline with an eol-ignore comment';
+  it('appends the --fail-on / eol-ignore hint only when hint is true and findings exist', () => {
+    expect(formatTable(sampleResult, { color: false })).not.toContain(HINT);
+    const withHint = formatTable(sampleResult, { color: false, hint: true });
+    expect(withHint.trimEnd().split('\n').at(-1)).toBe(HINT);
+  });
+  it('omits the hint when there are no findings', () => {
+    expect(formatTable({ items: [], errors: [] }, { color: false, hint: true })).not.toContain(HINT);
+  });
 });
