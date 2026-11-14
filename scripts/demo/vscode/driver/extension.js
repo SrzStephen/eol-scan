@@ -18,7 +18,7 @@ exports.activate = async () => {
   await vscode.commands.executeCommand('workbench.view.extension.eol');
   await sleep(3500);
   await vscode.commands.executeCommand('workbench.action.focusActiveEditorGroup');
-  await vscode.commands.executeCommand('editor.action.quickFix'); // shows "Upgrade node to 26-alpine"; never applied
+  await vscode.commands.executeCommand('editor.action.quickFix'); // shows "Upgrade nodejs to 26"; never applied
   await sleep(4500);
   await vscode.commands.executeCommand('workbench.actions.view.problems'); // also dismisses the menu
   await sleep(3500);
