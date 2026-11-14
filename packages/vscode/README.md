@@ -36,8 +36,8 @@ Flags runtimes, tools and container images in your workspace that are past end o
 
 - **Diagnostics** on the line that declares the version, with a squiggle and a Problems-panel entry.
 - **Gutter icons, overview-ruler marks and inline text** such as `● EOL 2 years ago` or `● EOAS in 13 days`.
-- **Status bar** item showing error, warning and info counts (shield icon plus codicons), with an error or warning background when findings exist. Its tooltip includes the latest supported version. Commands `Show EOL problems` and `Show EOL summary` are available from the Command Palette.
-- **Tree view** in the activity bar, grouped by status, file or product. When there is nothing to show it displays a clean-state message, or a catalog error with a Retry action.
+- **Status bar** item showing error, warning and info counts (shield icon plus codicons), with an error background when there are end-of-life findings and a warning background when there are only ending-soon findings (no background for newer-cycle-only, clean, stale or error states). Its tooltip shows the counts and a Rescan link. Commands `Show EOL problems` and `Show EOL summary` are available from the Command Palette.
+- **Tree view** in the activity bar, grouped by status, file or product, with the latest supported version in each item's tooltip. When there is nothing to show it displays a clean-state message, or a catalog error with a Retry action.
 - **Upgrade quick fix** `Upgrade <product> to <cycle>`, offered for `.nvmrc` and `.node-version`, for Dockerfile and Containerfile `FROM image:tag` lines where the cycle leads the tag (for example `node:16-alpine` becomes `node:26-alpine`; digest-pinned images are never edited), and for `.python-version`, `.ruby-version` and `.java-version` when the file holds a bare cycle such as `3.8`. Other files offer **Copy upgrade suggestion** instead.
 - **Ignore quick fixes:** ignore a finding until a date, or in this file, written to `.eolrc.toml`.
 - **Open on endoflife.date** from the tree.
