@@ -6,7 +6,7 @@ Add this to `.pre-commit-config.yaml`. The hook reports findings for the staged 
 
 ```yaml
 repos:
-  - repo: https://github.com/OWNER/eol-scan
+  - repo: https://github.com/SrzStephen/eol-scan
     rev: v0.1.0
     hooks:
       - id: eol-scan
@@ -20,7 +20,7 @@ Use `--fail-on` to make the hook exit non-zero when a finding reaches a given ur
 
 ```yaml
 repos:
-  - repo: https://github.com/OWNER/eol-scan
+  - repo: https://github.com/SrzStephen/eol-scan
     rev: v0.1.0
     hooks:
       - id: eol-scan
@@ -37,7 +37,7 @@ By default the hook only sees staged files. To scan everything on every commit:
 
 ```yaml
 repos:
-  - repo: https://github.com/OWNER/eol-scan
+  - repo: https://github.com/SrzStephen/eol-scan
     rev: v0.1.0
     hooks:
       - id: eol-scan

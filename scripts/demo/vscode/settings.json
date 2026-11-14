@@ -1,0 +1,17 @@
+{
+  "workbench.startupEditor": "none",
+  "security.workspaceTrust.enabled": false,
+  "telemetry.telemetryLevel": "off",
+  "update.mode": "none",
+  "workbench.tips.enabled": false,
+  "chat.disableAIFeatures": true,
+  "git.enabled": false,
+  "git.openRepositoryInParentFolders": "never",
+  "workbench.secondarySideBar.defaultVisibility": "hidden",
+  "editor.minimap.enabled": false,
+  "editor.fontSize": 15,
+  "window.commandCenter": false,
+  "workbench.colorTheme": "Dark Modern",
+  "extensions.autoUpdate": false,
+  "extensions.autoCheckUpdates": false
+}

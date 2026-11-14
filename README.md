@@ -4,6 +4,10 @@ Finds runtimes, tools and container images in your repository that are past end 
 
 Findings fall into three tiers: red (end of life reached), yellow (security support ends soon) and orange (active support ended, security fixes only).
 
+![eol-scan running in a terminal](docs/demo/cli.svg)
+
+![The VS Code extension showing diagnostics, inline EOL text, the tree view and the Problems panel](docs/demo/vscode.gif)
+
 ## Install
 
 CLI:

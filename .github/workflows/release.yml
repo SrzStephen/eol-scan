@@ -1,0 +1,119 @@
+name: Release
+# Push a tag like v0.1.0 to publish. Versions in packages/cli and packages/vscode must match the tag.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+          cache: npm
+      - name: Tag must match package versions
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          for p in packages/cli packages/vscode; do
+            v=$(node -p "require('./$p/package.json').version")
+            [ "$v" = "$tag" ] || { echo "$p is $v but tag is $tag"; exit 1; }
+          done
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: node packages/cli/build.mjs
+      - run: xvfb-run -a npm run test:smoke -w packages/vscode
+      - run: npm run package -w packages/vscode
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vsix
+          path: packages/vscode/*.vsix
+          if-no-files-found: error
+
+  # npm trusted publishing (OIDC): no token. Configure the trusted publisher on npmjs.com for
+  # package `eol-scan` -> this repo, workflow `release.yml`, environment `npm`.
+  publish-npm:
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+          cache: npm
+      - run: npm install -g npm@latest # trusted publishing needs npm >= 11.5.1
+      - run: npm ci
+      - run: node packages/cli/build.mjs
+      - run: npm publish -w packages/cli --access public # provenance is attached automatically
+
+  # VS Code Marketplace via Microsoft Entra workload identity federation (OIDC): no PAT.
+  # Needs repo/environment variables AZURE_CLIENT_ID and AZURE_TENANT_ID (not secrets).
+  publish-marketplace:
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: marketplace
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: vsix
+          path: out
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+      - run: node node_modules/@vscode/vsce/vsce publish --packagePath out/*.vsix --azure-credential
+
+  # Open VSX has no OIDC support yet, so this one needs a token, kept as an environment secret.
+  publish-openvsx:
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: openvsx
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: vsix
+          path: out
+      - run: node node_modules/ovsx/bin/ovsx publish out/*.vsix --skip-duplicate -p "$OVSX_PAT"
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+
+  github-release:
+    needs: [publish-npm, publish-marketplace, publish-openvsx]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: vsix
+          path: out
+      - run: gh release create "$GITHUB_REF_NAME" out/*.vsix --generate-notes --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}

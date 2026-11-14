@@ -1,6 +1,7 @@
 {
   "name": "eol-scan-monorepo",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "workspaces": ["packages/*"],
   "engines": { "node": ">=22.15" },
