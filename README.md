@@ -21,7 +21,7 @@ VS Code: search for eol-scan in the VS Code marketplace.
 
 ## pre-commit and CI
 
-See [docs/pre-commit.md](docs/pre-commit.md) for the pre-commit hook, plain Git hooks, husky, lefthook, GitHub Actions, GitLab CI, corporate network and offline setups.
+See [docs/pre-commit.md](docs/pre-commit.md) for prek and pre-commit hooks, plain Git hooks, husky, lefthook, GitHub Actions, GitLab CI, corporate network and offline setups.
 
 ## Configuration
 

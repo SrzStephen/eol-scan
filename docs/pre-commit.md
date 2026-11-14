@@ -1,4 +1,8 @@
-# Using eol-scan with pre-commit and CI
+# Using eol-scan with prek, pre-commit and CI
+
+eol-scan works with both [prek](https://github.com/j178/prek) and [pre-commit](https://pre-commit.com). prek is a faster drop-in replacement that reads the same `.pre-commit-config.yaml`, so one config serves both. The examples use `repo: local` with the published npm package, so there is no `rev` to track and nothing is cloned from this repository.
+
+Requirements: Node >= 22.15 and network access to endoflife.date (see [section 7](#7-offline-ci) for offline use).
 
 ## 1. Quick start (report only, staged files)
 
@@ -6,11 +10,47 @@ Add this to `.pre-commit-config.yaml`. The hook reports findings for the staged 
 
 ```yaml
 repos:
-  - repo: https://github.com/SrzStephen/eol-scan
-    rev: v0.1.0
+  - repo: local
     hooks:
       - id: eol-scan
+        name: End-of-life scan
+        language: node
+        additional_dependencies: ['eol-scan@0.1.0']
+        entry: eol-scan
+        require_serial: true
 ```
+
+Pin the version in `additional_dependencies` and bump it when you want a newer eol-scan. The tool is installed into the hook's own environment, so it does not need to be in your `package.json`.
+
+Install the Git hook and try it:
+
+```sh
+# prek
+prek install
+prek run --all-files
+
+# pre-commit
+pip install pre-commit   # or: pipx install pre-commit
+pre-commit install
+pre-commit run --all-files
+```
+
+prek also accepts a native `prek.toml` instead of the YAML file:
+
+```toml
+[[repos]]
+repo = "local"
+
+[[repos.hooks]]
+id = "eol-scan"
+name = "End-of-life scan"
+language = "node"
+additional_dependencies = ["eol-scan@0.1.0"]
+entry = "eol-scan"
+require_serial = true
+```
+
+eol-scan skips any file it has no detector for, so the hook needs no `files:` filter to be correct. If you want to avoid starting Node on commits that touch no version files, add a `files:` regex that lists the ones you care about, for example `files: '(^|/)(package\.json|package-lock\.json|\.nvmrc|pyproject\.toml|Dockerfile[^/]*|go\.mod)$'`.
 
 In staged-file mode the hook applies version-file precedence only among the staged files, so it can report a finding the editor suppresses (for example `package.json` `engines.node` when an unstaged `.nvmrc` in the same directory overrides it). The full-repository scan in section 3 matches the editor.
 
@@ -19,11 +59,8 @@ In staged-file mode the hook applies version-file precedence only among the stag
 Use `--fail-on` to make the hook exit non-zero when a finding reaches a given urgency.
 
 ```yaml
-repos:
-  - repo: https://github.com/SrzStephen/eol-scan
-    rev: v0.1.0
-    hooks:
       - id: eol-scan
+        # ...same fields as section 1...
         args: [--fail-on=red]
 ```
 
@@ -33,14 +70,9 @@ The hook still sees only the staged files here, so version-file precedence appli
 
 ## 3. Scanning the whole repository on every commit
 
-By default the hook only sees staged files. To scan everything on every commit:
+By default the hook only sees staged files. To scan everything on every commit, add these fields to the hook from section 1:
 
 ```yaml
-repos:
-  - repo: https://github.com/SrzStephen/eol-scan
-    rev: v0.1.0
-    hooks:
-      - id: eol-scan
         pass_filenames: false
         always_run: true
         args: [.]
