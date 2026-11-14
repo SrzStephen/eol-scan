@@ -4,7 +4,7 @@ import type { InventoryStore } from './inventory-store.js';
 
 type Counts = { red: number; yellow: number; orange: number };
 
-export function statusText(counts: Counts, catalog: InventoryPayload['catalog'], now: Date): { text: string; tooltip: string } {
+export function statusText(counts: Counts, catalog: InventoryPayload['catalog'], now: Date): { text: string; tooltip: string; background?: 'error' | 'warning' } {
   if (catalog.error) {
     return { text: '$(error) EOL data unavailable', tooltip: `End-of-life data could not be loaded: ${catalog.error}` };
   }
@@ -17,11 +17,12 @@ export function statusText(counts: Counts, catalog: InventoryPayload['catalog'],
     };
   }
   const parts = [
-    counts.red > 0 ? `${counts.red}🔴` : '',
-    counts.yellow > 0 ? `${counts.yellow}🟡` : '',
-    counts.orange > 0 ? `${counts.orange}🟠` : '',
+    counts.red > 0 ? `$(error) ${counts.red}` : '',
+    counts.yellow > 0 ? `$(warning) ${counts.yellow}` : '',
+    counts.orange > 0 ? `$(info) ${counts.orange}` : '',
   ].filter(Boolean);
-  return { text: `$(shield) EOL ${parts.length > 0 ? parts.join(' ') : '✓'}`, tooltip: summary(counts) };
+  const background = counts.red > 0 ? 'error' : counts.yellow > 0 ? 'warning' : undefined;
+  return { text: `$(shield) EOL ${parts.length > 0 ? parts.join(' ') : '✓'}`, tooltip: summary(counts), background };
 }
 
 function summary(c: Counts): string {
@@ -33,9 +34,12 @@ export function createStatusBar(store: InventoryStore): vscode.Disposable {
   item.command = 'workbench.view.extension.eol';
   const update = (): void => {
     if (!store.current) { item.hide(); return; }
-    const { text, tooltip } = statusText(store.counts(), store.current.catalog, new Date());
+    const { text, tooltip, background } = statusText(store.counts(), store.current.catalog, new Date());
     item.text = text;
-    item.tooltip = tooltip;
+    const md = new vscode.MarkdownString(`${tooltip}\n\n[Rescan](command:eol.rescan)`);
+    md.isTrusted = { enabledCommands: ['eol.rescan'] };
+    item.tooltip = md;
+    item.backgroundColor = background ? new vscode.ThemeColor(`statusBarItem.${background}Background`) : undefined;
     item.show();
   };
   const sub = store.onDidChange(update);
