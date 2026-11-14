@@ -100,7 +100,7 @@ jobs:
         with:
           name: vsix
           path: out
-      - run: node node_modules/ovsx/bin/ovsx publish out/*.vsix -p "$OVSX_PAT"
+      - run: node node_modules/ovsx/bin/ovsx publish out/*.vsix --skip-duplicate -p "$OVSX_PAT"
         env:
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
 
