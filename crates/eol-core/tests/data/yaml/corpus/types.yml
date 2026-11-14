@@ -1,0 +1,22 @@
+# yaml.rs parity corpus: core-schema resolution, tags, keys of every type
+nulls: [~, null, Null, NULL, '', "null"]
+bools: [true, True, TRUE, false, False, FALSE, yes, on]
+ints: [0, -12, +7, 0o17, 0x1F, 007, 1_000]
+floats: [1.5, .5, 3.10, 1e3, -2.5E-2, .inf, -.Inf, .nan, 1.]
+strs: [abc, '1', "2", !!str 3, ! 4, 1.2.3, 0x, 0o8]
+tagged:
+  ref: !Ref MyParam
+  sub: !Sub "${AWS::Region}-x"
+  getatt: !GetAtt Fn.Arn
+  join: !Join [",", [a, b]]
+  ref2: !reference [.defaults, image]
+  str: !!str 42
+  int: !!int "42"
+1: one
+2.5: two-and-half
+true: yes-key
+null: null-key
+~x: tilde-prefixed
+"quoted key": v
+? complex key
+: v2

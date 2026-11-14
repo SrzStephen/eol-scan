@@ -6,8 +6,9 @@ members = ["crates/eol-core", "crates/eol-lsp", "crates/eol-cli", "crates/eol-wa
 version = "0.1.0"
 edition = "2021"
 license = "MIT"
-rust-version = "1.80"
+rust-version = "1.85"
 
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+yaml-rust2 = { version = "=0.13.0", default-features = false }

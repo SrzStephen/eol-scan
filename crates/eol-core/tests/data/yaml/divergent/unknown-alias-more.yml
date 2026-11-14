@@ -1,0 +1,5 @@
+k: [*nope, 1]
+*gone : x
+m:
+  - *missing
+  - ok
