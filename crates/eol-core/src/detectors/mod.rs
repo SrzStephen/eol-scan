@@ -1,0 +1,162 @@
+//! Detectors: find version references in source files. Ports of `packages/core/src/detectors/*`.
+//!
+//! Registry order is part of the contract (it must equal TS `allDetectors`): see [`all_detectors`].
+
+use globset::GlobBuilder;
+
+pub mod devcontainer;
+pub mod dockerfile;
+pub mod github_actions;
+pub mod gitlab_ci;
+pub mod image_ref;
+mod jsonc;
+pub mod products;
+pub mod types;
+pub(crate) mod util;
+pub mod version_files;
+pub mod yaml_images;
+
+pub use products::DETECTOR_PRODUCTS;
+pub use types::{
+    Anchor, DetectContext, DetectError, DetectResult, Detector, Finding, NoContext, SourceFile,
+};
+
+/// Every detector, in the same order as TS `allDetectors` (`detectors/index.ts`).
+///
+/// TS order: versionFiles, dockerfile, yamlImages (compose, yaml-images), devcontainer, gitlabCi,
+/// githubActions, nodeManifest, pythonManifest, rubyManifest, phpManifest, dotnetProject, maven,
+/// gradle, jsLockfiles, pythonLockfiles, rubyLockfile, phpLockfile, nugetLockfile, terraform,
+/// serverlessSam. Tasks 8 and 9 append their groups below, in exactly that order, at the marker.
+pub fn all_detectors() -> Vec<Box<dyn Detector>> {
+    let mut all: Vec<Box<dyn Detector>> = Vec::new();
+    all.extend(version_files::detectors());
+    all.extend(dockerfile::detectors());
+    all.extend(yaml_images::detectors());
+    all.extend(devcontainer::detectors());
+    all.extend(gitlab_ci::detectors());
+    all.extend(github_actions::detectors());
+    // --- Task 8/9 slot in here, in TS order: node_manifest, python_manifest, ruby_manifest,
+    // php_manifest, dotnet_project, maven, gradle, js_lockfiles, python_lockfiles, ruby_lockfile,
+    // php_lockfile, nuget_lockfile, terraform, serverless_sam. Each module exposes
+    // `pub fn detectors() -> Vec<Box<dyn Detector>>`; add its product ids to `products.rs`.
+    all
+}
+
+/// Whether `path` matches one of the detector's globs (picomatch `{ dot: true }` semantics:
+/// `*` does not cross `/`, dotfiles match).
+pub fn matches_path(detector: &dyn Detector, path: &str) -> bool {
+    detector.globs().iter().any(|g| {
+        GlobBuilder::new(g)
+            .literal_separator(true)
+            .build()
+            .is_ok_and(|g| g.compile_matcher().is_match(path))
+    })
+}
+
+#[cfg(test)]
+pub(crate) mod testutil {
+    use std::collections::HashMap;
+
+    use super::*;
+
+    #[allow(dead_code)]
+    pub struct Files(pub HashMap<String, String>);
+
+    impl DetectContext for Files {
+        fn read_file(&self, p: &str) -> Option<String> {
+            self.0.get(p).cloned()
+        }
+    }
+
+    #[allow(dead_code)]
+    pub fn files(pairs: &[(&str, &str)]) -> Files {
+        Files(
+            pairs
+                .iter()
+                .map(|(k, v)| (k.to_string(), v.to_string()))
+                .collect(),
+        )
+    }
+
+    /// All matching detectors over one file; panics on a detector error.
+    pub fn run_with(path: &str, text: &str, ctx: &dyn DetectContext) -> Vec<Finding> {
+        try_run_with(path, text, ctx).expect("detector error")
+    }
+
+    pub fn try_run_with(
+        path: &str,
+        text: &str,
+        ctx: &dyn DetectContext,
+    ) -> Result<Vec<Finding>, DetectError> {
+        let file = SourceFile {
+            path: path.into(),
+            text: text.into(),
+        };
+        let mut out = Vec::new();
+        for d in all_detectors() {
+            if matches_path(d.as_ref(), path) {
+                out.extend(d.detect(&file, ctx)?);
+            }
+        }
+        Ok(out)
+    }
+
+    pub fn run(path: &str, text: &str) -> Vec<Finding> {
+        run_with(path, text, &NoContext)
+    }
+
+    #[allow(dead_code)]
+    pub fn try_run(path: &str, text: &str) -> Result<Vec<Finding>, DetectError> {
+        try_run_with(path, text, &NoContext)
+    }
+
+    pub fn start(f: &Finding) -> (u32, u32) {
+        (f.range.start.line, f.range.start.character)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn examples_match_their_own_globs_and_ids_are_unique() {
+        let all = all_detectors();
+        let mut seen = std::collections::HashSet::new();
+        for d in &all {
+            assert!(seen.insert(d.id().to_string()), "duplicate id {}", d.id());
+            assert!(!d.examples().is_empty(), "{} has no examples", d.id());
+            for e in d.examples() {
+                assert!(matches_path(d.as_ref(), e), "{} example {e}", d.id());
+            }
+        }
+    }
+
+    /// TS `allDetectors` order by detector id. Tasks 8/9 append the ids of their detectors (in TS
+    /// order); the registry must always be a prefix of this list.
+    const TS_ORDER: &[&str] = &[
+        "nvmrc",
+        "python-version",
+        "ruby-version",
+        "java-version",
+        "tool-versions",
+        "mise",
+        "sdkmanrc",
+        "rust-toolchain",
+        "global-json",
+        "go-mod",
+        "dockerfile",
+        "compose",
+        "yaml-images",
+        "devcontainer",
+        "gitlab-ci",
+        "github-actions",
+    ];
+
+    #[test]
+    fn registry_order_matches_ts() {
+        let all = all_detectors();
+        let ids: Vec<&str> = all.iter().map(|d| d.id()).collect();
+        assert_eq!(ids, TS_ORDER[..ids.len()]);
+    }
+}

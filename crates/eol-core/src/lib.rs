@@ -4,6 +4,7 @@ pub mod catalog;
 pub mod classify;
 pub mod config;
 pub mod dates;
+pub mod detectors;
 pub mod matcher;
 pub mod messages;
 pub mod position;

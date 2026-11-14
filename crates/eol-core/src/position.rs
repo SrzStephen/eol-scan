@@ -39,7 +39,18 @@ pub fn range_at(text: &str, line: u32, start_byte: usize, len: usize) -> Range {
 
 /// Range of the first occurrence of `needle` on 0-based `line`.
 pub fn find_on_line(text: &str, line: u32, needle: &str) -> Option<Range> {
+    find_on_line_from(text, line, needle, 0)
+}
+
+/// Like [`find_on_line`], searching from byte offset `from` within the line (TS `findOnLine`'s
+/// `from`, which is a UTF-16 index there). A `from` inside a multi-byte char rounds up to the
+/// next char boundary; past the end of the line nothing is found.
+pub fn find_on_line_from(text: &str, line: u32, needle: &str, from: usize) -> Option<Range> {
     let l = line_text(text, line)?;
-    let idx = l.find(needle)?;
+    let mut from = from;
+    while from < l.len() && !l.is_char_boundary(from) {
+        from += 1;
+    }
+    let idx = from + l.get(from..)?.find(needle)?;
     Some(range_in_line(l, line, idx, needle.len()))
 }

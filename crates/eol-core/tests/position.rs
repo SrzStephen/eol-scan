@@ -1,4 +1,4 @@
-use eol_core::position::{find_on_line, range_at, utf16_col};
+use eol_core::position::{find_on_line, find_on_line_from, range_at, utf16_col};
 use eol_core::types::{Position, Range};
 
 fn r(sl: u32, sc: u32, el: u32, ec: u32) -> Range {
@@ -54,4 +54,22 @@ fn find_on_line_non_bmp() {
 #[test]
 fn find_on_line_last_line_without_newline() {
     assert_eq!(find_on_line("a\nfoo", 1, "oo"), Some(r(1, 1, 1, 3)));
+}
+
+#[test]
+fn find_on_line_from_skips_earlier_occurrences() {
+    // TS findOnLine(text, line, needle, from): from is a byte offset within the line.
+    assert_eq!(
+        find_on_line_from("a = \"1\" # 1\n", 0, "1", 6),
+        Some(r(0, 10, 0, 11))
+    );
+    assert_eq!(find_on_line_from("a = 1\n", 0, "1", 0), Some(r(0, 4, 0, 5)));
+    assert_eq!(find_on_line_from("a = 1\n", 0, "1", 99), None);
+    // CRLF and a non-ASCII prefix: columns are UTF-16.
+    assert_eq!(
+        find_on_line_from("é = 1\r\n", 0, "1", 3),
+        Some(r(0, 4, 0, 5))
+    );
+    // from inside a multi-byte char must not panic.
+    assert_eq!(find_on_line_from("éa\n", 0, "a", 1), Some(r(0, 1, 0, 2)));
 }
