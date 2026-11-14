@@ -92,6 +92,28 @@ describe('runCli', () => {
     expect(err()).toMatch(/^trust: system \(\d+ certificates\)$/m);
   });
 
+  describe('table hint', () => {
+    const HINT = 'Gate CI with --fail-on red';
+    it('shows on a TTY', async () => {
+      await cli([...TODAY, repo('basic')], { isTTY: true });
+      expect(out()).toContain(HINT);
+    });
+    it('is absent when not a TTY', async () => {
+      await cli([...TODAY, repo('basic')]);
+      expect(out()).not.toContain(HINT);
+    });
+    it('is absent with --output', async () => {
+      const file = join(mkdtempSync(join(tmpdir(), 'eol-hint-')), 'out.txt');
+      await cli([...TODAY, '--output', file, repo('basic')], { isTTY: true });
+      expect(readFileSync(file, 'utf8')).not.toContain(HINT);
+    });
+    it('still shows on a TTY with NO_COLOR, without colour codes', async () => {
+      await cli([...TODAY, repo('basic')], { isTTY: true, env: { NO_COLOR: '1' } });
+      expect(out()).toContain(HINT);
+      expect(out()).not.toContain('\u001b[');
+    });
+  });
+
   it('--version prints the version and exits 0', async () => {
     expect(await cli(['--version'])).toBe(0);
     expect(out()).toMatch(/^\d+\.\d+\.\d+$/m);

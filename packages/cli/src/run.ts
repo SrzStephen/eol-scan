@@ -166,7 +166,7 @@ export async function runCli(argv: string[], io: CliIo, deps: CliDeps = {}): Pro
       ? formatJson(result, { fetchedAt: loaded.fetchedAt, stale: loaded.stale })
       : opts.format === 'sarif'
         ? `${JSON.stringify(formatSarif(result, { toolVersion: pkg.version, severities: { red: t.red.severity, yellow: t.yellow.severity, orange: t.orange.severity } }), null, 2)}\n`
-        : formatTable(result, { color, hint: color });
+        : formatTable(result, { color, hint: io.isTTY && opts.output === undefined });
     if (opts.output !== undefined) {
       const file = isAbsolute(opts.output) ? opts.output : resolve(io.cwd, opts.output);
       try { writeFileSync(file, text); } catch (e) { throw new UsageError(`Could not write ${opts.output}: ${e instanceof Error ? e.message : String(e)}`); }
