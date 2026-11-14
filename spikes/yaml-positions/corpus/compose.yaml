@@ -1,0 +1,17 @@
+# THROWAWAY spike corpus: compose with non-ASCII (BMP + astral)
+services:
+  café:
+    image: postgres:13   # base de données é
+    environment:
+      GREETING: "héllo wörld"
+      CJK: 中文字符
+      ROCKET: "🚀 launch"
+  "web🚀":
+    image: 'nginx:1.21'
+  api:
+    image: ${REGISTRY:-docker.io}/library/node:${NODE_TAG:-16}
+    labels:
+      emoji: 😀😀 then node:14
+      mixed: { k: "🎉", v: nginx:1.19 }
+  ✓ok: {image: "redis:6"}
+x-list: [😀, 'ü', "𝄞clef", plain𝄞]

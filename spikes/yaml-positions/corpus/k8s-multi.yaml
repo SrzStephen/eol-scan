@@ -1,0 +1,27 @@
+%YAML 1.2
+---
+# THROWAWAY spike corpus: multi-document stream
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app
+spec:
+  template:
+    spec:
+      containers:
+        - name: app
+          image: "registry.example.com/app:1.2.3"
+        - name: sidecar
+          image: envoyproxy/envoy:v1.25.0
+...
+---
+apiVersion: v1
+kind: Service
+metadata: {name: app}
+---
+- just
+- a: sequence
+- 'doc'
+--- plain top scalar
+---
+"quoted top scalar"
