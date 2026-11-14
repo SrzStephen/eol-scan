@@ -61,7 +61,8 @@ pub struct Range {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Latest {
     pub name: String,
-    pub date: String,
+    /// The real catalog contains `null` here (e.g. windows-server), despite the TS type.
+    pub date: Option<String>,
     pub link: Option<String>,
 }
 
