@@ -5,7 +5,49 @@ use std::sync::OnceLock;
 
 use regex::Regex;
 
+use super::types::{DetectContext, DetectResult, Detector, SourceFile};
 use crate::catalog::aliases_json;
+
+pub mod json_deps;
+pub mod line_index;
+pub mod manifest_anchor;
+
+/// A [`Detector`] that is a plain function, for detectors without state.
+pub struct FnDetector {
+    pub id: &'static str,
+    pub globs: &'static [&'static str],
+    pub examples: &'static [&'static str],
+    pub f: fn(&SourceFile, &dyn DetectContext) -> DetectResult,
+}
+
+impl Detector for FnDetector {
+    fn id(&self) -> &str {
+        self.id
+    }
+    fn globs(&self) -> &[&str] {
+        self.globs
+    }
+    fn examples(&self) -> &[&str] {
+        self.examples
+    }
+    fn detect(&self, file: &SourceFile, ctx: &dyn DetectContext) -> DetectResult {
+        (self.f)(file, ctx)
+    }
+}
+
+/// Directory part of a `/`-separated path (`''` when there is none).
+pub fn dir_of(file: &str) -> &str {
+    file.rfind('/').map_or("", |i| &file[..i])
+}
+
+/// `dir/name`, or just `name` when `dir` is empty.
+pub fn join_path(dir: &str, name: &str) -> String {
+    if dir.is_empty() {
+        name.to_string()
+    } else {
+        format!("{dir}/{name}")
+    }
+}
 
 /// JS `\s` characters, as the inside of a regex character class.
 const WS_INNER: &str = r"\t\n\x0B\x0C\r \x{A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}\x{FEFF}";

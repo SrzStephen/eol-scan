@@ -10,7 +10,11 @@ pub mod github_actions;
 pub mod gitlab_ci;
 pub mod image_ref;
 mod jsonc;
+pub mod node_manifest;
+pub mod php_manifest;
 pub mod products;
+pub mod python_manifest;
+pub mod ruby_manifest;
 pub mod types;
 pub(crate) mod util;
 pub mod version_files;
@@ -35,9 +39,12 @@ pub fn all_detectors() -> Vec<Box<dyn Detector>> {
     all.extend(devcontainer::detectors());
     all.extend(gitlab_ci::detectors());
     all.extend(github_actions::detectors());
-    // --- Task 8/9 slot in here, in TS order: node_manifest, python_manifest, ruby_manifest,
-    // php_manifest, dotnet_project, maven, gradle, js_lockfiles, python_lockfiles, ruby_lockfile,
-    // php_lockfile, nuget_lockfile, terraform, serverless_sam. Each module exposes
+    all.extend(node_manifest::detectors());
+    all.extend(python_manifest::detectors());
+    all.extend(ruby_manifest::detectors());
+    all.extend(php_manifest::detectors());
+    // --- Task 9 slots in here, in TS order: dotnet_project, maven, gradle. The lockfile
+    // detectors below follow them; terraform and serverless_sam come last. Each module exposes
     // `pub fn detectors() -> Vec<Box<dyn Detector>>`; add its product ids to `products.rs`.
     all
 }
@@ -132,8 +139,7 @@ mod tests {
         }
     }
 
-    /// TS `allDetectors` order by detector id. Tasks 8/9 append the ids of their detectors (in TS
-    /// order); the registry must always be a prefix of this list.
+    /// TS `allDetectors` order by detector id (the complete list).
     const TS_ORDER: &[&str] = &[
         "nvmrc",
         "python-version",
@@ -151,13 +157,58 @@ mod tests {
         "devcontainer",
         "gitlab-ci",
         "github-actions",
+        "package-json",
+        "pyproject",
+        "gemfile",
+        "composer-json",
+        "dotnet-project",
+        "maven",
+        "gradle",
+        "package-lock",
+        "yarn-lock",
+        "pnpm-lock",
+        "uv-lock",
+        "poetry-lock",
+        "pipfile-lock",
+        "requirements",
+        "gemfile-lock",
+        "composer-lock",
+        "nuget-lock",
+        "terraform",
+        "serverless",
+        "sam",
+    ];
+
+    /// Ids of detectors not ported yet. Task 9 ports them and empties this list, after which the
+    /// registry must equal `TS_ORDER` exactly.
+    const NOT_PORTED_YET: &[&str] = &[
+        "dotnet-project",
+        "maven",
+        "gradle",
+        "package-lock",
+        "yarn-lock",
+        "pnpm-lock",
+        "uv-lock",
+        "poetry-lock",
+        "pipfile-lock",
+        "requirements",
+        "gemfile-lock",
+        "composer-lock",
+        "nuget-lock",
+        "terraform",
+        "serverless",
+        "sam",
     ];
 
     #[test]
     fn registry_order_matches_ts() {
         let all = all_detectors();
         let ids: Vec<&str> = all.iter().map(|d| d.id()).collect();
-        assert_eq!(ids, TS_ORDER[..ids.len()]);
-        assert!(ids.len() >= 16, "the Task 7 detectors are registered");
+        let want: Vec<&str> = TS_ORDER
+            .iter()
+            .copied()
+            .filter(|id| !NOT_PORTED_YET.contains(id))
+            .collect();
+        assert_eq!(ids, want);
     }
 }

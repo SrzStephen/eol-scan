@@ -64,6 +64,7 @@ fn is_word_char(c: char) -> bool {
 }
 
 struct Parser<'a> {
+    allow_trailing_comma: bool,
     text: &'a str,
     pos: usize,
     tok: Tok,
@@ -282,7 +283,7 @@ impl Parser<'_> {
                     return self.err("ValueExpected", self.start);
                 }
                 self.advance()?;
-                if self.tok == Tok::RBrace {
+                if self.tok == Tok::RBrace && self.allow_trailing_comma {
                     break; // trailing comma
                 }
             } else if needs_comma {
@@ -322,7 +323,7 @@ impl Parser<'_> {
                     return self.err("ValueExpected", self.start);
                 }
                 self.advance()?;
-                if self.tok == Tok::RBracket {
+                if self.tok == Tok::RBracket && self.allow_trailing_comma {
                     break; // trailing comma
                 }
             } else if needs_comma {
@@ -344,9 +345,21 @@ impl Parser<'_> {
     }
 }
 
-/// Parses `text` (a single JSON value). Empty content is `ValueExpected`, like TS.
+/// Parses `text` (a single JSON value), allowing comments and trailing commas (TS
+/// `parseTree(text, errors, { allowTrailingComma: true })`). Empty content is `ValueExpected`.
 pub fn parse_jsonc(text: &str) -> Result<Node, JsoncError> {
+    parse_with(text, true)
+}
+
+/// Like [`parse_jsonc`] but with `jsonc-parser`'s default options: comments are accepted, a
+/// trailing comma is an error (TS `parseTree(text, errors)`).
+pub fn parse_json(text: &str) -> Result<Node, JsoncError> {
+    parse_with(text, false)
+}
+
+fn parse_with(text: &str, allow_trailing_comma: bool) -> Result<Node, JsoncError> {
     let mut p = Parser {
+        allow_trailing_comma,
         text,
         pos: 0,
         tok: Tok::Eof,
@@ -361,9 +374,49 @@ pub fn parse_jsonc(text: &str) -> Result<Node, JsoncError> {
     Ok(v)
 }
 
+impl Node {
+    /// Value of the first property named `key` (TS `findNodeAtLocation(node, [key])`); `None`
+    /// when this is not an object.
+    pub fn get(&self, key: &str) -> Option<&Node> {
+        self.as_object()?
+            .iter()
+            .find(|(k, _)| k == key)
+            .map(|(_, v)| v)
+    }
+
+    pub fn as_object(&self) -> Option<&[(String, Node)]> {
+        match &self.kind {
+            Kind::Object(p) => Some(p),
+            _ => None,
+        }
+    }
+
+    pub fn as_array(&self) -> Option<&[Node]> {
+        match &self.kind {
+            Kind::Array(a) => Some(a),
+            _ => None,
+        }
+    }
+
+    pub fn as_str(&self) -> Option<&str> {
+        match &self.kind {
+            Kind::Str(s) => Some(s),
+            _ => None,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn strict_mode_rejects_trailing_commas() {
+        assert!(parse_json("{\"a\":1,}").is_err());
+        assert!(parse_json("[1,]").is_err());
+        assert!(parse_json("// c\n{\"a\":[1]}").is_ok());
+        assert!(parse_jsonc("{\"a\":1,}").is_ok());
+    }
 
     fn ok(t: &str) -> Node {
         parse_jsonc(t).unwrap_or_else(|e| panic!("{t:?}: {e:?}"))

@@ -228,7 +228,7 @@ fn walk_rec(node: &YamlNode, path: &mut Vec<PathSeg>, f: &mut impl FnMut(&Path, 
 }
 
 /// JS `String(key.value)` for scalar keys. Non-scalar keys (rare) become an empty string.
-fn key_string(k: &YamlNode) -> String {
+pub(crate) fn key_string(k: &YamlNode) -> String {
     let Some(s) = k.as_scalar() else {
         return String::new();
     };
