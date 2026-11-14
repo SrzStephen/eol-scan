@@ -9,6 +9,7 @@ pub mod dockerfile;
 pub mod github_actions;
 pub mod gitlab_ci;
 pub mod image_ref;
+pub mod js_lockfiles;
 mod jsonc;
 pub mod node_manifest;
 pub mod php_manifest;
@@ -43,6 +44,7 @@ pub fn all_detectors() -> Vec<Box<dyn Detector>> {
     all.extend(python_manifest::detectors());
     all.extend(ruby_manifest::detectors());
     all.extend(php_manifest::detectors());
+    all.extend(js_lockfiles::detectors());
     // --- Task 9 slots in here, in TS order: dotnet_project, maven, gradle. The lockfile
     // detectors below follow them; terraform and serverless_sam come last. Each module exposes
     // `pub fn detectors() -> Vec<Box<dyn Detector>>`; add its product ids to `products.rs`.
@@ -185,9 +187,6 @@ mod tests {
         "dotnet-project",
         "maven",
         "gradle",
-        "package-lock",
-        "yarn-lock",
-        "pnpm-lock",
         "uv-lock",
         "poetry-lock",
         "pipfile-lock",
