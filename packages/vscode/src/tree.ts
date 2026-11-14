@@ -107,7 +107,7 @@ export function itemLabel(item: InventoryItem, groupBy: GroupBy, now: string): {
   const tip: string[] = [];
   if (item.releaseDate) tip.push(`Released ${item.releaseDate}`);
   if (item.latestPatch) tip.push(`Latest patch: ${item.latestPatch}`);
-  if (item.latest) tip.push(`Upgrade: ${item.latest.cycle}${item.latest.eolFrom ? ` (supported until ${item.latest.eolFrom})` : ''}`);
+  if (item.latest) tip.push(`Latest supported: ${item.latest.cycle}${item.latest.eolFrom ? ` (supported until ${item.latest.eolFrom})` : ''}`);
   if (item.link) tip.push(`[endoflife.date](${item.link})`);
   return {
     label: `${item.name} ${item.rawVersion}`,

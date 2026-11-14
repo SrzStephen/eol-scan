@@ -15,7 +15,14 @@ describe('package.json contributions', () => {
       'eol.rescan': 'Rescan', 'eol.refreshCache': 'Refresh endoflife.date data', 'eol.groupBy': 'Group by…',
       'eol.openConfig': 'Open .eolrc.toml', 'eol.ignoreUntil': 'Ignore until…', 'eol.ignoreInFile': 'Ignore in this file',
       'eol.copyUpgrade': 'Copy upgrade suggestion', 'eol.openOnSite': 'Open on endoflife.date',
+      'eol.showProblems': 'Show EOL problems', 'eol.showSummary': 'Show EOL summary',
     });
+  });
+  it('declares welcome views for the clean and catalog-error states', () => {
+    const w = pkg.contributes.viewsWelcome as { view: string; contents: string; when: string }[];
+    expect(w.every((e) => e.view === 'eol.tree')).toBe(true);
+    expect(w.find((e) => e.when === 'eol.clean')?.contents).toBe('✓ Nothing past end of life.');
+    expect(w.find((e) => e.when === 'eol.catalogError')?.contents).toContain('[Retry](command:eol.refreshCache)');
   });
   it('declares colours', () => {
     const colours = Object.fromEntries(pkg.contributes.colors.map((c: { id: string; defaults: unknown }) => [c.id, c.defaults]));

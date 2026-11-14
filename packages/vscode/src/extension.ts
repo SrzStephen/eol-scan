@@ -40,6 +40,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ stor
     const cur = store.current;
     view.badge = cur ? badgeFor(store.counts()) : undefined;
     view.message = cur ? footerText(cur.catalog, new Date()) : undefined;
+    const c = store.counts();
+    const catalogError = !!cur?.catalog.error;
+    void vscode.commands.executeCommand('setContext', 'eol.clean', !!cur && !catalogError && c.red + c.yellow + c.orange === 0);
+    void vscode.commands.executeCommand('setContext', 'eol.catalogError', catalogError);
   };
   context.subscriptions.push(
     store, createStatusBar(store), new EolDecorations(store, context.extensionUri), provider, view, store.onDidChange(updateView),
@@ -61,6 +65,13 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ stor
     vscode.languages.registerCodeActionsProvider({ scheme: 'file' }, new IgnoreUntilProvider(), IgnoreUntilProvider.metadata),
     vscode.commands.registerCommand('eol.ignoreUntil', (arg?: DiagnosticData | Node) => ignoreUntil(() => client, arg)),
     vscode.commands.registerCommand('eol.ignoreInFile', (arg?: DiagnosticData | Node) => ignoreInFile(() => client, arg)),
+    vscode.commands.registerCommand('eol.showProblems', () => vscode.commands.executeCommand('workbench.actions.view.problems')),
+    vscode.commands.registerCommand('eol.showSummary', async () => {
+      const c = store.counts();
+      const pick = await vscode.window.showInformationMessage(
+        `${c.red} end of life, ${c.yellow} ending soon, ${c.orange} newer cycle available`, 'Open tree');
+      if (pick === 'Open tree') await vscode.commands.executeCommand('workbench.view.extension.eol');
+    }),
     vscode.commands.registerCommand('eol.openOnSite', async (node?: Node) => {
       if (node?.kind === 'item' && node.item.link) await vscode.env.openExternal(vscode.Uri.parse(node.item.link));
     }),

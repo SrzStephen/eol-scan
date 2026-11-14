@@ -96,7 +96,8 @@ describe('itemLabel', () => {
     });
     const t = itemLabel(redPython38, 'status', '2026-10-19').tooltip;
     expect(t).toContain('Released 2019-10-14');
-    expect(t).toContain('Upgrade: 3.13 (supported until 2029-10-31)');
+    expect(t).toContain('Latest supported: 3.13 (supported until 2029-10-31)');
+    expect(t).not.toContain('Upgrade:');
     expect(t).toContain('[endoflife.date](https://endoflife.date/python)');
   });
   it('other tiers', () => {

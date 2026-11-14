@@ -141,6 +141,26 @@
       {
         "command": "eol.openOnSite",
         "title": "Open on endoflife.date"
+      },
+      {
+        "command": "eol.showProblems",
+        "title": "Show EOL problems"
+      },
+      {
+        "command": "eol.showSummary",
+        "title": "Show EOL summary"
+      }
+    ],
+    "viewsWelcome": [
+      {
+        "view": "eol.tree",
+        "contents": "✓ Nothing past end of life.",
+        "when": "eol.clean"
+      },
+      {
+        "view": "eol.tree",
+        "contents": "End-of-life data could not be loaded.\n[Retry](command:eol.refreshCache)",
+        "when": "eol.catalogError"
       }
     ],
     "menus": {
