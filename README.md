@@ -1,6 +1,6 @@
 # eol-scan
 
-Finds runtimes, tools and container images in your repository that are past end of life, or close to it, using data from [endoflife.date](https://endoflife.date). It ships as a CLI (`eol-scan`) and as a VS Code extension that shows the same findings as diagnostics.
+Finds runtimes, tools and container images in your repository that are past end of life, or close to it, using data from [endoflife.date](https://endoflife.date). It ships as a CLI (`eol-scan`), whose table output groups repeated findings by product and cycle with their locations listed beneath, and as a VS Code extension that shows the same findings as diagnostics.
 
 Findings fall into three tiers: red (end of life reached), yellow (security support ends soon) and orange (active support ended, security fixes only).
 
