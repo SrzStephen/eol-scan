@@ -3,6 +3,15 @@
   "displayName": "End of Life Scanner",
   "description": "Highlights end-of-life and soon-to-expire runtimes, images and tooling in your workspace.",
   "version": "0.1.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SrzStephen/eol-scan.git",
+    "directory": "packages/vscode"
+  },
+  "homepage": "https://github.com/SrzStephen/eol-scan#readme",
+  "bugs": {
+    "url": "https://github.com/SrzStephen/eol-scan/issues"
+  },
   "private": true,
   "publisher": "eol-scan",
   "type": "module",
