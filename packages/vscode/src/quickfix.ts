@@ -51,16 +51,31 @@ export function isUpgradeableFile(file: string): boolean {
   return UPGRADEABLE_BASENAME.test(file.split(/[\\/]/).pop() ?? '');
 }
 
-/** Replacement text for the item's anchor range, or undefined unless `item.cycle` occurs exactly once as a whole version token. */
+const baseName = (file: string): string => file.split(/[\\/]/).pop() ?? '';
+const isContainerFile = (file: string): boolean => /^(Containerfile|Dockerfile(\..*)?|.*\.Dockerfile)$/.test(baseName(file));
+const BARE_ONLY = /^\.(python|ruby|java)-version$/;
+
+/**
+ * Replacement text for the item's anchor range, or undefined unless the text is exactly the scanned version
+ * token (or image ref) and `item.cycle` occurs once as a whole version token.
+ */
 export function buildUpgradeEdit(item: InventoryItem, rangeText: string): string | undefined {
   const cycle = item.cycle;
   const latest = item.latest?.cycle;
   if (!cycle || !latest || rangeText.includes('@sha256:')) return undefined;
-  const re = new RegExp(`(?<![\\w.])${cycle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\w|\\.\\d)`, 'g');
+  const file = item.anchorFile;
+  if (BARE_ONLY.test(baseName(file))) {
+    return rangeText === item.rawVersion && rangeText === cycle ? latest : undefined;
+  }
+  const container = isContainerFile(file);
+  if (container ? !rangeText.endsWith(`:${item.rawVersion}`) : rangeText !== item.rawVersion) return undefined;
+  const re = new RegExp(`(?<![\\w.])(v?)${cycle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:\\.\\d+)*(?!\\w|\\.\\d)`, 'g');
   const matches = [...rangeText.matchAll(re)];
   if (matches.length !== 1) return undefined;
-  const idx = matches[0]!.index;
-  return rangeText.slice(0, idx) + latest + rangeText.slice(idx + cycle.length);
+  const m = matches[0]!;
+  // Image refs: only the tag's leading version; derived findings (e.g. a JDK inside maven:3.9-...-17) are refused.
+  if (container && m.index !== rangeText.indexOf(':') + 1) return undefined;
+  return rangeText.slice(0, m.index) + m[1] + latest + rangeText.slice(m.index + m[0].length);
 }
 
 const decoded = (s: string): string => { try { return decodeURIComponent(s); } catch { return s; } };
@@ -83,6 +98,7 @@ export class UpgradeProvider implements vscode.CodeActionProvider {
       if (!folder || !item?.latest || !isUpgradeableFile(item.anchorFile)) continue;
       const expected = `${folder.uri.replace(/\/+$/, '')}/${item.anchorFile.replace(/\\/g, '/')}`;
       if (decoded(doc.uri.toString()) !== decoded(expected)) continue;
+      if (doc.isDirty) continue;
       const { start, end } = item.anchorRange;
       const range = new vscode.Range(start.line, start.character, end.line, end.character);
       const replacement = buildUpgradeEdit(item, doc.getText(range));

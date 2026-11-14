@@ -87,54 +87,90 @@ describe('isUpgradeableFile', () => {
 });
 
 describe('buildUpgradeEdit', () => {
-  const item = (cycle: string | undefined, latest: string | undefined) => ({ cycle, ...(latest ? { latest: { cycle: latest, eolFrom: null } } : {}) }) as never;
-  it('replaces the exact cycle token', () => {
-    expect(buildUpgradeEdit(item('16', '26'), '16')).toBe('26');
-    expect(buildUpgradeEdit(item('3.8', '3.15'), '3.8-slim')).toBe('3.15-slim');
-    expect(buildUpgradeEdit(item('16', '26'), 'node:16-alpine')).toBe('node:26-alpine');
+  const item = (file: string, cycle: string | undefined, latest: string | undefined, rawVersion: string) =>
+    ({ anchorFile: file, cycle, rawVersion, ...(latest ? { latest: { cycle: latest, eolFrom: null } } : {}) }) as never;
+  it('replaces the whole version token in version files', () => {
+    expect(buildUpgradeEdit(item('.nvmrc', '16', '26', '16'), '16')).toBe('26');
+    expect(buildUpgradeEdit(item('.nvmrc', '16', '26', 'v16.20.0'), 'v16.20.0')).toBe('v26');
+    expect(buildUpgradeEdit(item('.node-version', '16', '26', '16.20.0'), '16.20.0')).toBe('26');
+    expect(buildUpgradeEdit(item('.python-version', '3.8', '3.15', '3.8'), '3.8')).toBe('3.15');
   });
-  it('refuses near-matches, digests, missing latest/cycle, and ambiguity', () => {
-    expect(buildUpgradeEdit(item('3.8', '3.15'), '3.80')).toBeUndefined();
-    expect(buildUpgradeEdit(item('3.8', '3.15'), '3.8.1')).toBeUndefined();
-    expect(buildUpgradeEdit(item('3.8', '3.15'), '13.8')).toBeUndefined();
-    expect(buildUpgradeEdit(item('3', '4'), 'python@sha256:abc')).toBeUndefined();
-    expect(buildUpgradeEdit(item('16', '16'.replace('16', '')), '16')).toBeUndefined();
-    expect(buildUpgradeEdit(item('16', undefined), '16')).toBeUndefined();
-    expect(buildUpgradeEdit(item(undefined, '26'), '16')).toBeUndefined();
-    expect(buildUpgradeEdit(item('16', '26'), '18')).toBeUndefined();
-    expect(buildUpgradeEdit(item('16', '26'), '16 16')).toBeUndefined();
+  it('replaces the leading tag version in image refs', () => {
+    expect(buildUpgradeEdit(item('Dockerfile', '3.8', '3.15', '3.8-slim'), 'python:3.8-slim')).toBe('python:3.15-slim');
+    expect(buildUpgradeEdit(item('Dockerfile', '16', '26', '16.20.0-alpine'), 'node:16.20.0-alpine')).toBe('node:26-alpine');
+  });
+  it('keeps bare-only files exact', () => {
+    expect(buildUpgradeEdit(item('.python-version', '3.8', '3.15', '3.8.10'), '3.8.10')).toBeUndefined();
+    expect(buildUpgradeEdit(item('.ruby-version', '3.1', '3.4', '3.1.2'), '3.1.2')).toBeUndefined();
+  });
+  it('refuses mismatches, near-matches, digests, derived findings and missing data', () => {
+    expect(buildUpgradeEdit(item('.nvmrc', '3.8', '3.15', '3.80'), '3.80')).toBeUndefined();
+    expect(buildUpgradeEdit(item('.nvmrc', '3.8', '3.15', '13.8'), '13.8')).toBeUndefined();
+    expect(buildUpgradeEdit(item('.nvmrc', '16', '26', '16'), '18')).toBeUndefined();
+    expect(buildUpgradeEdit(item('.nvmrc', '16', '26', '18'), '16')).toBeUndefined(); // rawVersion mismatch
+    expect(buildUpgradeEdit(item('Dockerfile', '3', '4', '3'), 'python@sha256:abc')).toBeUndefined();
+    expect(buildUpgradeEdit(item('Dockerfile', '17', '25', '3.9-eclipse-temurin-17'), 'maven:3.9-eclipse-temurin-17')).toBeUndefined();
+    expect(buildUpgradeEdit(item('Dockerfile', '16', '26', '16-alpine'), 'node:16-alpine AS 16')).toBeUndefined();
+    expect(buildUpgradeEdit(item('.nvmrc', '16', undefined, '16'), '16')).toBeUndefined();
+    expect(buildUpgradeEdit(item('.nvmrc', undefined, '26', '16'), '16')).toBeUndefined();
+    expect(buildUpgradeEdit(item('.nvmrc', '16', '', '16'), '16')).toBeUndefined();
   });
 });
 
 describe('UpgradeProvider', () => {
-  const mk = (file: string, rangeText = '16') => ({
+  const mk = (file: string, rawVersion: string, cols: [number, number], endLine = 0, cycle = '16') => ({
     folders: [{ uri: 'file:///w', name: 'w', errors: [], items: [{
-      id: 'x', product: 'nodejs', cycle: '16', latest: { cycle: '26', eolFrom: null }, anchorFile: file,
-      anchorRange: { start: { line: 0, character: 5 }, end: { line: 0, character: 7 } }, _t: rangeText }] }],
+      id: 'x', product: 'nodejs', cycle, rawVersion, latest: { cycle: '26', eolFrom: null }, anchorFile: file,
+      anchorRange: { start: { line: 0, character: cols[0] }, end: { line: endLine, character: cols[1] } } }] }],
   }) as never;
-  const doc = (path: string, text: string) => ({
+  const doc = (path: string, text: string, isDirty = false) => ({
+    isDirty,
     uri: { toString: () => `file:///w/${path}` },
-    getText: (r: { startCharacter: number; endCharacter: number }) => text.slice(r.startCharacter, r.endCharacter),
+    getText: (r: { startLine: number; startCharacter: number; endLine: number; endCharacter: number }) => {
+      const lines = text.split('\n');
+      const at = (l: number, c: number) => lines.slice(0, l).reduce((n, x) => n + x.length + 1, 0) + c;
+      return text.slice(at(r.startLine, r.startCharacter), at(r.endLine, r.endCharacter));
+    },
   });
-  const run = (payload: unknown, d: unknown, diagnostics: unknown[]) =>
-    new UpgradeProvider(() => payload as never).provideCodeActions(d as never, {} as never, { diagnostics } as never, {} as never) as { title: string; edit: { edits: { text: string; uri: unknown }[] } }[];
+  const run = (payload: unknown, d: unknown, diagnostics: unknown[] = [diag('eol-scan')]) =>
+    new UpgradeProvider(() => payload as never).provideCodeActions(d as never, {} as never, { diagnostics } as never, {} as never) as
+      { title: string; edit: { edits: { text: string; uri: unknown; range: unknown }[] } }[];
 
-  it('offers an edit replacing only the cycle in the anchor range', () => {
-    const d = doc('.nvmrc', 'node:16-alpine');
-    const [a, ...rest] = run(mk('.nvmrc'), d, [diag('eol-scan')]);
+  it('replaces the token in a .nvmrc', () => {
+    const d = doc('.nvmrc', '16\n');
+    const [a, ...rest] = run(mk('.nvmrc', '16', [0, 2]), d);
     expect(rest).toEqual([]);
     expect(a!.title).toBe('Upgrade nodejs to 26');
-    expect(a!.edit.edits).toHaveLength(1);
-    expect(a!.edit.edits[0]!.text).toBe('26');
-    expect(a!.edit.edits[0]!.uri).toBe(d.uri);
+    expect(a!.edit.edits).toEqual([{ uri: d.uri, range: new vscode.Range(0, 0, 0, 2), text: '26' }]);
   });
-  it('returns [] for other sources, unknown items, non-upgradeable files, other documents, and unmatched text', () => {
-    const d = doc('.nvmrc', 'node:16-alpine');
-    expect(run(mk('.nvmrc'), d, [diag('eslint')])).toEqual([]);
-    expect(run(mk('.nvmrc'), d, [diag('eol-scan', { ...data, itemId: 'nope' })])).toEqual([]);
-    expect(run(mk('package.json'), doc('package.json', 'node:16-alpine'), [diag('eol-scan')])).toEqual([]);
-    expect(run(mk('.nvmrc'), doc('sub/.nvmrc', 'node:16-alpine'), [diag('eol-scan')])).toEqual([]);
-    expect(run(mk('.nvmrc'), doc('.nvmrc', 'node:18-alpine'), [diag('eol-scan')])).toEqual([]);
-    expect(run(undefined, d, [diag('eol-scan')])).toEqual([]);
+  it('v16.20.0 in .nvmrc becomes v26', () => {
+    const [a] = run(mk('.nvmrc', 'v16.20.0', [0, 8]), doc('.nvmrc', 'v16.20.0\n'));
+    expect(a!.edit.edits[0]!.text).toBe('v26');
+  });
+  it('replaces only the image ref in a Dockerfile, leaving a CRLF line ending and the rest of the line alone', () => {
+    const d = doc('Dockerfile', 'FROM node:16-alpine AS build\r\nRUN x\r\n');
+    const [a] = run(mk('Dockerfile', '16-alpine', [5, 19]), d);
+    expect(a!.edit.edits).toEqual([{ uri: d.uri, range: new vscode.Range(0, 5, 0, 19), text: 'node:26-alpine' }]);
+  });
+  it('node:16.20.0-alpine becomes node:26-alpine', () => {
+    const [a] = run(mk('Dockerfile', '16.20.0-alpine', [5, 24]), doc('Dockerfile', 'FROM node:16.20.0-alpine\n'));
+    expect(a!.edit.edits[0]!.text).toBe('node:26-alpine');
+  });
+  it('offers nothing for a multi-line range, an unsaved document or a rawVersion mismatch', () => {
+    expect(run(mk('Dockerfile', '16-alpine', [5, 3], 1), doc('Dockerfile', 'FROM node:16-alpine\nRUN x\n'))).toEqual([]);
+    expect(run(mk('.nvmrc', '16', [0, 2]), doc('.nvmrc', '16\n', true))).toEqual([]);
+    expect(run(mk('.nvmrc', '18', [0, 2]), doc('.nvmrc', '16\n'))).toEqual([]);
+  });
+  it('offers nothing for .python-version 3.8.10 or a derived Dockerfile finding', () => {
+    expect(run(mk('.python-version', '3.8.10', [0, 6], 0, '3.8'), doc('.python-version', '3.8.10\n'))).toEqual([]);
+    expect(run(mk('Dockerfile', '3.9-eclipse-temurin-17', [5, 33], 0, '17'), doc('Dockerfile', 'FROM maven:3.9-eclipse-temurin-17\n'))).toEqual([]);
+  });
+  it('returns [] for other sources, unknown items, non-upgradeable files, other documents and no payload', () => {
+    const d = doc('.nvmrc', '16\n');
+    expect(run(mk('.nvmrc', '16', [0, 2]), d, [diag('eslint')])).toEqual([]);
+    expect(run(mk('.nvmrc', '16', [0, 2]), d, [diag('eol-scan', { ...data, itemId: 'nope' })])).toEqual([]);
+    expect(run(mk('package.json', '16', [0, 2]), doc('package.json', '16\n'))).toEqual([]);
+    expect(run(mk('.nvmrc', '16', [0, 2]), doc('sub/.nvmrc', '16\n'))).toEqual([]);
+    expect(run(undefined, d)).toEqual([]);
   });
 });
