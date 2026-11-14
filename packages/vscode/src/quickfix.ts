@@ -1,4 +1,4 @@
-import { SERVER_COMMANDS, type AddIgnoreArgs, type DiagnosticData } from '@eol-scan/core';
+import { SERVER_COMMANDS, type AddIgnoreArgs, type DiagnosticData, type InventoryItem, type InventoryPayload } from '@eol-scan/core';
 import * as vscode from 'vscode';
 import { todayIso } from './today.js';
 import type { Node } from './tree.js';
@@ -38,6 +38,60 @@ export class IgnoreUntilProvider implements vscode.CodeActionProvider {
       const action = new vscode.CodeAction(title, vscode.CodeActionKind.QuickFix);
       action.diagnostics = [d];
       action.command = { title, command: 'eol.ignoreUntil', arguments: [data] };
+      out.push(action);
+    }
+    return out;
+  }
+}
+
+const UPGRADEABLE_BASENAME = /^(\.(nvmrc|node-version|python-version|ruby-version|java-version)|Containerfile|Dockerfile(\..*)?|.*\.Dockerfile)$/;
+
+/** True for single-version files and Dockerfiles whose anchor text is the version token itself. */
+export function isUpgradeableFile(file: string): boolean {
+  return UPGRADEABLE_BASENAME.test(file.split(/[\\/]/).pop() ?? '');
+}
+
+/** Replacement text for the item's anchor range, or undefined unless `item.cycle` occurs exactly once as a whole version token. */
+export function buildUpgradeEdit(item: InventoryItem, rangeText: string): string | undefined {
+  const cycle = item.cycle;
+  const latest = item.latest?.cycle;
+  if (!cycle || !latest || rangeText.includes('@sha256:')) return undefined;
+  const re = new RegExp(`(?<![\\w.])${cycle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\w|\\.\\d)`, 'g');
+  const matches = [...rangeText.matchAll(re)];
+  if (matches.length !== 1) return undefined;
+  const idx = matches[0]!.index;
+  return rangeText.slice(0, idx) + latest + rangeText.slice(idx + cycle.length);
+}
+
+const decoded = (s: string): string => { try { return decodeURIComponent(s); } catch { return s; } };
+
+export class UpgradeProvider implements vscode.CodeActionProvider {
+  static readonly metadata = { providedCodeActionKinds: [vscode.CodeActionKind.QuickFix] };
+
+  constructor(private readonly getPayload: () => InventoryPayload | undefined) {}
+
+  provideCodeActions(doc: vscode.TextDocument, _range: vscode.Range | vscode.Selection, context: vscode.CodeActionContext, _token?: vscode.CancellationToken): vscode.CodeAction[] {
+    const out: vscode.CodeAction[] = [];
+    const payload = this.getPayload();
+    if (!payload) return out;
+    for (const d of context.diagnostics) {
+      if (d.source !== DIAGNOSTIC_SOURCE) continue;
+      const data = (d as vscode.Diagnostic & { data?: DiagnosticData }).data;
+      if (!data?.itemId) continue;
+      const folder = payload.folders.find((f) => f.uri === data.folderUri);
+      const item = folder?.items.find((i) => i.id === data.itemId);
+      if (!folder || !item?.latest || !isUpgradeableFile(item.anchorFile)) continue;
+      const expected = `${folder.uri.replace(/\/+$/, '')}/${item.anchorFile.replace(/\\/g, '/')}`;
+      if (decoded(doc.uri.toString()) !== decoded(expected)) continue;
+      const { start, end } = item.anchorRange;
+      const range = new vscode.Range(start.line, start.character, end.line, end.character);
+      const replacement = buildUpgradeEdit(item, doc.getText(range));
+      if (replacement === undefined) continue;
+      const title = `Upgrade ${item.product ?? item.name} to ${item.latest.cycle}`;
+      const action = new vscode.CodeAction(title, vscode.CodeActionKind.QuickFix);
+      action.diagnostics = [d];
+      action.edit = new vscode.WorkspaceEdit();
+      action.edit.replace(doc.uri, range, replacement);
       out.push(action);
     }
     return out;

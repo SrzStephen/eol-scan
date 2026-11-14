@@ -4,7 +4,7 @@ import type { LanguageClient } from 'vscode-languageclient/node';
 import { createClient, startClient } from './client.js';
 import { EolDecorations } from './decorations.js';
 import { InventoryStore } from './inventory-store.js';
-import { IgnoreUntilProvider, ignoreInFile, ignoreUntil } from './quickfix.js';
+import { IgnoreUntilProvider, UpgradeProvider, ignoreInFile, ignoreUntil } from './quickfix.js';
 import { createStatusBar } from './statusbar.js';
 import { EolTreeProvider, badgeFor, footerText, upgradeSuggestion, type GroupBy, type Node } from './tree.js';
 
@@ -63,6 +63,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ stor
       else void vscode.window.showInformationMessage('No upgrade suggestion available for this item.');
     }),
     vscode.languages.registerCodeActionsProvider({ scheme: 'file' }, new IgnoreUntilProvider(), IgnoreUntilProvider.metadata),
+    vscode.languages.registerCodeActionsProvider({ scheme: 'file' }, new UpgradeProvider(() => store.current), UpgradeProvider.metadata),
     vscode.commands.registerCommand('eol.ignoreUntil', (arg?: DiagnosticData | Node) => ignoreUntil(() => client, arg)),
     vscode.commands.registerCommand('eol.ignoreInFile', (arg?: DiagnosticData | Node) => ignoreInFile(() => client, arg)),
     vscode.commands.registerCommand('eol.showProblems', () => vscode.commands.executeCommand('workbench.actions.view.problems')),

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as vscode from 'vscode';
 import { dropServerIgnoreAction } from '../../src/code-action-filter.js';
-import { IgnoreUntilProvider, defaultUntil, ignoreInFile, ignoreUntil, validateUntil } from '../../src/quickfix.js';
+import { IgnoreUntilProvider, UpgradeProvider, buildUpgradeEdit, defaultUntil, isUpgradeableFile, ignoreInFile, ignoreUntil, validateUntil } from '../../src/quickfix.js';
 
 describe('validateUntil', () => {
   it.each([
@@ -78,5 +78,63 @@ describe('tree-node invocation', () => {
     }
     expect(prompts).toEqual([]);
     expect(sent).toEqual([]);
+  });
+});
+
+describe('isUpgradeableFile', () => {
+  it.each(['.nvmrc', '.node-version', '.python-version', '.ruby-version', '.java-version', 'Dockerfile', 'Dockerfile.prod', 'app.Dockerfile', 'Containerfile', 'sub/dir/.nvmrc'])('true for %s', (f) => expect(isUpgradeableFile(f)).toBe(true));
+  it.each(['package.json', 'go.mod', 'compose.yml'])('false for %s', (f) => expect(isUpgradeableFile(f)).toBe(false));
+});
+
+describe('buildUpgradeEdit', () => {
+  const item = (cycle: string | undefined, latest: string | undefined) => ({ cycle, ...(latest ? { latest: { cycle: latest, eolFrom: null } } : {}) }) as never;
+  it('replaces the exact cycle token', () => {
+    expect(buildUpgradeEdit(item('16', '26'), '16')).toBe('26');
+    expect(buildUpgradeEdit(item('3.8', '3.15'), '3.8-slim')).toBe('3.15-slim');
+    expect(buildUpgradeEdit(item('16', '26'), 'node:16-alpine')).toBe('node:26-alpine');
+  });
+  it('refuses near-matches, digests, missing latest/cycle, and ambiguity', () => {
+    expect(buildUpgradeEdit(item('3.8', '3.15'), '3.80')).toBeUndefined();
+    expect(buildUpgradeEdit(item('3.8', '3.15'), '3.8.1')).toBeUndefined();
+    expect(buildUpgradeEdit(item('3.8', '3.15'), '13.8')).toBeUndefined();
+    expect(buildUpgradeEdit(item('3', '4'), 'python@sha256:abc')).toBeUndefined();
+    expect(buildUpgradeEdit(item('16', '16'.replace('16', '')), '16')).toBeUndefined();
+    expect(buildUpgradeEdit(item('16', undefined), '16')).toBeUndefined();
+    expect(buildUpgradeEdit(item(undefined, '26'), '16')).toBeUndefined();
+    expect(buildUpgradeEdit(item('16', '26'), '18')).toBeUndefined();
+    expect(buildUpgradeEdit(item('16', '26'), '16 16')).toBeUndefined();
+  });
+});
+
+describe('UpgradeProvider', () => {
+  const mk = (file: string, rangeText = '16') => ({
+    folders: [{ uri: 'file:///w', name: 'w', errors: [], items: [{
+      id: 'x', product: 'nodejs', cycle: '16', latest: { cycle: '26', eolFrom: null }, anchorFile: file,
+      anchorRange: { start: { line: 0, character: 5 }, end: { line: 0, character: 7 } }, _t: rangeText }] }],
+  }) as never;
+  const doc = (path: string, text: string) => ({
+    uri: { toString: () => `file:///w/${path}` },
+    getText: (r: { startCharacter: number; endCharacter: number }) => text.slice(r.startCharacter, r.endCharacter),
+  });
+  const run = (payload: unknown, d: unknown, diagnostics: unknown[]) =>
+    new UpgradeProvider(() => payload as never).provideCodeActions(d as never, {} as never, { diagnostics } as never, {} as never) as { title: string; edit: { edits: { text: string; uri: unknown }[] } }[];
+
+  it('offers an edit replacing only the cycle in the anchor range', () => {
+    const d = doc('.nvmrc', 'node:16-alpine');
+    const [a, ...rest] = run(mk('.nvmrc'), d, [diag('eol-scan')]);
+    expect(rest).toEqual([]);
+    expect(a!.title).toBe('Upgrade nodejs to 26');
+    expect(a!.edit.edits).toHaveLength(1);
+    expect(a!.edit.edits[0]!.text).toBe('26');
+    expect(a!.edit.edits[0]!.uri).toBe(d.uri);
+  });
+  it('returns [] for other sources, unknown items, non-upgradeable files, other documents, and unmatched text', () => {
+    const d = doc('.nvmrc', 'node:16-alpine');
+    expect(run(mk('.nvmrc'), d, [diag('eslint')])).toEqual([]);
+    expect(run(mk('.nvmrc'), d, [diag('eol-scan', { ...data, itemId: 'nope' })])).toEqual([]);
+    expect(run(mk('package.json'), doc('package.json', 'node:16-alpine'), [diag('eol-scan')])).toEqual([]);
+    expect(run(mk('.nvmrc'), doc('sub/.nvmrc', 'node:16-alpine'), [diag('eol-scan')])).toEqual([]);
+    expect(run(mk('.nvmrc'), doc('.nvmrc', 'node:18-alpine'), [diag('eol-scan')])).toEqual([]);
+    expect(run(undefined, d, [diag('eol-scan')])).toEqual([]);
   });
 });
