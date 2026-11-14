@@ -9,6 +9,8 @@ eol-scan .
 
 Or without installing: `npx eol-scan .`. Requires Node.js 22.15 or later.
 
+![eol-scan running in a terminal](https://raw.githubusercontent.com/SrzStephen/eol-scan/main/docs/demo/cli.svg)
+
 ## Usage
 
 ```

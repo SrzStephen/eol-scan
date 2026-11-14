@@ -4,6 +4,8 @@ Finds runtimes, tools and container images in your workspace that are past end o
 
 It reads files such as `.nvmrc`, `.python-version`, `.tool-versions`, `Dockerfile`, compose files, Helm values, `package.json` engines, `pyproject.toml`, `go.mod`, `global.json`, `*.csproj`, `pom.xml`, Terraform and CI workflows.
 
+![Diagnostics, inline EOL text, the tree view and the Problems panel in VS Code](https://raw.githubusercontent.com/SrzStephen/eol-scan/main/docs/demo/vscode.gif)
+
 ## Features
 
 - **Diagnostics** on the line that declares the version, with a squiggle and a Problems-panel entry.
