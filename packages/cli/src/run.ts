@@ -16,7 +16,7 @@ export { formatTable, TIER_RANK } from './format/table.js';
 export { formatJson } from './format/json.js';
 export { formatSarif } from './format/sarif.js';
 
-export interface CliIo { stdout(s: string): void; stderr(s: string): void; isTTY: boolean; env: Record<string, string | undefined>; cwd: string; now(): Date }
+export interface CliIo { stdout(s: string): void; stderr(s: string): void; isTTY: boolean; stderrIsTTY?: boolean; env: Record<string, string | undefined>; cwd: string; now(): Date }
 export interface CliDeps { loadCatalog?: typeof coreLoadCatalog }
 
 interface Options {
@@ -130,15 +130,21 @@ export async function runCli(argv: string[], io: CliIo, deps: CliDeps = {}): Pro
     const catalogConfig: Config = configs[0]!.config;
 
     const load = deps.loadCatalog ?? coreLoadCatalog;
+    const baseFetch = createFetch(bundle.ca, io.env);
+    let progressShown = false;
+    const progressFetch: typeof baseFetch = (...args) => {
+      if (io.stderrIsTTY && !progressShown) { progressShown = true; io.stderr('fetching endoflife.date data…'); }
+      return baseFetch(...args);
+    };
     const loaded = await load({
       dir: defaultCacheDir(io.env, process.platform, homedir()),
       ttlHours: catalogConfig.cacheTtlHours,
       apiBaseUrl: catalogConfig.apiBaseUrl,
-      fetch: createFetch(bundle.ca, io.env),
+      fetch: progressFetch,
       now: io.now,
       ...(opts.offline ? { offline: true } : {}),
       ...(opts.refresh ? { refresh: true } : {}),
-    });
+    }).finally(() => { if (progressShown) io.stderr('\r\x1b[2K'); });
     if (loaded.warning) io.stderr(`eol-scan: warning: ${loaded.warning}\n`);
     const catalog = buildCatalog(loaded.raw);
 
@@ -160,7 +166,7 @@ export async function runCli(argv: string[], io: CliIo, deps: CliDeps = {}): Pro
       ? formatJson(result, { fetchedAt: loaded.fetchedAt, stale: loaded.stale })
       : opts.format === 'sarif'
         ? `${JSON.stringify(formatSarif(result, { toolVersion: pkg.version, severities: { red: t.red.severity, yellow: t.yellow.severity, orange: t.orange.severity } }), null, 2)}\n`
-        : formatTable(result, { color });
+        : formatTable(result, { color, hint: io.isTTY && opts.output === undefined });
     if (opts.output !== undefined) {
       const file = isAbsolute(opts.output) ? opts.output : resolve(io.cwd, opts.output);
       try { writeFileSync(file, text); } catch (e) { throw new UsageError(`Could not write ${opts.output}: ${e instanceof Error ? e.message : String(e)}`); }

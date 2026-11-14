@@ -16,19 +16,19 @@ text{font:14px ui-monospace,SFMono-Regular,Menlo,Consolas,"DejaVu Sans Mono",mon
 <text x="38.8" y="56" fill="#e6e9f2" clip-path="url(#clip)">eol-scan .</text>
 <rect class="cur" x="124.8" y="45" width="8.4" height="14" fill="#e6e9f2" opacity="0.8"/>
 <text class="l k0" x="22" y="98"><tspan fill="#ff6b6b" font-weight="700">End of life (6)</tspan></text>
-<text class="l k1" x="22" y="119"><tspan fill="#e6e9f2">  </tspan><tspan fill="#74c0fc">.nvmrc:1</tspan><tspan fill="#e6e9f2">  </tspan><tspan fill="#e6e9f2">nodejs 18 reached end of life on 2025-04-30 (.nvmrc 18). Latest supported: 26</tspan></text>
-<text class="l k2" x="22" y="140"><tspan fill="#e6e9f2">            </tspan><tspan fill="#8b93a7">(until 2029-04-30).</tspan></text>
-<text class="l k3" x="22" y="161"><tspan fill="#e6e9f2">  </tspan><tspan fill="#74c0fc">.python-version:1</tspan><tspan fill="#e6e9f2">  </tspan><tspan fill="#e6e9f2">python 3.9 reached end of life on 2025-10-31 (.python-version 3.9).</tspan></text>
-<text class="l k4" x="22" y="182"><tspan fill="#e6e9f2">                     </tspan><tspan fill="#8b93a7">Latest supported: 3.15 (until 2031-10-31).</tspan></text>
-<text class="l k5" x="22" y="203"><tspan fill="#e6e9f2">  </tspan><tspan fill="#74c0fc">Dockerfile:1</tspan><tspan fill="#e6e9f2">  </tspan><tspan fill="#e6e9f2">nodejs 18 reached end of life on 2025-04-30 (Dockerfile FROM</tspan></text>
-<text class="l k6" x="22" y="224"><tspan fill="#e6e9f2">                </tspan><tspan fill="#8b93a7">node:18-alpine). Latest supported: 26 (until 2029-04-30).</tspan></text>
-<text class="l k7" x="22" y="245"><tspan fill="#e6e9f2">  </tspan><tspan fill="#74c0fc">Dockerfile:6</tspan><tspan fill="#e6e9f2">  </tspan><tspan fill="#e6e9f2">nginx 1.24 reached end of life on 2024-04-23 (Dockerfile FROM nginx:1.24).</tspan></text>
-<text class="l k8" x="22" y="266"><tspan fill="#e6e9f2">                </tspan><tspan fill="#8b93a7">Latest supported: 1.31.</tspan></text>
-<text class="l k9" x="22" y="287"><tspan fill="#e6e9f2">  </tspan><tspan fill="#74c0fc">docker-compose.yml:3</tspan><tspan fill="#e6e9f2">  </tspan><tspan fill="#e6e9f2">postgresql 12 reached end of life on 2024-11-21</tspan></text>
-<text class="l k10" x="22" y="308"><tspan fill="#e6e9f2">                        </tspan><tspan fill="#8b93a7">(docker-compose.yml image postgres:12). Latest supported: 18</tspan></text>
-<text class="l k11" x="22" y="329"><tspan fill="#e6e9f2">                        </tspan><tspan fill="#8b93a7">(until 2030-11-14).</tspan></text>
-<text class="l k12" x="22" y="350"><tspan fill="#e6e9f2">  </tspan><tspan fill="#74c0fc">go.mod:3</tspan><tspan fill="#e6e9f2">  </tspan><tspan fill="#e6e9f2">go 1.21 reached end of life on 2024-08-13 (go.mod go 1.21). Latest supported:</tspan></text>
-<text class="l k13" x="22" y="371"><tspan fill="#e6e9f2">            </tspan><tspan fill="#8b93a7">1.27.</tspan></text>
+<text class="l k1" x="22" y="119"><tspan fill="#e6e9f2">  </tspan><tspan fill="#74c0fc">Dockerfile:6</tspan><tspan fill="#e6e9f2">  </tspan><tspan fill="#e6e9f2">nginx 1.24 reached end of life on 2024-04-23 (Dockerfile FROM nginx:1.24).</tspan></text>
+<text class="l k2" x="22" y="140"><tspan fill="#e6e9f2">                </tspan><tspan fill="#8b93a7">Latest supported: 1.31.</tspan></text>
+<text class="l k3" x="22" y="161"><tspan fill="#e6e9f2">  </tspan><tspan fill="#74c0fc">go.mod:3</tspan><tspan fill="#e6e9f2">  </tspan><tspan fill="#e6e9f2">go 1.21 reached end of life on 2024-08-13 (go.mod go 1.21). Latest supported:</tspan></text>
+<text class="l k4" x="22" y="182"><tspan fill="#e6e9f2">            </tspan><tspan fill="#8b93a7">1.27.</tspan></text>
+<text class="l k5" x="22" y="203"><tspan fill="#e6e9f2">  </tspan><tspan fill="#74c0fc">docker-compose.yml:3</tspan><tspan fill="#e6e9f2">  </tspan><tspan fill="#e6e9f2">postgresql 12 reached end of life on 2024-11-21</tspan></text>
+<text class="l k6" x="22" y="224"><tspan fill="#e6e9f2">                        </tspan><tspan fill="#8b93a7">(docker-compose.yml image postgres:12). Latest supported: 18</tspan></text>
+<text class="l k7" x="22" y="245"><tspan fill="#e6e9f2">                        </tspan><tspan fill="#8b93a7">(until 2030-11-14).</tspan></text>
+<text class="l k8" x="22" y="266"><tspan fill="#e6e9f2">  nodejs 18 reached end of life on 2025-04-30. Latest supported: 26 (until</tspan></text>
+<text class="l k9" x="22" y="287"><tspan fill="#e6e9f2">    2029-04-30).</tspan><tspan fill="#8b93a7">   2 locations</tspan></text>
+<text class="l k10" x="22" y="308"><tspan fill="#e6e9f2">    </tspan><tspan fill="#74c0fc">.nvmrc:1</tspan><tspan fill="#e6e9f2">  </tspan><tspan fill="#e6e9f2">.nvmrc 18</tspan></text>
+<text class="l k11" x="22" y="329"><tspan fill="#e6e9f2">    </tspan><tspan fill="#74c0fc">Dockerfile:1</tspan><tspan fill="#e6e9f2">  </tspan><tspan fill="#e6e9f2">Dockerfile FROM node:18-alpine</tspan></text>
+<text class="l k12" x="22" y="350"><tspan fill="#e6e9f2">  </tspan><tspan fill="#74c0fc">.python-version:1</tspan><tspan fill="#e6e9f2">  </tspan><tspan fill="#e6e9f2">python 3.9 reached end of life on 2025-10-31 (.python-version 3.9).</tspan></text>
+<text class="l k13" x="22" y="371"><tspan fill="#e6e9f2">                     </tspan><tspan fill="#8b93a7">Latest supported: 3.15 (until 2031-10-31).</tspan></text>
 
 <text class="l k15" x="22" y="413"><tspan fill="#ffa94d" font-weight="700">Active support ended (1)</tspan></text>
 <text class="l k16" x="22" y="434"><tspan fill="#e6e9f2">  </tspan><tspan fill="#74c0fc">docker-compose.yml:5</tspan><tspan fill="#e6e9f2">  </tspan><tspan fill="#e6e9f2">redis 7.2 active support ended on 2024-07-29; security fixes only</tspan></text>

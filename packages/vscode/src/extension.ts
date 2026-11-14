@@ -4,9 +4,9 @@ import type { LanguageClient } from 'vscode-languageclient/node';
 import { createClient, startClient } from './client.js';
 import { EolDecorations } from './decorations.js';
 import { InventoryStore } from './inventory-store.js';
-import { IgnoreUntilProvider, ignoreInFile, ignoreUntil } from './quickfix.js';
+import { IgnoreUntilProvider, UpgradeProvider, ignoreInFile, ignoreUntil } from './quickfix.js';
 import { createStatusBar } from './statusbar.js';
-import { EolTreeProvider, badgeFor, footerText, upgradeSuggestion, type GroupBy, type Node } from './tree.js';
+import { EolTreeProvider, badgeFor, footerText, upgradeSuggestion, viewMessage, type GroupBy, type Node } from './tree.js';
 
 let client: LanguageClient | undefined;
 
@@ -39,7 +39,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ stor
   const updateView = (): void => {
     const cur = store.current;
     view.badge = cur ? badgeFor(store.counts()) : undefined;
-    view.message = cur ? footerText(cur.catalog, new Date()) : undefined;
+    const c = store.counts();
+    const catalogError = !!cur?.catalog.error;
+    const clean = !!cur && !catalogError && c.red + c.yellow + c.orange === 0;
+    view.message = cur ? viewMessage(clean, provider.getChildren().length > 0, footerText(cur.catalog, new Date())) : undefined;
+    void vscode.commands.executeCommand('setContext', 'eol.clean', clean);
+    void vscode.commands.executeCommand('setContext', 'eol.catalogError', catalogError);
   };
   context.subscriptions.push(
     store, createStatusBar(store), new EolDecorations(store, context.extensionUri), provider, view, store.onDidChange(updateView),
@@ -59,8 +64,16 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ stor
       else void vscode.window.showInformationMessage('No upgrade suggestion available for this item.');
     }),
     vscode.languages.registerCodeActionsProvider({ scheme: 'file' }, new IgnoreUntilProvider(), IgnoreUntilProvider.metadata),
+    vscode.languages.registerCodeActionsProvider({ scheme: 'file' }, new UpgradeProvider(() => store.current), UpgradeProvider.metadata),
     vscode.commands.registerCommand('eol.ignoreUntil', (arg?: DiagnosticData | Node) => ignoreUntil(() => client, arg)),
     vscode.commands.registerCommand('eol.ignoreInFile', (arg?: DiagnosticData | Node) => ignoreInFile(() => client, arg)),
+    vscode.commands.registerCommand('eol.showProblems', () => vscode.commands.executeCommand('workbench.actions.view.problems')),
+    vscode.commands.registerCommand('eol.showSummary', async () => {
+      const c = store.counts();
+      const pick = await vscode.window.showInformationMessage(
+        `${c.red} end of life, ${c.yellow} ending soon, ${c.orange} newer cycle available`, 'Open tree');
+      if (pick === 'Open tree') await vscode.commands.executeCommand('workbench.view.extension.eol');
+    }),
     vscode.commands.registerCommand('eol.openOnSite', async (node?: Node) => {
       if (node?.kind === 'item' && node.item.link) await vscode.env.openExternal(vscode.Uri.parse(node.item.link));
     }),

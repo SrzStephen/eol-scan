@@ -13,6 +13,7 @@ export const CodeActionKind = { QuickFix: { value: "quickfix" } };
 export class CodeAction {
   diagnostics?: unknown[];
   command?: unknown;
+  edit?: unknown;
   kind?: unknown;
   constructor(public title: string, kind?: unknown) { this.kind = kind; }
 }
@@ -20,3 +21,11 @@ export class CodeAction {
 export const window = {
   showInputBox: async (_options?: unknown): Promise<string | undefined> => undefined,
 };
+
+export class Range {
+  constructor(public startLine: number, public startCharacter: number, public endLine: number, public endCharacter: number) {}
+}
+export class WorkspaceEdit {
+  edits: { uri: unknown; range: unknown; text: string }[] = [];
+  replace(uri: unknown, range: unknown, text: string): void { this.edits.push({ uri, range, text }); }
+}

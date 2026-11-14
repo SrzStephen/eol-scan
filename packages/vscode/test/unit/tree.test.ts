@@ -1,7 +1,7 @@
 import type { InventoryItem, InventoryPayload } from '@eol-scan/core';
 import { describe, expect, it } from 'vitest';
 import { InventoryStore } from '../../src/inventory-store.js';
-import { EolTreeProvider, ageString, badgeFor, buildTree, footerText, itemLabel, upgradeSuggestion, type GroupBy, type Node } from '../../src/tree.js';
+import { EolTreeProvider, ageString, badgeFor, buildTree, footerText, itemLabel, upgradeSuggestion, viewMessage, type GroupBy, type Node } from '../../src/tree.js';
 
 const rng = (line: number) => ({ start: { line, character: 0 }, end: { line, character: 5 } });
 function item(id: string, tier: InventoryItem['tier'], over: Partial<InventoryItem> = {}): InventoryItem {
@@ -96,7 +96,8 @@ describe('itemLabel', () => {
     });
     const t = itemLabel(redPython38, 'status', '2026-10-19').tooltip;
     expect(t).toContain('Released 2019-10-14');
-    expect(t).toContain('Upgrade: 3.13 (supported until 2029-10-31)');
+    expect(t).toContain('Latest supported: 3.13 (supported until 2029-10-31)');
+    expect(t).not.toContain('Upgrade:');
     expect(t).toContain('[endoflife.date](https://endoflife.date/python)');
   });
   it('other tiers', () => {
@@ -155,4 +156,13 @@ describe('EolTreeProvider groupBy persistence', () => {
     expect(m.writes).toEqual([['eol.groupBy', 'file']]);
     expect(p.groupBy).toBe('file');
   });
+});
+
+describe('viewMessage', () => {
+  const clean = '✓ Nothing past end of life.';
+  it('clean with nodes and footer joins them', () => expect(viewMessage(true, true, 'Last refreshed X')).toBe(`${clean} · Last refreshed X`));
+  it('clean with nodes and no footer is just the clean line', () => expect(viewMessage(true, true, undefined)).toBe(clean));
+  it('clean with no nodes leaves the footer (welcome view renders)', () => expect(viewMessage(true, false, 'F')).toBe('F'));
+  it('not clean leaves the footer', () => expect(viewMessage(false, true, 'F')).toBe('F'));
+  it('not clean and no footer is undefined', () => expect(viewMessage(false, true, undefined)).toBeUndefined());
 });

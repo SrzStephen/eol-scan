@@ -107,7 +107,7 @@ export function itemLabel(item: InventoryItem, groupBy: GroupBy, now: string): {
   const tip: string[] = [];
   if (item.releaseDate) tip.push(`Released ${item.releaseDate}`);
   if (item.latestPatch) tip.push(`Latest patch: ${item.latestPatch}`);
-  if (item.latest) tip.push(`Upgrade: ${item.latest.cycle}${item.latest.eolFrom ? ` (supported until ${item.latest.eolFrom})` : ''}`);
+  if (item.latest) tip.push(`Latest supported: ${item.latest.cycle}${item.latest.eolFrom ? ` (supported until ${item.latest.eolFrom})` : ''}`);
   if (item.link) tip.push(`[endoflife.date](${item.link})`);
   return {
     label: `${item.name} ${item.rawVersion}`,
@@ -134,6 +134,17 @@ export function footerText(catalog: InventoryPayload['catalog'], now: Date, ttlH
   if (Number.isNaN(fetched)) return undefined;
   const hours = Math.max(0, Math.round(ttlHours - (now.getTime() - fetched) / 3_600_000));
   return `Last refreshed ${new Date(fetched).toLocaleString()} · cache expires in ${hours}h`;
+}
+
+const CLEAN_MESSAGE = '✓ Nothing past end of life.';
+
+/**
+ * Tree view message. VS Code renders the `eol.clean` welcome view only when the tree has no roots, so when clean
+ * but the tree still has (collapsed) groups, surface the clean state in the message instead.
+ */
+export function viewMessage(clean: boolean, hasNodes: boolean, footer: string | undefined): string | undefined {
+  if (!clean || !hasNodes) return footer;
+  return footer ? `${CLEAN_MESSAGE} · ${footer}` : CLEAN_MESSAGE;
 }
 
 /** The slice of vscode.Memento the provider needs. */
