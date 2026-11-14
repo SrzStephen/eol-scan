@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "eol-scan",
+          "version": "0.2.0",
+          "informationUri": "https://endoflife.date",
+          "rules": [
+            {
+              "id": "EOL001",
+              "name": "EndOfLife",
+              "shortDescription": {
+                "text": "The version has reached end of life."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "EOL002",
+              "name": "ActiveSupportEnded",
+              "shortDescription": {
+                "text": "Active support for the version has ended; only security fixes remain."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              }
+            },
+            {
+              "id": "EOL003",
+              "name": "EndOfLifeSoon",
+              "shortDescription": {
+                "text": "The version is approaching end of life."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "EOL001",
+          "level": "error",
+          "message": {
+            "text": "nodejs 16 reached end of life on 2023-09-11 (.nvmrc 16). Latest supported: 26 (until 2029-04-30)."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": ".nvmrc"
+                },
+                "region": {
+                  "startLine": 1,
+                  "startColumn": 1,
+                  "endLine": 1,
+                  "endColumn": 3
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "EOL001",
+          "level": "error",
+          "message": {
+            "text": "nodejs 16 reached end of life on 2023-09-11 (.nvmrc 16). Latest supported: 26 (until 2029-04-30)."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "skip/.nvmrc"
+                },
+                "region": {
+                  "startLine": 1,
+                  "startColumn": 1,
+                  "endLine": 1,
+                  "endColumn": 3
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

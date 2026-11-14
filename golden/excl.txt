@@ -1,0 +1,6 @@
+End of life (2)
+  nodejs 16 reached end of life on 2023-09-11. Latest supported: 26 (until 2029-04-30).   2 locations
+    .nvmrc:1  .nvmrc 16
+    skip/.nvmrc:1  .nvmrc 16
+
+2 end of life · 0 expiring soon · 0 active support ended · 0 ignored (0 without reason)
