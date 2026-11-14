@@ -38,7 +38,7 @@ for (const raw of run.stdout.replace(/\s+$/, '').split('\n')) {
     // Group header (repeated finding): message wrapped with a hanging indent, "N locations" kept as dim suffix.
     const hm = raw.match(/^(\s+)(.*?)(\s{2,}\d+ locations?)?$/);
     let text = hm[2];
-    const w = COLS - hm[1].length;
+    const w = COLS - hm[1].length - (hm[3] ? hm[3].length : 0); // reserve room for the suffix
     let firstLine = true;
     while (text.length > 0) {
       let cut = text.length;
