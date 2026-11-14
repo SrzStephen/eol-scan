@@ -6,7 +6,7 @@ import { EolDecorations } from './decorations.js';
 import { InventoryStore } from './inventory-store.js';
 import { IgnoreUntilProvider, UpgradeProvider, ignoreInFile, ignoreUntil } from './quickfix.js';
 import { createStatusBar } from './statusbar.js';
-import { EolTreeProvider, badgeFor, footerText, upgradeSuggestion, type GroupBy, type Node } from './tree.js';
+import { EolTreeProvider, badgeFor, footerText, upgradeSuggestion, viewMessage, type GroupBy, type Node } from './tree.js';
 
 let client: LanguageClient | undefined;
 
@@ -39,10 +39,11 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ stor
   const updateView = (): void => {
     const cur = store.current;
     view.badge = cur ? badgeFor(store.counts()) : undefined;
-    view.message = cur ? footerText(cur.catalog, new Date()) : undefined;
     const c = store.counts();
     const catalogError = !!cur?.catalog.error;
-    void vscode.commands.executeCommand('setContext', 'eol.clean', !!cur && !catalogError && c.red + c.yellow + c.orange === 0);
+    const clean = !!cur && !catalogError && c.red + c.yellow + c.orange === 0;
+    view.message = cur ? viewMessage(clean, provider.getChildren().length > 0, footerText(cur.catalog, new Date())) : undefined;
+    void vscode.commands.executeCommand('setContext', 'eol.clean', clean);
     void vscode.commands.executeCommand('setContext', 'eol.catalogError', catalogError);
   };
   context.subscriptions.push(

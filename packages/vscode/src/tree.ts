@@ -136,6 +136,17 @@ export function footerText(catalog: InventoryPayload['catalog'], now: Date, ttlH
   return `Last refreshed ${new Date(fetched).toLocaleString()} · cache expires in ${hours}h`;
 }
 
+const CLEAN_MESSAGE = '✓ Nothing past end of life.';
+
+/**
+ * Tree view message. VS Code renders the `eol.clean` welcome view only when the tree has no roots, so when clean
+ * but the tree still has (collapsed) groups, surface the clean state in the message instead.
+ */
+export function viewMessage(clean: boolean, hasNodes: boolean, footer: string | undefined): string | undefined {
+  if (!clean || !hasNodes) return footer;
+  return footer ? `${CLEAN_MESSAGE} · ${footer}` : CLEAN_MESSAGE;
+}
+
 /** The slice of vscode.Memento the provider needs. */
 export interface StateStore {
   get<T>(key: string, defaultValue: T): T;
