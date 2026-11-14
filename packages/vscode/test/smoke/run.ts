@@ -12,7 +12,7 @@ async function main(): Promise<void> {
 
   const cache = join(scratch, 'cache');
   mkdirSync(cache);
-  cpSync(resolve(packageRoot, '../core/test/fixtures/catalog.json'), join(cache, 'catalog.json'));
+  cpSync(resolve(packageRoot, '../../fixtures/catalog.json'), join(cache, 'catalog.json'));
   writeFileSync(join(cache, 'meta.json'), JSON.stringify({
     etag: null, fetchedAt: new Date().toISOString(), schemaVersion: '1.2.1', apiBaseUrl: 'https://endoflife.date/api/v1',
   }));

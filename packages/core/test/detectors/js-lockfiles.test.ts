@@ -67,8 +67,8 @@ it('pnpm-lock importer anchors to its own package.json', () => {
 });
 it('scan: lock beats package.json range for the same product', async () => {
   const here = dirname(fileURLToPath(import.meta.url));
-  const cat = buildCatalog(JSON.parse(readFileSync(resolve(here, '../fixtures/catalog.json'), 'utf8')) as RawCatalogFile);
-  const r = await scan({ root: resolve(here, '../fixtures/repos/js-lock'), config: DEFAULT_CONFIG, catalog: cat, today: '2026-10-19' });
+  const cat = buildCatalog(JSON.parse(readFileSync(resolve(here, '../../../../fixtures/catalog.json'), 'utf8')) as RawCatalogFile);
+  const r = await scan({ root: resolve(here, '../../../../fixtures/repos/js-lock'), config: DEFAULT_CONFIG, catalog: cat, today: '2026-10-19' });
   expect(r.errors).toEqual([]);
   expect(r.items.map(i => [i.name, i.product, i.source, i.version, i.tier, i.anchorFile])).toEqual([['@angular/core', 'angular', 'lock', '15.2.10', 'red', 'package.json']]);
 });

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import type { CatalogLoad, InventoryItem, RawCatalogFile, ScanResult, loadCatalog } from '@eol-scan/core';
 import { runCli, type CliIo } from '../src/run.js';
 
-const FIXTURES = fileURLToPath(new URL('../../core/test/fixtures/', import.meta.url));
+const FIXTURES = fileURLToPath(new URL('../../../fixtures/', import.meta.url));
 
 export const fixtureCatalog = JSON.parse(readFileSync(resolve(FIXTURES, 'catalog.json'), 'utf8')) as RawCatalogFile;
 

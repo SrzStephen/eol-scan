@@ -4,7 +4,7 @@ import { expect, it } from 'vitest';
 import { buildCatalog, normalisePurl } from '../src/catalog.js';
 import type { Ecosystem } from '../src/types.js';
 
-const fixture = (f: string) => fileURLToPath(new URL(`./fixtures/${f}`, import.meta.url));
+const fixture = (f: string) => fileURLToPath(new URL(`../../../fixtures/${f}`, import.meta.url));
 const cat = buildCatalog(JSON.parse(readFileSync(fixture('catalog.json'), 'utf8')));
 
 it('gets products by name', () => expect(cat.get('python')?.label).toBe('Python'));

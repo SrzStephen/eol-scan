@@ -4,7 +4,7 @@ import { expect, it } from 'vitest';
 import { buildCatalog } from '../src/catalog.js';
 import { matchCycle } from '../src/matcher.js';
 
-const cat = buildCatalog(JSON.parse(readFileSync(fileURLToPath(new URL('./fixtures/catalog.json', import.meta.url)), 'utf8')));
+const cat = buildCatalog(JSON.parse(readFileSync(fileURLToPath(new URL('../../../fixtures/catalog.json', import.meta.url)), 'utf8')));
 
 it.each([
   ['python', '3.12.4', '3.12'], ['python', '3.8', '3.8'], ['nodejs', '20.11.1', '20'], ['nodejs', '16', '16'],

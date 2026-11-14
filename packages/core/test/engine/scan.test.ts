@@ -12,13 +12,13 @@ import { scan } from '../../src/engine/scan.js';
 import type { RawCatalogFile } from '../../src/types.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const repo = (n: string) => resolve(here, '../fixtures/repos', n);
+const repo = (n: string) => resolve(here, '../../../../fixtures/repos', n);
 const T = '2026-10-19';
 const pos = (line: number) => ({ start: { line, character: 0 }, end: { line, character: 1 } });
 
 let cat: Catalog;
 beforeAll(() => {
-  cat = buildCatalog(JSON.parse(readFileSync(resolve(here, '../fixtures/catalog.json'), 'utf8')) as RawCatalogFile);
+  cat = buildCatalog(JSON.parse(readFileSync(resolve(here, '../../../../fixtures/catalog.json'), 'utf8')) as RawCatalogFile);
 });
 
 type Row = Partial<Finding> & { file: string };

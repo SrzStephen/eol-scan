@@ -7,7 +7,7 @@ import aliases from '../src/aliases.json' with { type: 'json' };
 import type { RawCatalogFile } from '../src/types.js';
 
 const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
-const fixtureRaw = JSON.parse(readFileSync(here('./fixtures/catalog.json'), 'utf8')) as RawCatalogFile;
+const fixtureRaw = JSON.parse(readFileSync(here('../../../fixtures/catalog.json'), 'utf8')) as RawCatalogFile;
 
 it('reports alias targets missing from the catalog', () => {
   expect(checkAliases(fixtureRaw, { npm: { next: 'nextjs', foo: 'no-such-product' } }, ['nodejs'])).toEqual(['aliases.npm["foo"] → "no-such-product" not in catalog']);

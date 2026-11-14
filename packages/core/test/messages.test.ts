@@ -7,7 +7,7 @@ import { formatMessage, latestSupported, unknownMessage } from '../src/messages.
 import { matchCycle } from '../src/matcher.js';
 import type { Release, Source, TierConfig } from '../src/types.js';
 
-const cat = buildCatalog(JSON.parse(readFileSync(fileURLToPath(new URL('./fixtures/catalog.json', import.meta.url)), 'utf8')));
+const cat = buildCatalog(JSON.parse(readFileSync(fileURLToPath(new URL('../../../fixtures/catalog.json', import.meta.url)), 'utf8')));
 const T = '2026-10-19';
 const tiers: TierConfig = {
   red: { enabled: true, severity: 'error' },

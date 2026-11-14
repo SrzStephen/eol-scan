@@ -66,7 +66,7 @@ describe('runCli', () => {
 
   it('passing file paths scans only those (pre-commit mode)', async () => {
     // Files are root-relative to the git root of cwd, so results use repo-relative paths.
-    const rel = 'packages/core/test/fixtures/repos/basic';
+    const rel = 'fixtures/repos/basic';
     // Use an empty config: the repo's own .eolrc.toml excludes test fixtures from the self-scan.
     const emptyConfig = join(mkdtempSync(join(tmpdir(), 'eol-cli-')), '.eolrc.toml');
     writeFileSync(emptyConfig, '');

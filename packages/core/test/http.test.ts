@@ -9,7 +9,7 @@ import tls from 'node:tls';
 import type { AddressInfo } from 'node:net';
 import { createFetch, describeNetworkError } from '../src/net/http.js';
 
-const dir = fileURLToPath(new URL('./fixtures/tls/', import.meta.url));
+const dir = fileURLToPath(new URL('../../../fixtures/tls/', import.meta.url));
 let hasOpenssl = true;
 try { execFileSync('openssl', ['version'], { stdio: 'ignore' }); } catch { hasOpenssl = false; }
 
