@@ -9,17 +9,17 @@
 Evidence (`./run.sh`, exits 0 when only implicit-empty scalars differ):
 
 ```
-{"files":12,"scalars":574,"start":570,"end":570,"both":570,"rawMarkStart":546,"implicitEmpty":4,"implicitEmptyOk":0}
+{"files":14,"scalars":600,"start":596,"end":596,"both":596,"rawMarkStart":562,"implicitEmpty":4,"implicitEmptyOk":0}
 ```
 
-- 12 files = every `fixtures/repos/**/*.y?(a)ml` (only `mixed/bad.yml`, a syntax error) + 5 spike corpus
+- 14 files = every `fixtures/repos/**/*.y?(a)ml` (only `mixed/bad.yml`, a syntax error) + 6 spike corpus
   files (`corpus/`: GitHub Actions, GitLab CI with anchors/aliases/merge keys/tags, compose with BMP and
   astral non-ASCII, multi-document k8s stream with `%YAML`, `...`, top-level scalars, and an edge-case file
   covering escapes, multi-line plain/quoted, all block scalar styles and chomping, explicit keys, flow
-  nesting and trailing tabs/spaces/comments), **each also run as a CRLF copy**.
-- 574 scalars compared pairwise in document order (keys and values, TS via `YAML.visit` +
-  the real `parseYamlDoc`/`scalarRange`/`rangeAt` from `packages/core`). Style matched on all 574.
-- **570/574 exact (start and end, line and UTF-16 column).** The 4 misses are 2 implicit empty scalars
+  nesting and trailing tabs/spaces/comments, plus block scalars followed by blank lines/comments/EOF), **each also run as a CRLF copy**.
+- 600 scalars compared pairwise in document order (keys and values, TS via `YAML.visit` +
+  the real `parseYamlDoc`/`scalarRange`/`rangeAt` from `packages/core`). Style matched on all 600.
+- **596/600 exact (start and end, line and UTF-16 column).** The 4 misses are 2 implicit empty scalars
   (`key:` with no value, `{a: , b: x}`) x LF/CRLF. Detectors never read null values, so these do
   not matter. Port rule: an implicit empty scalar has no range.
 - `bad.yml` is rejected by both (LF and CRLF). Error messages differ. No golden file mentions `bad.yml`.
@@ -28,13 +28,13 @@ Evidence (`./run.sh`, exits 0 when only implicit-empty scalars differ):
 
 - One start `Marker` per event: `index()` = **char** index (not bytes, despite the doc comment),
   `line()` 1-based, `col()` 0-based **chars**. **There is no end marker or span** for any event in 0.13.
-- Raw `(line-1, col)` matched the TS start for 546/574. The 24 that differ (12 per line ending):
-  - 5 per file: **astral chars** (emoji, `𝄞`) earlier on the line. `col` counts chars and LSP needs UTF-16.
+- Raw `(line-1, col)` matched the TS start for 562/600. The 38 that differ (19 per line ending):
+  - 5 per line ending: **astral chars** (emoji, `𝄞`) earlier on the line. `col` counts chars and LSP needs UTF-16.
     Fix: convert `index()` via a char->UTF-16 table and run TS's `positionAt` (count `\n` only).
     Never use `line()`/`col()`.
-  - 7 per file: **block scalars** (`|`, `>`, any chomping/indent indicator). The marker is on the first
+  - 12 per line ending: **block scalars** (`|`, `>`, any chomping/indent indicator). The marker is on the first
     *content* char. TS starts at the `|`/`>` header.
-  - 2 per file: implicit empty scalars. The marker is the next token (TS: just after `:` / at the `,`).
+  - 2 per line ending: implicit empty scalars. The marker is the next token (TS: just after `:` / at the `,`).
 - Quoted scalars: the marker is on the opening quote. TS excludes the quotes, so start = index+1.
 - CRLF: fine, provided you go through `index()` (the `\r` is just a char before `\n`, same as TS).
 - Anchors/tags (`&a !!str x`): the marker is on the scalar itself, not the property. Matches TS.
@@ -50,7 +50,7 @@ Evidence (`./run.sh`, exits 0 when only implicit-empty scalars differ):
 | plain | marker | walk source and decoded value together. Plain scalars have no escapes, so chars match 1:1 except where folding turned whitespace/line-break runs into `' '`/`'\n'`. Skip a whitespace run on both sides. End = source index after the last value char (excludes trailing spaces/tabs/` # comment`, as TS does). |
 | `"..."` | marker+1 | scan to the first `"` not escaped by `\` |
 | `'...'` | marker+1 | scan to the first `'` not doubled (`''`) |
-| `\|` / `>` | `block_header`: back up to the nearest preceding non-blank line and take its last `\|`/`>` followed only by `[0-9+-]*` then ws/comment/EOL | start of the first later non-blank line indented less than the first content line, or EOF (includes trailing blank lines, as TS does for all chomping modes) |
+| `\|` / `>` | `block_header`: back up to the nearest preceding non-blank line and take its last `\|`/`>` followed only by `[0-9+-]*` then ws/comment/EOL | keep (`+`): start of the first later non-blank line indented less than the first content line, or EOF (trailing blank lines included). clip/strip: just after the last content line's line break (trailing blanks excluded). |
 
 Then UTF-16 conversion: precompute `u16_offset[char_idx]` and the UTF-16 offsets of `\n`.
 `line` = count of `\n` before the offset, `character` = offset - line start. This is a byte-for-byte

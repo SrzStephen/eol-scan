@@ -98,10 +98,16 @@ fn scalar_span(src: &Src, value: &str, style: TScalarStyle, start: usize) -> (us
         TScalarStyle::Literal | TScalarStyle::Folded => {
             // yaml-rust2 puts the block scalar marker on the first *content* character, but TS
             // starts the range at the `|`/`>` header. Walk back to the header line.
-            // TS end: start of the first following non-blank line indented less than the
-            // content (or EOF).
+            // TS end: keep (`+`) -> start of the first following non-blank line indented less
+            // than the content (or EOF), i.e. trailing blank lines included; clip/strip -> just
+            // after the last content line's line break.
             let start = block_header(src, start);
-            let mut i = start;
+            let mut i = start + 1;
+            let mut keep = false;
+            while src.at(i).is_some_and(|c| c.is_ascii_digit() || c == '+' || c == '-') {
+                keep |= src.at(i) == Some('+');
+                i += 1;
+            }
             while src.at(i).is_some_and(|c| c != '\n') {
                 i += 1;
             }
@@ -109,32 +115,41 @@ fn scalar_span(src: &Src, value: &str, style: TScalarStyle, start: usize) -> (us
                 return (start, i);
             }
             i += 1; // first content line
+            let mut last_content_end = i;
             let mut content_indent: Option<usize> = None;
-            loop {
+            let stop = loop {
                 let line_start = i;
                 let mut ind = 0;
                 while src.at(i) == Some(' ') {
                     i += 1;
                     ind += 1;
                 }
+                let mut content = false;
                 match src.at(i) {
-                    None => return (start, i),
+                    None => break i,
                     Some('\n') | Some('\r') => {}
                     Some(_) => {
                         let ci = *content_indent.get_or_insert(ind);
                         if ind < ci {
-                            return (start, line_start);
+                            break line_start;
                         }
+                        content = true;
                     }
                 }
                 while src.at(i).is_some_and(|c| c != '\n') {
                     i += 1;
                 }
-                if src.at(i).is_none() {
-                    return (start, i);
+                if src.at(i).is_some() {
+                    i += 1;
                 }
-                i += 1;
-            }
+                if content {
+                    last_content_end = i;
+                }
+                if src.at(i).is_none() {
+                    break i;
+                }
+            };
+            (start, if keep { stop } else { last_content_end })
         }
         TScalarStyle::Plain => {
             // Plain: no escapes, so the source matches the value except where line folding
