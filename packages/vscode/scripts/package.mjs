@@ -21,7 +21,7 @@ writeFileSync(`${stage}/package.json`, `${JSON.stringify(stagedManifest(pkg), nu
 cpSync(`${root}dist`, `${stage}/dist`, { recursive: true });
 cpSync(`${root}media`, `${stage}/media`, { recursive: true });
 copyFileSync(`${root}.vscodeignore`, `${stage}/.vscodeignore`);
-for (const f of ['README.md', 'LICENSE']) if (existsSync(`${root}${f}`)) copyFileSync(`${root}${f}`, `${stage}/${f}`);
+for (const f of ['README.md', 'LICENSE', 'CHANGELOG.md']) if (existsSync(`${root}${f}`)) copyFileSync(`${root}${f}`, `${stage}/${f}`);
 
 if (process.argv.includes('--stage-only')) process.exit(0); // leaves .stage in place for the smoke test
 
