@@ -212,12 +212,34 @@ fn with_prefix(prefix: &str, p: &str) -> String {
     }
 }
 
-fn home_dir(env: &HashMap<String, String>) -> String {
+/// The home directory: `HOME` (`USERPROFILE` on Windows) from `env`, else `fallback` (the OS
+/// lookup, e.g. the passwd entry). `None` when neither gives a non-empty path.
+fn home_dir(
+    env: &HashMap<String, String>,
+    fallback: impl FnOnce() -> Option<PathBuf>,
+) -> Option<String> {
     let key = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
-    env.get(key)
-        .filter(|h| !h.is_empty())
-        .cloned()
-        .unwrap_or_default()
+    env.get(key).filter(|h| !h.is_empty()).cloned().or_else(|| {
+        fallback()
+            .map(|p| p.to_string_lossy().into_owned())
+            .filter(|h| !h.is_empty())
+    })
+}
+
+/// The catalog cache directory, or `None` (run without an on-disk cache) when it would be
+/// derived from a home directory that cannot be determined, rather than writing under `/.cache`.
+fn cache_dir(env: &HashMap<String, String>, platform: &str, home: Option<&str>) -> Option<String> {
+    if let Some(h) = home {
+        return Some(default_cache_dir(env, platform, h));
+    }
+    let set = |k: &str| env.get(k).is_some_and(|v| !v.is_empty());
+    let without_home = set("EOL_SCAN_CACHE_DIR")
+        || match platform {
+            "win32" => set("LOCALAPPDATA"),
+            "darwin" => false,
+            _ => set("XDG_CACHE_HOME"),
+        };
+    without_home.then(|| default_cache_dir(env, platform, ""))
 }
 
 /// `^\d{4}-\d{2}-\d{2}$`
@@ -247,8 +269,10 @@ pub fn run_cli(argv: &[String], io: &mut CliIo, deps: &CliDeps) -> i32 {
         Parsed::Exit(code) => return code,
         Parsed::Run { paths, opts } => (paths, opts),
     };
-    let cache_dir = default_cache_dir(&io.env, node_platform(), &home_dir(&io.env));
-    match run(&paths, &opts, io, deps, &cache_dir) {
+    #[allow(deprecated)] // Correct on Unix and on Windows since Rust 1.85; only used as a fallback.
+    let home = home_dir(&io.env, std::env::home_dir);
+    let cache_dir = cache_dir(&io.env, node_platform(), home.as_deref());
+    match run(&paths, &opts, io, deps, cache_dir.as_deref()) {
         Ok(code) => code,
         Err(f) => {
             let msg = match f {
@@ -260,9 +284,14 @@ pub fn run_cli(argv: &[String], io: &mut CliIo, deps: &CliDeps) -> i32 {
                     };
                     format!("eol-scan: {place}: {}\n", error.message)
                 }
-                Fatal::CatalogUnavailable(m) => format!(
-                    "eol-scan: {m}\nHint: connect to the network once to populate the cache ({cache_dir}), then retry; drop --offline if it is set.\n"
-                ),
+                Fatal::CatalogUnavailable(m) => match &cache_dir {
+                    Some(dir) => format!(
+                        "eol-scan: {m}\nHint: connect to the network once to populate the cache ({dir}), then retry; drop --offline if it is set.\n"
+                    ),
+                    None => format!(
+                        "eol-scan: {m}\nHint: no cache directory (home directory unknown; set HOME or EOL_SCAN_CACHE_DIR), so the network is needed on every run; drop --offline if it is set.\n"
+                    ),
+                },
             };
             let _ = io.stderr.write_all(msg.as_bytes());
             2
@@ -275,7 +304,7 @@ fn run(
     opts: &crate::args::Options,
     io: &mut CliIo,
     deps: &CliDeps,
-    cache_dir: &str,
+    cache_dir: Option<&str>,
 ) -> Result<i32, Fatal> {
     if let Some(t) = &opts.today {
         if !is_iso_date(t) {
@@ -340,7 +369,7 @@ fn run(
             host.fetch(url, headers)
         };
         let lopts = LoadCatalogOptions {
-            dir: PathBuf::from(cache_dir),
+            dir: cache_dir.map(PathBuf::from),
             ttl_hours: catalog_config.cache_ttl_hours,
             api_base_url: catalog_config.api_base_url.clone(),
             fetch: &fetch,
@@ -499,5 +528,55 @@ mod tests {
         assert!(!is_iso_date("2026-1-01"));
         assert!(!is_iso_date("yesterday"));
         assert!(!is_iso_date("2026-01-0a"));
+    }
+
+    fn env(pairs: &[(&str, &str)]) -> HashMap<String, String> {
+        pairs
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect()
+    }
+
+    #[test]
+    fn home_dir_prefers_env_then_falls_back() {
+        let key = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
+        let none = || None;
+        let pw = || Some(PathBuf::from("/from/passwd"));
+        assert_eq!(home_dir(&env(&[(key, "/h")]), pw).as_deref(), Some("/h"));
+        assert_eq!(
+            home_dir(&env(&[(key, "")]), pw).as_deref(),
+            Some("/from/passwd")
+        );
+        assert_eq!(home_dir(&env(&[]), pw).as_deref(), Some("/from/passwd"));
+        assert_eq!(home_dir(&env(&[]), none), None);
+        assert_eq!(home_dir(&env(&[]), || Some(PathBuf::new())), None);
+    }
+
+    #[test]
+    fn no_home_means_no_cache_unless_a_cache_dir_is_configured() {
+        // Never `/.cache/eol-scan` from an empty home.
+        assert_eq!(cache_dir(&env(&[]), "linux", None), None);
+        assert_eq!(cache_dir(&env(&[]), "darwin", None), None);
+        assert_eq!(cache_dir(&env(&[]), "win32", None), None);
+        assert_eq!(
+            cache_dir(&env(&[("EOL_SCAN_CACHE_DIR", "/c")]), "linux", None).as_deref(),
+            Some("/c")
+        );
+        assert_eq!(
+            cache_dir(&env(&[("XDG_CACHE_HOME", "/x")]), "linux", None).as_deref(),
+            Some("/x/eol-scan")
+        );
+        assert_eq!(
+            cache_dir(&env(&[("XDG_CACHE_HOME", "/x")]), "darwin", None),
+            None
+        );
+        assert_eq!(
+            cache_dir(&env(&[("LOCALAPPDATA", "C:\\L")]), "win32", None).as_deref(),
+            Some("C:\\L\\eol-scan")
+        );
+        assert_eq!(
+            cache_dir(&env(&[]), "linux", Some("/h")).as_deref(),
+            Some("/h/.cache/eol-scan")
+        );
     }
 }

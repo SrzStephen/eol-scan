@@ -60,13 +60,22 @@ fn load(
     reply: &dyn Fn() -> eol_core::host::Result<Response>,
     o: Opts,
 ) -> Result<CatalogLoad, CatalogUnavailableError> {
+    load_with_dir(Some(dir), calls, reply, o)
+}
+
+fn load_with_dir(
+    dir: Option<&Path>,
+    calls: &Calls,
+    reply: &dyn Fn() -> eol_core::host::Result<Response>,
+    o: Opts,
+) -> Result<CatalogLoad, CatalogUnavailableError> {
     let fetch = |url: &str, h: &Headers| {
         calls.borrow_mut().push((url.to_string(), h.clone()));
         reply()
     };
     let now = || Timestamp(o.now);
     load_catalog(&LoadCatalogOptions {
-        dir: dir.to_path_buf(),
+        dir: dir.map(Path::to_path_buf),
         ttl_hours: o.ttl,
         api_base_url: o.base.clone(),
         fetch: &fetch,
@@ -284,6 +293,32 @@ fn no_cache_and_failure_is_unavailable() {
     )
     .unwrap_err();
     assert_eq!(e.0, "Could not load endoflife.date data: HTTP 500");
+}
+
+#[test]
+fn without_a_cache_dir_every_load_fetches_and_nothing_is_written() {
+    let calls = Calls::default();
+    let r = load_with_dir(None, &calls, &ok200, Opts::default()).unwrap();
+    assert!(!r.stale);
+    load_with_dir(None, &calls, &ok200, Opts::default()).unwrap();
+    assert_eq!(calls.borrow().len(), 2);
+    assert!(calls.borrow().iter().all(|(_, h)| h.is_empty()));
+    let e = load_with_dir(None, &calls, &failing, Opts::default()).unwrap_err();
+    assert_eq!(e.0, "Could not load endoflife.date data: boom");
+    let e = load_with_dir(
+        None,
+        &calls,
+        &ok200,
+        Opts {
+            offline: true,
+            ..Opts::default()
+        },
+    )
+    .unwrap_err();
+    assert_eq!(
+        e.0,
+        "No cached endoflife.date data is available and offline mode is on."
+    );
 }
 
 #[test]

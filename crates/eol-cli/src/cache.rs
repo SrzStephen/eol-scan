@@ -31,7 +31,9 @@ impl std::error::Error for CatalogUnavailableError {}
 pub type FetchFn<'a> = dyn Fn(&str, &Headers) -> eol_core::host::Result<Response> + 'a;
 
 pub struct LoadCatalogOptions<'a> {
-    pub dir: PathBuf,
+    /// Cache directory; `None` runs without an on-disk cache (every load fetches, nothing is
+    /// written), used when no home directory can be determined.
+    pub dir: Option<PathBuf>,
     pub ttl_hours: f64,
     pub api_base_url: String,
     pub fetch: &'a FetchFn<'a>,
@@ -177,8 +179,8 @@ fn result(
 /// Port of `loadCatalog`: fresh cache, else fetch (conditional on the ETag), else stale cache with a
 /// warning, else [`CatalogUnavailableError`]. Cache writes are best-effort.
 pub fn load_catalog(opts: &LoadCatalogOptions) -> Result<CatalogLoad, CatalogUnavailableError> {
-    let dir = &opts.dir;
-    let cached = read_cache(dir, &opts.api_base_url);
+    let dir = opts.dir.as_deref();
+    let cached = dir.and_then(|d| read_cache(d, &opts.api_base_url));
     let now = (opts.now)();
 
     let stale_result = |c: Cached, reason: &str| {
@@ -233,12 +235,14 @@ pub fn load_catalog(opts: &LoadCatalogOptions) -> Result<CatalogLoad, CatalogUna
                 fetched_at: fetched_at.clone(),
                 ..c.meta
             };
-            let _ = std::fs::create_dir_all(dir).and_then(|()| {
-                atomic_write(
-                    &dir.join("meta.json"),
-                    &serde_json::to_string(&meta).expect("meta serialises"),
-                )
-            });
+            if let Some(dir) = dir {
+                let _ = std::fs::create_dir_all(dir).and_then(|()| {
+                    atomic_write(
+                        &dir.join("meta.json"),
+                        &serde_json::to_string(&meta).expect("meta serialises"),
+                    )
+                });
+            }
             return Ok(result(c.raw, fetched_at, false, None));
         }
         Ok(res) if res.status == 200 => match parse_raw(&res.body) {
@@ -250,14 +254,16 @@ pub fn load_catalog(opts: &LoadCatalogOptions) -> Result<CatalogLoad, CatalogUna
                     schema_version: raw.schema_version.clone(),
                     api_base_url: opts.api_base_url.clone(),
                 };
-                let _ = std::fs::create_dir_all(dir)
-                    .and_then(|()| atomic_write(&dir.join("catalog.json"), &res.body))
-                    .and_then(|()| {
-                        atomic_write(
-                            &dir.join("meta.json"),
-                            &serde_json::to_string(&meta).expect("meta serialises"),
-                        )
-                    });
+                if let Some(dir) = dir {
+                    let _ = std::fs::create_dir_all(dir)
+                        .and_then(|()| atomic_write(&dir.join("catalog.json"), &res.body))
+                        .and_then(|()| {
+                            atomic_write(
+                                &dir.join("meta.json"),
+                                &serde_json::to_string(&meta).expect("meta serialises"),
+                            )
+                        });
+                }
                 return Ok(result(raw, fetched_at, false, None));
             }
             Err(e) => e,
