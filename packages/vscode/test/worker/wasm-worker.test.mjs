@@ -4,7 +4,7 @@
 // where VS Code cannot be downloaded; it also cross-checks the inventory against the native CLI.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, truncateSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
@@ -129,4 +129,21 @@ test('an expired cache offline is served stale; no cache offline is an error mes
   assert.deepEqual(shown.params, { type: 1, message: 'eol-scan: No cached endoflife.date data is available and offline mode is on.' });
   empty.notify('exit');
   assert.equal(await empty.exit, 1);
+});
+
+test('a ~60 MB file is refused before it reaches WASM memory and reported as too large', async () => {
+  const { scratch, ws } = workspace();
+  // Sparse, all NUL bytes: if it were read, the engine would skip it silently as binary. Only the
+  // host-side size check turns it into the too-large scan error.
+  truncateSync(join(ws, '.nvmrc'), 60 * 1024 * 1024);
+  const cache = join(scratch, 'cache');
+  seedCache(cache);
+  const c = start(cache);
+  await init(c, ws);
+  const inv = (await c.request('eol/inventory')).result;
+  assert.deepEqual(inv.folders[0].errors, [{ file: '.nvmrc', message: 'File is too large to scan (over 50 MiB)' }]);
+  assert.ok(inv.folders[0].items.some((i) => i.file === 'Dockerfile'));
+  assert.ok(!c.inbox.some((m) => m.method === 'eol/fatal'));
+  c.notify('exit');
+  assert.equal(await c.exit, 1);
 });

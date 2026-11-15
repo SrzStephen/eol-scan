@@ -40,6 +40,7 @@ pub const FATAL_NOTIFICATION: &str = "eol/fatal";
 const TS_HOST: &'static str = r#"
 /** I/O the server needs, supplied by the worker. Sync methods throw an Error whose message is Node's (e.g. `ENOENT: no such file or directory, open '/x'`). */
 export interface EolHost {
+  /** Throws `EFBIG: file too large, open '<path>'`, without reading, for a file over `max_file_bytes()`. */
   readFile(path: string): string;
   /** Entries of a directory, each a kind letter (`f` file, `d` directory, `l` symlink to a directory) followed by the name. */
   readDir(path: string): string[];
@@ -229,6 +230,13 @@ fn install_panic_hook(out: Function) {
 }
 
 // ---------------------------------------------------------------- server
+
+/// The engine's per-file cap (`MAX_FILE_BYTES`). `readFile` must refuse a larger file, unread,
+/// with an `EFBIG…` error so it is never copied into WASM memory.
+#[wasm_bindgen]
+pub fn max_file_bytes() -> f64 {
+    eol_core::engine::MAX_FILE_BYTES as f64
+}
 
 /// The language server. Construct with a host object and an `on_message(json: string)` callback.
 #[wasm_bindgen]

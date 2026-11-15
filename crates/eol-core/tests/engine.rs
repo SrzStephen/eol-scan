@@ -571,6 +571,41 @@ fn huge_files_yield_a_scan_error() {
     assert_eq!(files(&r), [".python-version"]);
 }
 
+/// A host that refuses an over-cap file before reading it (the WASM and native hosts stat first)
+/// reports `EFBIG`; the engine gives the same scan error as for a huge text.
+#[test]
+fn host_efbig_is_the_too_large_scan_error() {
+    use eol_core::host::{Headers, Host, HostError, Response, Timestamp};
+    struct Efbig(MemoryHost);
+    impl Host for Efbig {
+        fn fetch(&self, u: &str, h: &Headers) -> eol_core::host::Result<Response> {
+            self.0.fetch(u, h)
+        }
+        fn read_file(&self, path: &str) -> eol_core::host::Result<String> {
+            if path.ends_with(".nvmrc") {
+                return Err(HostError::Io(format!("EFBIG: file too large, open '{path}'")));
+            }
+            self.0.read_file(path)
+        }
+        fn list_files(&self, globs: &[String]) -> eol_core::host::Result<Vec<String>> {
+            self.0.list_files(globs)
+        }
+        fn now(&self) -> Timestamp {
+            self.0.now()
+        }
+    }
+    let cat = fixture_catalog();
+    let mut host = MemoryHost::new();
+    host.add_file("/r/.nvmrc", "16\n");
+    host.add_file("/r/.python-version", "3.13\n");
+    let r = scan(&Efbig(host), &opts("/r", default_config(), &cat));
+    assert_eq!(
+        r.errors,
+        [err(".nvmrc", "File is too large to scan (over 50 MiB)")]
+    );
+    assert_eq!(files(&r), [".python-version"]);
+}
+
 #[test]
 fn file_at_the_size_cap_is_scanned() {
     let cat = fixture_catalog();

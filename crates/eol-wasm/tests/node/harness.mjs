@@ -2,7 +2,7 @@
 // packages/vscode/scripts/build-wasm.mjs) behind an in-memory mock host. No disk or network I/O
 // besides loading the module.
 //
-// workerData: { files: {path: text}, unreadable: [path], catalog: 'ok' | 'stale' | 'fail', today }
+// workerData: { files: {path: text}, unreadable: [path], huge: [path], catalog: 'ok' | 'stale' | 'fail', today }
 // Parent -> worker: {lsp: <JSON-RPC object>} | {panic: message}
 // Worker -> parent: {out: <JSON-RPC object>} | {crash, where} | {exit: code} | {wrote: [path, text]}
 import { createRequire } from 'node:module';
@@ -15,12 +15,15 @@ const catalogText = readFileSync(new URL('../../../../fixtures/catalog.json', im
 
 const files = new Map(Object.entries(workerData.files ?? {}));
 const unreadable = new Set(workerData.unreadable ?? []);
+// Files over the engine's size cap: refused unread, as wasm-host.ts readTextFile does.
+const huge = new Set(workerData.huge ?? []);
 const isDir = (p) => [...files.keys()].some((f) => f.startsWith(`${p.replace(/\/$/, '')}/`));
 const nodeError = (code, desc, syscall, p) => new Error(syscall === 'read' ? `${code}: ${desc}, read` : `${code}: ${desc}, ${syscall} '${p}'`);
 
 const host = {
   readFile(p) {
     if (unreadable.has(p)) throw nodeError('EACCES', 'permission denied', 'open', p);
+    if (huge.has(p)) throw new Error(`EFBIG: file too large, open '${p}'`);
     if (files.has(p)) return files.get(p);
     if (isDir(p)) throw nodeError('EISDIR', 'illegal operation on a directory', 'read', p);
     throw nodeError('ENOENT', 'no such file or directory', 'open', p);
@@ -28,7 +31,7 @@ const host = {
   readDir(dir) {
     const prefix = `${dir.replace(/\/$/, '')}/`;
     const names = new Map();
-    for (const f of [...files.keys(), ...unreadable]) {
+    for (const f of [...files.keys(), ...unreadable, ...huge]) {
       if (!f.startsWith(prefix)) continue;
       const rest = f.slice(prefix.length);
       const slash = rest.indexOf('/');

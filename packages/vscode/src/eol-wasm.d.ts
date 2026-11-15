@@ -3,6 +3,7 @@
 declare module 'eol-wasm' {
   /** I/O the server needs. Sync methods throw an Error whose message is Node's (`ENOENT: …`). */
   export interface EolHost {
+    /** Throws `EFBIG: file too large, open '<path>'`, unread, for a file over `max_file_bytes()`. */
     readFile(path: string): string;
     /** Entries of a directory: a kind letter (`f` file, `d` directory, `l` symlink to a directory) + name. */
     readDir(path: string): string[];
@@ -17,6 +18,9 @@ declare module 'eol-wasm' {
   }
   export interface CatalogRequest { ttlHours: number; apiBaseUrl: string; offline: boolean; refresh: boolean }
   export interface CatalogResult { raw: string; fetchedAt: string; stale: boolean; warning?: string }
+
+  /** The engine's per-file size cap in bytes (`MAX_FILE_BYTES`). */
+  export function max_file_bytes(): number;
 
   export class Server {
     constructor(host: EolHost, on_message: (json: string) => void);

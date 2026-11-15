@@ -2,6 +2,7 @@
 // Run: node packages/vscode/scripts/build-wasm.mjs && node --test crates/eol-wasm/tests/node/
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { after, test } from 'node:test';
 import { Worker } from 'node:worker_threads';
 
@@ -157,5 +158,17 @@ test('a deeply nested YAML file is a scan error, not a stack overflow in WASM', 
   assert.ok(err, JSON.stringify(inv.folders[0].errors));
   assert.match(err.message, /recursion limit exceeded/);
   assert.ok(!s.inbox.some((m) => m.crash), 'no trap');
+  await s.stop();
+});
+
+test('a file the host refuses as too large (EFBIG) is the engine\'s too-large scan error', async () => {
+  const { max_file_bytes } = createRequire(import.meta.url)('../../pkg/eol_wasm.js');
+  assert.equal(max_file_bytes(), 50 * 1024 * 1024);
+  const s = start({ files: { '/ws/basic/.python-version': '3.13\n' }, huge: ['/ws/basic/.nvmrc'], catalog: 'ok' });
+  await initialize(s);
+  await s.notification('eol/inventoryChanged');
+  const inv = (await s.request('eol/inventory')).result;
+  assert.deepEqual(inv.folders[0].errors, [{ file: '.nvmrc', message: 'File is too large to scan (over 50 MiB)' }]);
+  assert.deepEqual(inv.folders[0].items.map((i) => i.file), ['.python-version']);
   await s.stop();
 });

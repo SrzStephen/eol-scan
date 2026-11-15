@@ -19,9 +19,27 @@ function kindOf(dir: string, d: fs.Dirent): string | undefined {
   return d.isDirectory() ? 'd' : d.isFile() ? 'f' : undefined;
 }
 
-export function createNodeHost(loadCatalog: (req: CatalogRequest) => Promise<CatalogResult>): EolHost {
+/**
+ * `readFileSync(path, 'utf8')`, except that a regular file over `maxBytes` on disk is refused unread
+ * with `EFBIG` (the engine reports it as too large): decoding it and copying it into WASM linear
+ * memory, which never shrinks, could exhaust memory and trap. The size comes from `fstat` on the
+ * opened descriptor, so the file checked is the file read. Other errors are Node's own.
+ */
+export function readTextFile(path: string, maxBytes: number): string {
+  const fd = fs.openSync(path, 'r');
+  try {
+    const st = fs.fstatSync(fd);
+    if (st.isFile() && st.size > maxBytes) throw new Error(`EFBIG: file too large, open '${path}'`);
+    return fs.readFileSync(fd, 'utf8');
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+/** `maxBytes` is the engine's `MAX_FILE_BYTES` (`max_file_bytes()` from the WASM module). */
+export function createNodeHost(loadCatalog: (req: CatalogRequest) => Promise<CatalogResult>, maxBytes: number): EolHost {
   return {
-    readFile: (path) => fs.readFileSync(path, 'utf8'),
+    readFile: (path) => readTextFile(path, maxBytes),
     readDir: (dir) => {
       const out: string[] = [];
       for (const d of fs.readdirSync(dir, { withFileTypes: true })) {
