@@ -4,9 +4,8 @@ use std::collections::HashMap;
 use std::sync::OnceLock;
 use std::time::Duration;
 
-use eol_core::host::{Headers, Host, HostError, Response, Timestamp};
+use eol_core::host::{Headers, Host, HostError, ListPlan, Response, Timestamp};
 use eol_core::net_error::NetError;
-use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
 
 use crate::tls::{client_config, CertCode};
 
@@ -207,42 +206,6 @@ pub fn read_text(p: &std::path::Path) -> Result<String, String> {
         })
 }
 
-/// The literal directory prefix of a glob the engine built (`{escaped root}/pattern`): everything
-/// before the first unescaped metacharacter, cut back to the last `/`. `globset::escape` writes
-/// metacharacters as one-character classes (`[*]`), which are unescaped here.
-fn literal_base(glob: &str) -> String {
-    let b: Vec<char> = glob.chars().collect();
-    let mut out = String::new();
-    let mut i = 0;
-    while i < b.len() {
-        match b[i] {
-            '[' if i + 2 < b.len() && b[i + 2] == ']' => {
-                out.push(b[i + 1]);
-                i += 3;
-            }
-            '*' | '?' | '[' | ']' | '{' | '}' | '\\' => break,
-            c => {
-                out.push(c);
-                i += 1;
-            }
-        }
-    }
-    match out.rfind('/') {
-        Some(j) => out[..=j].to_string(),
-        None => String::new(),
-    }
-}
-
-fn glob_set(globs: &[&str]) -> GlobSet {
-    let mut b = GlobSetBuilder::new();
-    for g in globs {
-        if let Ok(g) = GlobBuilder::new(g).literal_separator(true).build() {
-            b.add(g);
-        }
-    }
-    b.build().unwrap_or_else(|_| GlobSet::empty())
-}
-
 impl Host for NativeHost {
     fn fetch(&self, url: &str, headers: &Headers) -> eol_core::host::Result<Response> {
         let client = self.client()?;
@@ -278,25 +241,9 @@ impl Host for NativeHost {
     /// negated glob, following symlinks (loops are skipped). Like tinyglobby/fdir with
     /// `suppressErrors`, unreadable entries and a missing root are skipped, never an error.
     fn list_files(&self, globs: &[String]) -> eol_core::host::Result<Vec<String>> {
-        let (neg, pos): (Vec<&str>, Vec<&str>) = globs
-            .iter()
-            .map(String::as_str)
-            .partition(|g| g.starts_with('!'));
-        let neg: Vec<&str> = neg.iter().map(|g| &g[1..]).collect();
-        let pos_set = glob_set(&pos);
-        let neg_set = glob_set(&neg);
-        let mut bases: Vec<String> = pos.iter().map(|g| literal_base(g)).collect();
-        bases.sort();
-        bases.dedup();
-        // A base inside another base is covered by the outer walk.
-        let outer: Vec<String> = bases
-            .iter()
-            .filter(|b| !bases.iter().any(|o| o != *b && b.starts_with(o.as_str())))
-            .cloned()
-            .collect();
-
+        let plan = ListPlan::new(globs);
         let mut out = Vec::new();
-        for base in outer {
+        for base in &plan.bases {
             let walk_root = if base.is_empty() {
                 ".".to_string()
             } else {
@@ -310,15 +257,14 @@ impl Host for NativeHost {
                 if !e.file_type().is_dir() {
                     return true;
                 }
-                let p = join_rel(&base, e.path(), &walk_root);
-                !neg_set.is_match(&p) && !neg_set.is_match(format!("{p}/"))
+                !plan.prune_dir(&join_rel(base, e.path(), &walk_root))
             });
             for entry in walker.flatten() {
                 if entry.file_type().is_dir() {
                     continue;
                 }
-                let p = join_rel(&base, entry.path(), &walk_root);
-                if pos_set.is_match(&p) && !neg_set.is_match(&p) {
+                let p = join_rel(base, entry.path(), &walk_root);
+                if plan.wants_file(&p) {
                     out.push(p);
                 }
             }
@@ -376,17 +322,6 @@ mod tests {
                 .unwrap(),
             "a\u{fffd}b"
         );
-    }
-
-    #[test]
-    fn literal_base_unescapes_globset_escapes() {
-        assert_eq!(literal_base("/r/**/.nvmrc"), "/r/");
-        assert_eq!(
-            literal_base(&format!("{}**/x", globset::escape("/w/[a]*/"))),
-            "/w/[a]*/"
-        );
-        assert_eq!(literal_base("C:/w/x/*.yml"), "C:/w/x/");
-        assert_eq!(literal_base("**/x"), "");
     }
 
     #[test]

@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use globset::{GlobBuilder, GlobMatcher};
+use globset::{GlobBuilder, GlobMatcher, GlobSet, GlobSetBuilder};
 
 use crate::net_error::NetError;
 
@@ -87,6 +87,85 @@ pub(crate) fn glob(pattern: &str) -> Option<GlobMatcher> {
         .build()
         .ok()
         .map(|g| g.compile_matcher())
+}
+
+/// How a filesystem host answers [`Host::list_files`]: which directories to walk, which to prune
+/// and which files to report. Shared by the native CLI host and the WASM host so both walk alike.
+pub struct ListPlan {
+    pos: GlobSet,
+    neg: GlobSet,
+    /// Literal base directories of the positive globs (`{root}/`), none inside another.
+    pub bases: Vec<String>,
+}
+
+impl ListPlan {
+    pub fn new(globs: &[String]) -> ListPlan {
+        let (neg, pos): (Vec<&str>, Vec<&str>) = globs
+            .iter()
+            .map(String::as_str)
+            .partition(|g| g.starts_with('!'));
+        let neg: Vec<&str> = neg.iter().map(|g| &g[1..]).collect();
+        let mut bases: Vec<String> = pos.iter().map(|g| literal_base(g)).collect();
+        bases.sort();
+        bases.dedup();
+        // A base inside another base is covered by the outer walk.
+        let outer: Vec<String> = bases
+            .iter()
+            .filter(|b| !bases.iter().any(|o| o != *b && b.starts_with(o.as_str())))
+            .cloned()
+            .collect();
+        ListPlan {
+            pos: glob_set(&pos),
+            neg: glob_set(&neg),
+            bases: outer,
+        }
+    }
+
+    /// A directory (`{base}rel`) whose subtree is excluded.
+    pub fn prune_dir(&self, path: &str) -> bool {
+        self.neg.is_match(path) || self.neg.is_match(format!("{path}/"))
+    }
+
+    /// A file (`{base}rel`) to report.
+    pub fn wants_file(&self, path: &str) -> bool {
+        self.pos.is_match(path) && !self.neg.is_match(path)
+    }
+}
+
+/// The literal directory prefix of a glob the engine built (`{escaped root}/pattern`): everything
+/// before the first unescaped metacharacter, cut back to the last `/`. `globset::escape` writes
+/// metacharacters as one-character classes (`[*]`), which are unescaped here.
+pub fn literal_base(glob: &str) -> String {
+    let b: Vec<char> = glob.chars().collect();
+    let mut out = String::new();
+    let mut i = 0;
+    while i < b.len() {
+        match b[i] {
+            '[' if i + 2 < b.len() && b[i + 2] == ']' => {
+                out.push(b[i + 1]);
+                i += 3;
+            }
+            '*' | '?' | '[' | ']' | '{' | '}' | '\\' => break,
+            c => {
+                out.push(c);
+                i += 1;
+            }
+        }
+    }
+    match out.rfind('/') {
+        Some(j) => out[..=j].to_string(),
+        None => String::new(),
+    }
+}
+
+fn glob_set(globs: &[&str]) -> GlobSet {
+    let mut b = GlobSetBuilder::new();
+    for g in globs {
+        if let Ok(g) = GlobBuilder::new(g).literal_separator(true).build() {
+            b.add(g);
+        }
+    }
+    b.build().unwrap_or_else(|_| GlobSet::empty())
 }
 
 /// `path` and each of its ancestor directories (`a/b/c` -> `a/b/c`, `a/b`, `a`).
@@ -177,6 +256,33 @@ impl Host for MemoryHost {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn literal_base_unescapes_globset_escapes() {
+        assert_eq!(literal_base("/r/**/.nvmrc"), "/r/");
+        assert_eq!(
+            literal_base(&format!("{}**/x", globset::escape("/w/[a]*/"))),
+            "/w/[a]*/"
+        );
+        assert_eq!(literal_base("C:/w/x/*.yml"), "C:/w/x/");
+        assert_eq!(literal_base("**/x"), "");
+    }
+
+    #[test]
+    fn list_plan_bases_prune_and_match() {
+        let p = ListPlan::new(&[
+            "/r/**/.nvmrc".into(),
+            "/r/a/**/*.yml".into(),
+            "/s/x".into(),
+            "!/r/**/node_modules/**".into(),
+        ]);
+        assert_eq!(p.bases, ["/r/", "/s/"]);
+        assert!(p.prune_dir("/r/node_modules"));
+        assert!(!p.prune_dir("/r/src"));
+        assert!(p.wants_file("/r/a/b/.nvmrc"));
+        assert!(!p.wants_file("/r/node_modules/.nvmrc"));
+        assert!(!p.wants_file("/r/a/b/x.json"));
+    }
 
     #[test]
     fn ancestors() {
