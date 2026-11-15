@@ -429,3 +429,54 @@ fn ts_parity_snapshot() {
     assert!(total > 700, "corpus unexpectedly small: {total}");
     eprintln!("ts parity: {exact}/{total} exact, {implicit_empty} implicit-empty (no range)");
 }
+
+fn unknown_aliases(n: usize) -> String {
+    let mut s = String::new();
+    for i in 0..n {
+        s.push_str(&format!("k{i}: *a{i}\n"));
+    }
+    s
+}
+
+fn time_parse(text: &str) -> std::time::Duration {
+    let t = std::time::Instant::now();
+    let d = parse_yaml(text).expect("unknown aliases are tolerated");
+    let el = t.elapsed();
+    let m = d.documents[0].as_map().unwrap();
+    assert!(m.iter().all(|(_, v)| v.is_alias()));
+    el
+}
+
+#[test]
+fn unknown_aliases_parse_in_linear_time() {
+    // Warm up, then compare: doubling the input must not quadruple the time.
+    time_parse(&unknown_aliases(500));
+    let t2 = time_parse(&unknown_aliases(2_000));
+    let t4 = time_parse(&unknown_aliases(4_000));
+    let ratio = t4.as_secs_f64() / t2.as_secs_f64().max(1e-3);
+    assert!(ratio < 3.0, "2k: {t2:?}, 4k: {t4:?}, ratio {ratio:.2}");
+    let t20 = time_parse(&unknown_aliases(20_000));
+    assert!(t20.as_secs() < 5, "20k unknown aliases took {t20:?}");
+    eprintln!("unknown aliases: 2k {t2:?}, 4k {t4:?} (ratio {ratio:.2}), 20k {t20:?}");
+}
+
+#[test]
+fn unknown_alias_positions_of_neighbours_are_unchanged() {
+    let d = doc("a: *nope\nb: &k v\nc: *k\nd: [*x, *y, 'q']\n");
+    assert!(at(&d, &["a"]).is_alias());
+    assert_eq!(range_of(&d, &["b"]), r(1, 6, 1, 7));
+    assert!(at(&d, &["c"]).is_alias());
+    assert!(at(&d, &["d", "0"]).is_alias());
+    assert!(at(&d, &["d", "1"]).is_alias());
+    assert_eq!(range_of(&d, &["d", "2"]), r(3, 13, 3, 14));
+    // An alias used before its anchor is defined is unknown at that point.
+    let d = doc("a: *later\nb: &later 1\nc: *later\n");
+    assert!(at(&d, &["a"]).is_alias());
+    assert!(at(&d, &["c"]).is_alias());
+    assert_eq!(range_of(&d, &["b"]), r(1, 10, 1, 11));
+    // Text in quotes and comments that looks like an alias is untouched.
+    let d = doc("a: '*q'\nb: *u # *c\nc: \"*d\"\n");
+    assert_eq!(at(&d, &["a"]).text(), Some("*q"));
+    assert!(at(&d, &["b"]).is_alias());
+    assert_eq!(at(&d, &["c"]).text(), Some("*d"));
+}

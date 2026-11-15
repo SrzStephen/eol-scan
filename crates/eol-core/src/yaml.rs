@@ -20,7 +20,10 @@
 //!   are an error, as TS reports "Map keys must be unique".
 //! * Unknown aliases (`*nope`, or an anchor from an earlier document) are accepted as
 //!   [`NodeKind::Alias`] nodes, as TS accepts them. yaml-rust2 rejects them, so the `*` is
-//!   replaced by a placeholder letter and the resulting scalar turned back into an alias.
+//!   replaced by a placeholder letter and the resulting scalar turned back into an alias. All
+//!   unknown aliases are found in one token pre-pass and patched at once (linear time); a
+//!   bounded fallback ([`MAX_ALIAS_RETRIES`] re-parses, then an "alias limit exceeded" error)
+//!   covers any the pre-pass could miss.
 //! * Aliases are never resolved: like TS `walkPairs`, consumers see an [`NodeKind::Alias`].
 //! * An implicit empty scalar (`key:` with no value) has no range (TS gives a zero-width one;
 //!   no detector reads null values).
@@ -268,9 +271,14 @@ pub fn parse_yaml(text: &str) -> Result<YamlDoc, YamlError> {
         None => (text, 0),
     };
     let src = Src::new(text);
-    let mut body = body.to_string();
-    // Char indices (in `body`) of unknown aliases rewritten to placeholder scalars.
-    let mut patched = HashSet::new();
+    // Char indices (in `body`) of unknown aliases rewritten to placeholder scalars. Found in one
+    // token pre-pass and patched together, so the stream is normally parsed once (re-parsing per
+    // alias was quadratic: thousands of unknown aliases took seconds and hung the WASM worker).
+    let mut patched = unknown_alias_indices(body);
+    let mut body = patch_aliases(body, &patched);
+    // Safety net: should patching change how later text tokenizes and expose another unknown
+    // alias, fall back to patching one at a time, but only a bounded number of times.
+    let mut retries = 0;
     loop {
         let mut b = Builder {
             src: &src,
@@ -290,6 +298,13 @@ pub fn parse_yaml(text: &str) -> Result<YamlDoc, YamlError> {
                 });
             }
             Err(e) if e.info() == "while parsing node, found unknown anchor" => {
+                retries += 1;
+                if retries > MAX_ALIAS_RETRIES {
+                    return Err(YamlError {
+                        message: "alias limit exceeded".into(),
+                        position: Some(src.pos(e.marker().index() + offset)),
+                    });
+                }
                 let idx = e.marker().index();
                 let at = body.char_indices().nth(idx);
                 match at {
@@ -302,6 +317,43 @@ pub fn parse_yaml(text: &str) -> Result<YamlDoc, YamlError> {
             Err(e) => return Err(scan_error(&src, offset, &e)),
         }
     }
+}
+
+/// Unknown aliases the pre-pass missed that may still be patched by re-parsing (each re-parse
+/// reads the whole stream). Not expected to be reached by any real file.
+const MAX_ALIAS_RETRIES: usize = 64;
+
+/// Char indices of the `*` of every alias whose anchor is not defined earlier in the stream,
+/// exactly as yaml-rust2's parser decides "unknown anchor": anchors register in token order and,
+/// with the event-by-event driver, are never cleared between documents. Stops at a scan error
+/// (the real parse reports it).
+fn unknown_alias_indices(body: &str) -> HashSet<usize> {
+    use yaml_rust2::scanner::{Scanner, TokenType};
+    let mut defined = HashSet::new();
+    let mut unknown = HashSet::new();
+    for tok in Scanner::new(body.chars()) {
+        match tok.1 {
+            TokenType::Anchor(name) => {
+                defined.insert(name);
+            }
+            TokenType::Alias(name) if !defined.contains(&name) => {
+                unknown.insert(tok.0.index());
+            }
+            _ => {}
+        }
+    }
+    unknown
+}
+
+/// `body` with the `*` at each char index in `at` replaced by `x` (same length, one pass).
+fn patch_aliases(body: &str, at: &HashSet<usize>) -> String {
+    if at.is_empty() {
+        return body.to_string();
+    }
+    body.chars()
+        .enumerate()
+        .map(|(i, c)| if c == '*' && at.contains(&i) { 'x' } else { c })
+        .collect()
 }
 
 /// Collections may nest this deep; one more level is a parse error. Real manifests stay far below
