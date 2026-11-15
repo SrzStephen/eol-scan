@@ -1,14 +1,21 @@
 name: Nightly alias check
+# Verifies every alias target (crates/eol-core/data/aliases.json) and every product id hard-coded in
+# the detectors (DETECTOR_PRODUCTS) still exists in the live endoflife.date catalog.
 on:
   schedule:
     - cron: '0 4 * * *'
   workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
   aliases:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24.x
-      - run: node scripts/check-aliases.mjs
+      - run: rustup toolchain install && rustc --version
+      - uses: Swatinem/rust-cache@v2
+      - name: Fetch the live endoflife.date catalog
+        run: curl -fsSL --retry 3 -o "$RUNNER_TEMP/catalog.json" https://endoflife.date/api/v1/products/full
+      - run: cargo run --locked -p eol-core --example check_aliases -- "$RUNNER_TEMP/catalog.json"

@@ -2,8 +2,55 @@ name: CI
 on:
   push:
   pull_request:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
 jobs:
-  test:
+  # The Rust workspace: the eol-scan CLI, the engine and the language server. The toolchain is the
+  # MSRV pinned in rust-toolchain.toml (installed by `rustup toolchain install`).
+  rust:
+    name: Rust (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install && rustc --version
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all --check
+        if: runner.os == 'Linux'
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+        if: runner.os == 'Linux'
+      # Includes the golden parity tests (crates/eol-cli/tests/golden.rs): byte-for-byte equality with
+      # the outputs of the last TypeScript CLI, frozen in golden/.
+      - run: cargo test --workspace --locked
+      - run: cargo build --locked --target wasm32-unknown-unknown --profile wasm-release -p eol-wasm
+        if: runner.os == 'Linux'
+
+  # Windows: the CLI builds and runs, and the platform-independent engine tests pass. (The golden
+  # tests compare paths in error messages with `/` separators, so the full suite runs on Unix only.)
+  rust-windows:
+    name: Rust (windows-latest)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install && rustc --version
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --locked --release -p eol-cli
+      - run: target/release/eol-scan.exe --version
+        shell: bash
+      - run: cargo test --locked -p eol-core
+
+  # The VS Code extension: unit tests, the WASM language server, the worker, the headless smoke
+  # test and the VSIX. CI=true makes the WASM build require the pinned wasm-opt.
+  extension:
+    name: Extension (Node ${{ matrix.node }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -15,12 +62,21 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           cache: npm
+      - run: rustup toolchain install && rustc --version
+      - uses: Swatinem/rust-cache@v2
+      - uses: ./.github/actions/setup-wasm-tools
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
-      - run: node packages/cli/build.mjs
+      - run: npm run test:wasm -w packages/vscode
+      - run: npm run test:worker -w packages/vscode
       - run: xvfb-run -a npm run test:smoke -w packages/vscode
       - run: npm run package -w packages/vscode
+      - name: VSIX carries the WASM module and no native binaries
+        run: |
+          unzip -l packages/vscode/*.vsix | tee vsix.txt
+          grep -q 'extension/dist/eol_wasm_bg.wasm$' vsix.txt
+          if grep -Eq '\.(node|exe|dll|so|dylib)$' vsix.txt; then echo "native binary in the VSIX"; exit 1; fi
       - uses: actions/upload-artifact@v4
         with:
           name: vsix-node-${{ matrix.node }}

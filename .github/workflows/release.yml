@@ -1,11 +1,18 @@
 name: Release
-# Push a tag like v0.1.0 to publish. Versions in packages/cli and packages/vscode must match the tag.
+# Push a tag like v0.3.0 to publish. The versions in crates/eol-cli/Cargo.toml and
+# packages/vscode/package.json must match the tag.
+#
+# Publishes the VSIX to the VS Code Marketplace and Open VSX, then creates the GitHub Release with
+# the VSIX, the eol-scan binaries (eol-scan-<target>[.exe]) and SHA256SUMS.txt.
 on:
   push:
     tags: ['v*']
 
 permissions:
   contents: read
+
+env:
+  CARGO_TERM_COLOR: always
 
 jobs:
   verify:
@@ -19,46 +26,85 @@ jobs:
       - name: Tag must match package versions
         run: |
           tag="${GITHUB_REF_NAME#v}"
-          for p in packages/cli packages/vscode; do
-            v=$(node -p "require('./$p/package.json').version")
-            [ "$v" = "$tag" ] || { echo "$p is $v but tag is $tag"; exit 1; }
-          done
+          cli=$(sed -n 's/^version = "\(.*\)"$/\1/p' crates/eol-cli/Cargo.toml | head -n1)
+          [ "$cli" = "$tag" ] || { echo "crates/eol-cli is $cli but tag is $tag"; exit 1; }
+          ext=$(node -p "require('./packages/vscode/package.json').version")
+          [ "$ext" = "$tag" ] || { echo "packages/vscode is $ext but tag is $tag"; exit 1; }
+      - run: rustup toolchain install && rustc --version
+      - uses: Swatinem/rust-cache@v2
+      - uses: ./.github/actions/setup-wasm-tools
+      - run: cargo test --workspace --locked
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
-      - run: node packages/cli/build.mjs
+      - run: npm run test:wasm -w packages/vscode
       - run: xvfb-run -a npm run test:smoke -w packages/vscode
       - run: npm run package -w packages/vscode
+      - name: VSIX carries the WASM module and no native binaries
+        run: |
+          unzip -l packages/vscode/*.vsix | tee vsix.txt
+          grep -q 'extension/dist/eol_wasm_bg.wasm$' vsix.txt
+          if grep -Eq '\.(node|exe|dll|so|dylib)$' vsix.txt; then echo "native binary in the VSIX"; exit 1; fi
       - uses: actions/upload-artifact@v4
         with:
           name: vsix
           path: packages/vscode/*.vsix
           if-no-files-found: error
 
-  # npm trusted publishing (OIDC): no token. Configure the trusted publisher on npmjs.com for
-  # package `eol-scan` -> this repo, workflow `release.yml`, environment `npm`.
-  publish-npm:
-    needs: verify
-    runs-on: ubuntu-latest
-    environment: npm
-    permissions:
-      contents: read
-      id-token: write
+  # The eol-scan CLI for five targets. Linux builds use cargo-zigbuild against glibc 2.17 so the
+  # binaries run on old distributions; TLS is rustls with the platform verifier (no OpenSSL).
+  build-cli:
+    name: eol-scan (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: x86_64-unknown-linux-gnu, os: ubuntu-latest, zig: true, run: true, exe: '' }
+          - { target: aarch64-unknown-linux-gnu, os: ubuntu-latest, zig: true, run: false, exe: '' }
+          - { target: x86_64-apple-darwin, os: macos-latest, zig: false, run: false, exe: '' }
+          - { target: aarch64-apple-darwin, os: macos-latest, zig: false, run: true, exe: '' }
+          - { target: x86_64-pc-windows-msvc, os: windows-latest, zig: false, run: true, exe: .exe }
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - run: rustup toolchain install && rustup target add ${{ matrix.target }} && rustc --version
+      - uses: Swatinem/rust-cache@v2
         with:
-          node-version: 24.x
-          cache: npm
-      - run: npm install -g npm@latest # trusted publishing needs npm >= 11.5.1
-      - run: npm ci
-      - run: node packages/cli/build.mjs
-      - run: npm publish -w packages/cli --access public # provenance is attached automatically
+          key: ${{ matrix.target }}
+      - name: Install cargo-zigbuild
+        if: matrix.zig
+        run: |
+          python3 -m venv "$RUNNER_TEMP/zigbuild"
+          "$RUNNER_TEMP/zigbuild/bin/pip" install cargo-zigbuild==0.24.0 ziglang==0.15.2
+          echo "$RUNNER_TEMP/zigbuild/bin" >> "$GITHUB_PATH"
+      - name: Build
+        run: |
+          if [ "${{ matrix.zig }}" = "true" ]; then
+            cargo zigbuild --locked --release -p eol-cli --target ${{ matrix.target }}.2.17
+          else
+            cargo build --locked --release -p eol-cli --target ${{ matrix.target }}
+          fi
+          mkdir -p dist
+          cp "target/${{ matrix.target }}/release/eol-scan${{ matrix.exe }}" "dist/eol-scan-${{ matrix.target }}${{ matrix.exe }}"
+      - name: Binary reports the tag version
+        if: matrix.run
+        run: |
+          v=$("dist/eol-scan-${{ matrix.target }}${{ matrix.exe }}" --version)
+          [ "$v" = "${GITHUB_REF_NAME#v}" ] || { echo "binary says $v, tag is $GITHUB_REF_NAME"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cli-${{ matrix.target }}
+          path: dist/eol-scan-${{ matrix.target }}${{ matrix.exe }}
+          if-no-files-found: error
 
   # VS Code Marketplace via Microsoft Entra workload identity federation (OIDC): no PAT.
   # Needs repo/environment variables AZURE_CLIENT_ID and AZURE_TENANT_ID (not secrets).
   publish-marketplace:
-    needs: verify
+    needs: [verify, build-cli]
     runs-on: ubuntu-latest
     environment: marketplace
     permissions:
@@ -84,7 +130,7 @@ jobs:
 
   # Open VSX has no OIDC support yet, so this one needs a token, kept as an environment secret.
   publish-openvsx:
-    needs: verify
+    needs: [verify, build-cli]
     runs-on: ubuntu-latest
     environment: openvsx
     permissions:
@@ -105,7 +151,7 @@ jobs:
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
 
   github-release:
-    needs: [publish-npm, publish-marketplace, publish-openvsx]
+    needs: [build-cli, publish-marketplace, publish-openvsx]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -114,6 +160,19 @@ jobs:
         with:
           name: vsix
           path: out
-      - run: gh release create "$GITHUB_REF_NAME" out/*.vsix --generate-notes --repo "$GITHUB_REPOSITORY"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: cli-*
+          path: out
+          merge-multiple: true
+      - name: Checksums
+        working-directory: out
+        run: |
+          ls -l
+          bins=()
+          for f in eol-scan-*; do [[ "$f" == *.vsix ]] || bins+=("$f"); done
+          [ "${#bins[@]}" -eq 5 ] || { echo "expected 5 eol-scan binaries, got ${bins[*]}"; exit 1; }
+          sha256sum -- "${bins[@]}" ./*.vsix | sed 's#  \./#  #' | tee SHA256SUMS.txt
+      - run: gh release create "$GITHUB_REF_NAME" out/* --generate-notes --repo "$GITHUB_REPOSITORY"
         env:
           GH_TOKEN: ${{ github.token }}
