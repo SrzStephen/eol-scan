@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
 - The language server is now Rust compiled to WebAssembly and runs in a worker thread inside the extension host; no separate Node process is spawned. If it crashes, an error is shown and it restarts.
 - Removed the `eol.serverPath` setting.

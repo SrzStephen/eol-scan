@@ -6,7 +6,7 @@
       "tool": {
         "driver": {
           "name": "eol-scan",
-          "version": "0.2.0",
+          "version": "0.3.0",
           "informationUri": "https://endoflife.date",
           "rules": [
             {

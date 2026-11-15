@@ -1,0 +1,26 @@
+# Hash-pinned toolchain for the Linux CLI builds (release.yml), installed with pip --require-hashes.
+# Regenerate from https://pypi.org/pypi/<name>/<version>/json when bumping a version.
+
+cargo-zigbuild==0.24.0 \
+    --hash=sha256:0c69bacf1db29919d080a9a0db5a4b574e5ef7ff0808e8257d9905d11f347a76 \
+    --hash=sha256:1a2b3b904af7181ac6ac3a96eb11c0c25f3e1a903f76f0b9c796e7b9a8af11f7 \
+    --hash=sha256:2f672c4ec64a80b6ad43f3c6630d1ba1ce3df250eda69382ac73e4d95720739d \
+    --hash=sha256:484412e39e4c6039474535ce97ee75a22bab22d58233056f8ec8a8f9034bb957 \
+    --hash=sha256:59b64614fdac7a85337560f85a90dd5fb6278c9a7c3522c875c738e2d507cd10 \
+    --hash=sha256:6942e4320f7b05d8fb29e0a8ce5670bcbb3d254275100b85b5b7c86552f9a744 \
+    --hash=sha256:b576e8b95ff199eedee0e57afcdbaff7579744916261483280d350b9a35711fd \
+    --hash=sha256:e6d4cbeac06a566b54400f5336e383980630f9380636414ae0951c96dd3b95c7
+
+ziglang==0.15.2 \
+    --hash=sha256:04eb9c4135ef431487b920c73312cd3a5e754019839024eeed3521772d1585a2 \
+    --hash=sha256:47af4f85e3e59bd672126cc026d3a01b516cad24b9a9ea075abfe8532f4c6bc1 \
+    --hash=sha256:806316453d1ede7174ed3fefb8e5348154629089c3bb5fe812dfd0e172fac130 \
+    --hash=sha256:85faefbd4cfe420de92aaa8f8300bec2b9afe8d1f1d8c5abf71bf92754682536 \
+    --hash=sha256:978ebcc3c6c9624cbc999dd8dcb65427e7474650d9709a889aace8e325705ce2 \
+    --hash=sha256:a81ebfc61e1b7aa43a33add23f93b98954d757434f894eb21bd40b176b6688aa \
+    --hash=sha256:acae2a9ce67ed249ad68d42c21bc73b5f9d51a33ba5ea42f609f78683e8d9bb7 \
+    --hash=sha256:ad43a4692311512ab55cc918596c814ff44fb811b1299fa9a57cc4e2bf315c6b \
+    --hash=sha256:b174f7ebb9d1f2210d32d1420333120f6117ebee3de8b3e221e6ebb0c3beec4b \
+    --hash=sha256:ca80dc9c70dbdfdd9ee51d000de3501a95d33d9782ab9ab9b56f700484ebcd83 \
+    --hash=sha256:d3fe40825e18238e986b305cbf3a4d93a50461b893339e31c81b0d6c73f33937 \
+    --hash=sha256:edc0aa60ec964a4cf462d40f68d7de242ddf37fd9a80f2afaee6397059463230

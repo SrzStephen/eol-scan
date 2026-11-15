@@ -446,7 +446,7 @@ mod tests {
         let mut o = Vec::new();
         let mut e = Vec::new();
         let argv: Vec<String> = a.iter().map(|s| s.to_string()).collect();
-        let r = parse(&argv, "0.2.0", &mut o, &mut e);
+        let r = parse(&argv, "0.3.0", &mut o, &mut e);
         (
             r,
             String::from_utf8(o).unwrap(),

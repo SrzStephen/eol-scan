@@ -31,7 +31,6 @@ jobs:
           ext=$(node -p "require('./packages/vscode/package.json').version")
           [ "$ext" = "$tag" ] || { echo "packages/vscode is $ext but tag is $tag"; exit 1; }
       - run: rustup toolchain install && rustc --version
-      - uses: Swatinem/rust-cache@v2
       - uses: ./.github/actions/setup-wasm-tools
       - run: cargo test --workspace --locked
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
@@ -73,14 +72,11 @@ jobs:
       - run: git config --global core.autocrlf false # Windows runners default to true
       - uses: actions/checkout@v4
       - run: rustup toolchain install && rustup target add ${{ matrix.target }} && rustc --version
-      - uses: Swatinem/rust-cache@v2
-        with:
-          key: ${{ matrix.target }}
       - name: Install cargo-zigbuild
         if: matrix.zig
         run: |
           python3 -m venv "$RUNNER_TEMP/zigbuild"
-          "$RUNNER_TEMP/zigbuild/bin/pip" install cargo-zigbuild==0.24.0 ziglang==0.15.2
+          "$RUNNER_TEMP/zigbuild/bin/pip" install --require-hashes -r .github/zigbuild-requirements.txt
           echo "$RUNNER_TEMP/zigbuild/bin" >> "$GITHUB_PATH"
       - name: Build
         run: |

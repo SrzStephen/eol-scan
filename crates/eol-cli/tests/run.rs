@@ -349,7 +349,7 @@ fn version_prints_and_exits_0() {
     for flag in ["--version", "-V"] {
         let r = cli(&[flag]);
         assert_eq!(r.code, 0);
-        assert_eq!(r.out, "0.2.0\n");
+        assert_eq!(r.out, "0.3.0\n");
     }
 }
 
@@ -480,7 +480,7 @@ fn commander_parsing_quirks() {
         &["-V=1"],
     ] {
         let r = cli(argv);
-        assert_eq!((r.code, r.out.as_str()), (0, "0.2.0\n"), "{argv:?}");
+        assert_eq!((r.code, r.out.as_str()), (0, "0.3.0\n"), "{argv:?}");
     }
     let r = cli(&["-hV"]);
     assert_eq!(
@@ -528,7 +528,7 @@ fn binary_help_version_and_usage_exit_codes() {
     assert_eq!(o.status.code(), Some(0));
     assert_eq!(String::from_utf8(o.stdout).unwrap(), HELP);
     let o = run(&["--version"]);
-    assert_eq!(String::from_utf8(o.stdout).unwrap(), "0.2.0\n");
+    assert_eq!(String::from_utf8(o.stdout).unwrap(), "0.3.0\n");
     let o = run(&["--bogus"]);
     assert_eq!(o.status.code(), Some(2));
     assert_eq!(

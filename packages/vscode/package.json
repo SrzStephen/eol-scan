@@ -6,7 +6,7 @@
   "categories": ["Linters", "Other"],
   "keywords": ["end of life", "eol", "endoflife.date", "deprecated", "runtime", "docker", "node", "python", "security", "lifecycle"],
   "galleryBanner": { "color": "#1f2430", "theme": "dark" },
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "MIT",
   "repository": {
     "type": "git",

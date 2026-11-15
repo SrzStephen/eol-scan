@@ -2,8 +2,9 @@
 name = "eol-cli"
 # Released in lockstep with the extension: the release workflow requires this version, the
 # extension's (packages/vscode/package.json) and the tag to agree. It is also `--version` and the
-# SARIF tool version (0.2.0 matched the last TypeScript CLI byte for byte).
-version = "0.2.0"
+# SARIF tool version. 0.2.0 matched the last TypeScript CLI byte for byte; golden/*.sarif carry the
+# version string of the current release (the only intentional difference from the TS output).
+version = "0.3.0"
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
