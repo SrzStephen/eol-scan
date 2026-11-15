@@ -122,6 +122,28 @@ fn rescans_on_watched_file_change_debounced() {
 }
 
 #[test]
+fn many_changes_in_one_notification_start_one_debounce_timer_per_folder() {
+    let c = start_basic("/ws/m", Opts::default());
+    let nvmrc = uri("/ws/m/.nvmrc");
+    c.next_diagnostics(&nvmrc);
+    c.next_notification(CHANGED);
+    c.inventory();
+    let before = c.clock.pending();
+
+    let changes: Vec<Value> = (0..5_000)
+        .map(|i| json!({ "uri": uri(&format!("/ws/m/f{i}.txt")), "type": 1 }))
+        .collect();
+    c.notify("workspace/didChangeWatchedFiles", json!({ "changes": changes }));
+    c.inventory();
+    assert_eq!(c.clock.pending(), before + 1);
+
+    c.clock.advance(20);
+    c.next_notification(CHANGED);
+    c.inventory();
+    assert_eq!(c.pending_notifications(CHANGED), 0);
+}
+
+#[test]
 fn clears_diagnostics_for_files_that_no_longer_have_findings() {
     let c = start_basic("/ws/c", Opts::default());
     let nvmrc = uri("/ws/c/.nvmrc");

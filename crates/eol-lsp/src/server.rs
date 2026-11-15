@@ -706,15 +706,23 @@ impl Inner {
                     .and_then(Value::as_array)
                     .cloned()
                     .unwrap_or_default();
+                // One debounce timer per affected folder, however many changes the batch holds.
+                let folders = self.folder_uris();
+                let prefixes: Vec<String> = folders
+                    .iter()
+                    .map(|f| format!("{}/", f.trim_end_matches('/')))
+                    .collect();
+                let mut hit = vec![false; folders.len()];
                 for c in changes {
                     let Some(u) = c.get("uri").and_then(Value::as_str) else {
                         continue;
                     };
-                    for f in self.folder_uris() {
-                        if u.starts_with(&format!("{}/", f.trim_end_matches('/'))) {
-                            self.schedule(&f);
-                        }
+                    for (i, p) in prefixes.iter().enumerate() {
+                        hit[i] |= u.starts_with(p.as_str());
                     }
+                }
+                for (f, _) in folders.iter().zip(hit).filter(|(_, h)| *h) {
+                    self.schedule(f);
                 }
             }
             "workspace/didChangeConfiguration" => {
