@@ -37,7 +37,9 @@ fn files() -> Vec<(&'static str, String)> {
     let braces = deep("{\"a\":");
     // `- - - 1` is a block sequence nested once per dash: no flow-level cap applies.
     let block_seq = format!("{}1\n", deep("- "));
-    let indented = (0..3_000).map(|i| format!("{}- \n", " ".repeat(i))).collect::<String>();
+    let indented = (0..3_000)
+        .map(|i| format!("{}- \n", " ".repeat(i)))
+        .collect::<String>();
     vec![
         ("compose.yml", brackets.clone()),
         ("compose.yaml", format!("services: {braces}")),
@@ -102,7 +104,8 @@ fn deeply_nested_files_give_scan_errors_not_stack_overflows() {
         "template.yaml",
     ] {
         let hit = errors.iter().find(|(file, _)| file.ends_with(f));
-        let (_, msg) = hit.unwrap_or_else(|| panic!("expected a scan error for {f}, got {errors:?}"));
+        let (_, msg) =
+            hit.unwrap_or_else(|| panic!("expected a scan error for {f}, got {errors:?}"));
         assert!(msg.contains("recursion limit exceeded"), "{f}: {msg}");
     }
 }
@@ -118,7 +121,10 @@ fn deep_block_yaml_is_a_parse_error_with_a_position() {
     let e = on_small_stack(|| eol_core::yaml::parse_yaml(&format!("{}1", deep("- "))).unwrap_err());
     assert_eq!(e.message, "recursion limit exceeded");
     let p = e.position.expect("position");
-    assert_eq!((p.line, p.character as usize), (0, 2 * eol_core::yaml::MAX_DEPTH));
+    assert_eq!(
+        (p.line, p.character as usize),
+        (0, 2 * eol_core::yaml::MAX_DEPTH)
+    );
 }
 
 #[test]

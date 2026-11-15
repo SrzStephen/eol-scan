@@ -133,7 +133,10 @@ fn many_changes_in_one_notification_start_one_debounce_timer_per_folder() {
     let changes: Vec<Value> = (0..5_000)
         .map(|i| json!({ "uri": uri(&format!("/ws/m/f{i}.txt")), "type": 1 }))
         .collect();
-    c.notify("workspace/didChangeWatchedFiles", json!({ "changes": changes }));
+    c.notify(
+        "workspace/didChangeWatchedFiles",
+        json!({ "changes": changes }),
+    );
     c.inventory();
     assert_eq!(c.clock.pending(), before + 1);
 

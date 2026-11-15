@@ -290,7 +290,11 @@ impl Server {
         };
         match self.inner.handle(msg) {
             Flow::Continue => None,
-            Flow::Exit => Some(if self.inner.shutdown_requested() { 0 } else { 1 }),
+            Flow::Exit => Some(if self.inner.shutdown_requested() {
+                0
+            } else {
+                1
+            }),
         }
     }
 

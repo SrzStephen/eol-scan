@@ -239,7 +239,9 @@ impl Host for NativeHost {
         let too_big = std::fs::metadata(path)
             .is_ok_and(|m| m.is_file() && m.len() > eol_core::engine::MAX_FILE_BYTES as u64);
         if too_big {
-            return Err(HostError::Io(format!("EFBIG: file too large, open '{path}'")));
+            return Err(HostError::Io(format!(
+                "EFBIG: file too large, open '{path}'"
+            )));
         }
         read_text(std::path::Path::new(path)).map_err(HostError::Io)
     }

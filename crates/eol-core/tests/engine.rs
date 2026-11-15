@@ -583,7 +583,9 @@ fn host_efbig_is_the_too_large_scan_error() {
         }
         fn read_file(&self, path: &str) -> eol_core::host::Result<String> {
             if path.ends_with(".nvmrc") {
-                return Err(HostError::Io(format!("EFBIG: file too large, open '{path}'")));
+                return Err(HostError::Io(format!(
+                    "EFBIG: file too large, open '{path}'"
+                )));
             }
             self.0.read_file(path)
         }

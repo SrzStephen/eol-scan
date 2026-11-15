@@ -143,7 +143,10 @@ mod tests {
         fn dir(mut self, path: &str, entries: &[(&str, Kind)]) -> Self {
             self.dirs.insert(
                 path.into(),
-                entries.iter().map(|(n, k)| (n.to_string(), k.clone())).collect(),
+                entries
+                    .iter()
+                    .map(|(n, k)| (n.to_string(), k.clone()))
+                    .collect(),
             );
             self
         }
@@ -153,7 +156,11 @@ mod tests {
         }
         fn resolve(&self, path: &str) -> String {
             // Like the OS: a trailing slash is ignored; linked prefixes resolve.
-            let path = if path.len() > 1 { path.trim_end_matches('/') } else { path };
+            let path = if path.len() > 1 {
+                path.trim_end_matches('/')
+            } else {
+                path
+            };
             for (l, t) in self.links.iter().rev() {
                 if path == l {
                     return t.clone();
@@ -186,7 +193,15 @@ mod tests {
     fn walks_prunes_and_echoes_the_root() {
         use Kind::*;
         let fs = Fake::default()
-            .dir("/r", &[(".nvmrc", File), ("a", Dir), ("node_modules", Dir), ("x.txt", File)])
+            .dir(
+                "/r",
+                &[
+                    (".nvmrc", File),
+                    ("a", Dir),
+                    ("node_modules", Dir),
+                    ("x.txt", File),
+                ],
+            )
             .dir("/r/a", &[(".nvmrc", File), ("b", Dir)])
             .dir("/r/a/b", &[(".nvmrc", File)])
             .dir("/r/node_modules", &[(".nvmrc", File)]);
@@ -221,7 +236,9 @@ mod tests {
     #[test]
     fn empty_base_walks_the_current_directory() {
         use Kind::*;
-        let fs = Fake::default().dir(".", &[("a", Dir)]).dir("./a", &[(".nvmrc", File)]);
+        let fs = Fake::default()
+            .dir(".", &[("a", Dir)])
+            .dir("./a", &[(".nvmrc", File)]);
         assert_eq!(list_files(&fs, &g(&["**/.nvmrc"])), ["a/.nvmrc"]);
     }
 
@@ -233,7 +250,8 @@ mod tests {
             fs.dirs.insert(p.clone(), vec![("d".into(), Kind::Dir)]);
             p.push_str("/d");
         }
-        fs.dirs.insert(p.clone(), vec![(".nvmrc".into(), Kind::File)]);
+        fs.dirs
+            .insert(p.clone(), vec![(".nvmrc".into(), Kind::File)]);
         let got = std::thread::Builder::new()
             .stack_size(256 * 1024)
             .spawn(move || list_files(&fs, &g(&["/r/**/.nvmrc"])))
