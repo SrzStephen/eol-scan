@@ -3,8 +3,18 @@ name = "eol-wasm"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+rust-version.workspace = true
+publish = false
 
 [lib]
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+eol-core = { path = "../eol-core" }
+eol-lsp = { path = "../eol-lsp" }
+serde_json = { workspace = true }
+# wasm-bindgen must equal the wasm-bindgen-cli that generates the JS glue
+# (packages/vscode/scripts/build-wasm.mjs checks this).
+wasm-bindgen = "=0.2.130"
+wasm-bindgen-futures = "=0.4.80"
+js-sys = "=0.3.107"

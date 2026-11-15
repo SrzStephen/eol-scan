@@ -352,6 +352,14 @@ dependencies = [
 [[package]]
 name = "eol-wasm"
 version = "0.1.0"
+dependencies = [
+ "eol-core",
+ "eol-lsp",
+ "js-sys",
+ "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+]
 
 [[package]]
 name = "equivalent"

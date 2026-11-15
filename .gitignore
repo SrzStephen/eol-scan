@@ -7,3 +7,4 @@ dist-smoke
 .stage
 packages/cli/schema
 target/
+crates/eol-wasm/pkg/

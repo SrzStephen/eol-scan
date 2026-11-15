@@ -12,3 +12,11 @@ rust-version = "1.85"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 yaml-rust2 = { version = "=0.13.0", default-features = false }
+
+# The extension's WASM build (packages/vscode/scripts/build-wasm.mjs): size over speed.
+[profile.wasm-release]
+inherits = "release"
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
