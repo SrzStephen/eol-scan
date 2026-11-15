@@ -1,8 +1,8 @@
 # Using eol-scan with prek, pre-commit and CI
 
-eol-scan works with both [prek](https://github.com/j178/prek) and [pre-commit](https://pre-commit.com). prek is a faster drop-in replacement that reads the same `.pre-commit-config.yaml`, so one config serves both. The examples use `repo: local` with the published npm package, so there is no `rev` to track and nothing is cloned from this repository.
+eol-scan works with both [prek](https://github.com/j178/prek) and [pre-commit](https://pre-commit.com). prek is a faster drop-in replacement that reads the same `.pre-commit-config.yaml`, so one config serves both. The examples use `repo: local` with an `eol-scan` binary on your `PATH`, so there is no `rev` to track and nothing is cloned from this repository.
 
-Requirements: Node >= 22.15 and network access to endoflife.date (see [section 7](#7-offline-ci) for offline use).
+Requirements: the `eol-scan` binary (a [release download](https://github.com/SrzStephen/eol-scan/releases/latest) or `cargo install --locked --git https://github.com/SrzStephen/eol-scan eol-cli`; see the [README](../README.md#install)) and network access to endoflife.date (see [section 7](#7-offline-ci) for offline use). Node is not needed.
 
 ## 1. Quick start (report only, staged files)
 
@@ -14,13 +14,12 @@ repos:
     hooks:
       - id: eol-scan
         name: End-of-life scan
-        language: node
-        additional_dependencies: ['eol-scan@0.1.0']
+        language: system
         entry: eol-scan
         require_serial: true
 ```
 
-Pin the version in `additional_dependencies` and bump it when you want a newer eol-scan. The tool is installed into the hook's own environment, so it does not need to be in your `package.json`.
+`language: system` runs the `eol-scan` already installed on the machine, so every developer (and CI job) that runs the hook needs it on their `PATH`. Upgrade it by installing a newer release.
 
 Install the Git hook and try it:
 
@@ -44,13 +43,12 @@ repo = "local"
 [[repos.hooks]]
 id = "eol-scan"
 name = "End-of-life scan"
-language = "node"
-additional_dependencies = ["eol-scan@0.1.0"]
+language = "system"
 entry = "eol-scan"
 require_serial = true
 ```
 
-eol-scan skips any file it has no detector for, so the hook needs no `files:` filter to be correct. If you want to avoid starting Node on commits that touch no version files, add a `files:` regex that lists the ones you care about, for example `files: '(^|/)(package\.json|package-lock\.json|\.nvmrc|pyproject\.toml|Dockerfile[^/]*|go\.mod)$'`.
+eol-scan skips any file it has no detector for, so the hook needs no `files:` filter to be correct. If you want to avoid running the scanner on commits that touch no version files, add a `files:` regex that lists the ones you care about, for example `files: '(^|/)(package\.json|package-lock\.json|\.nvmrc|pyproject\.toml|Dockerfile[^/]*|go\.mod)$'`.
 
 In staged-file mode the hook applies version-file precedence only among the staged files, so it can report a finding the editor suppresses (for example `package.json` `engines.node` when an unstaged `.nvmrc` in the same directory overrides it). The full-repository scan in section 3 matches the editor.
 
@@ -84,13 +82,13 @@ A plain Git hook, saved as `.git/hooks/pre-commit` and made executable:
 
 ```sh
 #!/bin/sh
-git diff --cached --name-only --diff-filter=ACMR -z | xargs -0 npx --yes eol-scan
+git diff --cached --name-only --diff-filter=ACMR -z | xargs -0 eol-scan
 ```
 
 husky (`.husky/pre-commit`):
 
 ```sh
-git diff --cached --name-only --diff-filter=ACMR -z | xargs -0 npx --yes eol-scan
+git diff --cached --name-only --diff-filter=ACMR -z | xargs -0 eol-scan
 ```
 
 lefthook (`lefthook.yml`):
@@ -99,7 +97,7 @@ lefthook (`lefthook.yml`):
 pre-commit:
   commands:
     eol-scan:
-      run: npx --yes eol-scan {staged_files}
+      run: eol-scan {staged_files}
 ```
 
 ## 5. CI
@@ -117,10 +115,14 @@ jobs:
       security-events: write
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: npx eol-scan . --format sarif --output eol.sarif
+      - name: Install eol-scan
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL -o "$HOME/.local/bin/eol-scan" \
+            https://github.com/SrzStephen/eol-scan/releases/latest/download/eol-scan-x86_64-unknown-linux-gnu
+          chmod +x "$HOME/.local/bin/eol-scan"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - run: eol-scan . --format sarif --output eol.sarif
       - uses: github/codeql-action/upload-sarif@v3
         if: always()
         with:
@@ -131,9 +133,13 @@ GitLab CI, failing on red findings and keeping the JSON report as an artifact:
 
 ```yaml
 eol-scan:
-  image: node:22
+  image: debian:bookworm-slim
+  before_script:
+    - apt-get update && apt-get install -y --no-install-recommends ca-certificates curl
+    - curl -fsSL -o /usr/local/bin/eol-scan https://github.com/SrzStephen/eol-scan/releases/latest/download/eol-scan-x86_64-unknown-linux-gnu
+    - chmod +x /usr/local/bin/eol-scan
   script:
-    - npx eol-scan . --fail-on=red --format json --output eol.json
+    - eol-scan . --fail-on=red --format json --output eol.json
   artifacts:
     when: always
     paths:
@@ -164,8 +170,8 @@ Point the cache at a directory you can persist between runs, warm it while onlin
 export EOL_SCAN_CACHE_DIR="$PWD/.eol-cache"
 
 # Online job: fill the cache
-npx eol-scan --refresh
+eol-scan --refresh
 
 # Cache $EOL_SCAN_CACHE_DIR with your CI's cache feature, then in the offline job:
-npx eol-scan . --offline
+eol-scan . --offline
 ```

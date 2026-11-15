@@ -5,6 +5,7 @@
 - The language server is now Rust compiled to WebAssembly and runs in a worker thread inside the extension host; no separate Node process is spawned. If it crashes, an error is shown and it restarts.
 - Removed the `eol.serverPath` setting.
 - The endoflife.date cache moved to the extension's global storage (`EOL_SCAN_CACHE_DIR` still overrides it).
+- Scanning is the same Rust engine as the `eol-scan` CLI, with a few edge-case differences from 0.2.0: symlinks to an ancestor directory are skipped, files containing NUL bytes are skipped, files over 50 MiB report `File is too large to scan`, YAML nested over 1000 levels reports a recursion-limit error, `.eolrc.toml` syntax errors are worded by the Rust TOML parser (same position), and `ignore.file` globs no longer support extglobs or negation. See [Differences from the TypeScript CLI](https://github.com/SrzStephen/eol-scan#differences-from-the-typescript-cli-020-and-earlier).
 
 ## 0.2.0
 
