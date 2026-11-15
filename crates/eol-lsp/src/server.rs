@@ -133,9 +133,19 @@ struct State {
     info: CatalogInfo,
     last_error: Option<String>,
     watch_dynamic: bool,
+    /// The `shutdown` request was received (exit code 0 vs 1).
     shutdown: bool,
+    /// The `exit` notification was received.
+    exited: bool,
     next_id: i32,
     pending: HashMap<RequestId, Rc<Slot>>,
+}
+
+impl State {
+    /// Timers do no more work after `shutdown` or `exit` (TS `stop()` on both).
+    fn stopped(&self) -> bool {
+        self.shutdown || self.exited
+    }
 }
 
 struct Inner {
@@ -182,7 +192,7 @@ impl Server {
         }
     }
 
-    /// Whether `shutdown` was received.
+    /// Whether the `shutdown` request was received (an `exit` alone does not count).
     pub fn shutdown_requested(&self) -> bool {
         self.inner.st.borrow().shutdown
     }
@@ -194,7 +204,7 @@ impl Server {
             Message::Request(r) => i.on_request(r),
             Message::Notification(n) => {
                 if n.method == "exit" {
-                    i.st.borrow_mut().shutdown = true;
+                    i.st.borrow_mut().exited = true;
                     return Flow::Exit;
                 }
                 i.on_notification(n);
@@ -441,7 +451,7 @@ impl Inner {
             (me.deps.sleep)(me.deps.debounce_ms).await;
             let current = {
                 let st = me.st.borrow();
-                !st.shutdown
+                !st.stopped()
                     && st
                         .folders
                         .iter()
@@ -533,7 +543,7 @@ impl Inner {
         self.refresh(&self.folder_uris());
         loop {
             (self.deps.sleep)(self.deps.catalog_check_ms).await;
-            if self.st.borrow().shutdown {
+            if self.st.borrow().stopped() {
                 break;
             }
             self.check_catalog().await;

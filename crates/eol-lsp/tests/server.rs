@@ -702,3 +702,57 @@ fn watched_change_outside_every_folder_is_ignored() {
     c.inventory();
     assert_eq!(c.clock.pending(), 1); // only the catalog-check timer
 }
+
+/// A `Server` driven directly (no transport): exit handling and the exit-code flag.
+fn bare_server() -> eol_lsp::Server {
+    use std::rc::Rc;
+    let deps = eol_lsp::ServerDeps {
+        load_catalog: Rc::new(|r| Box::pin(async move { ok_catalog(&r) })),
+        sleep: Rc::new(|_| Box::pin(std::future::pending())),
+        today: Rc::new(|| "2026-10-19".to_string()),
+        write_file: Rc::new(|_: &str, _: &str| Ok(())),
+        debounce_ms: 20,
+        catalog_check_ms: eol_lsp::DEFAULT_CATALOG_CHECK_MS,
+    };
+    // Spawned tasks are dropped: these tests only exercise synchronous handling.
+    eol_lsp::Server::new(
+        Rc::new(Fs::new()),
+        deps,
+        Rc::new(|_| Ok(())),
+        Rc::new(|_| {}),
+    )
+}
+
+#[test]
+fn exit_without_shutdown_reports_shutdown_not_requested() {
+    use lsp_server::{Message, Notification};
+    let s = bare_server();
+    let flow = s.handle(Message::Notification(Notification::new(
+        "exit".into(),
+        Value::Null,
+    )));
+    assert_eq!(flow, eol_lsp::Flow::Exit);
+    // LSP: exit without a prior shutdown must end with exit code 1.
+    assert!(!s.shutdown_requested());
+}
+
+#[test]
+fn shutdown_then_exit_reports_shutdown_requested() {
+    use lsp_server::{Message, Notification, Request};
+    let s = bare_server();
+    assert_eq!(
+        s.handle(Message::Request(Request::new(
+            1.into(),
+            "shutdown".into(),
+            Value::Null
+        ))),
+        eol_lsp::Flow::Continue
+    );
+    assert!(s.shutdown_requested());
+    let flow = s.handle(Message::Notification(Notification::new(
+        "exit".into(),
+        Value::Null,
+    )));
+    assert_eq!(flow, eol_lsp::Flow::Exit);
+    assert!(s.shutdown_requested());
+}
