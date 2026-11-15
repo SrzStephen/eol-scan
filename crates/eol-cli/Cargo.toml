@@ -1,11 +1,33 @@
 [package]
 name = "eol-cli"
-version.workspace = true
+# The CLI keeps the npm package's version (packages/cli/package.json): `--version` and the SARIF
+# tool version must stay byte-identical to the TypeScript CLI.
+version = "0.2.0"
 edition.workspace = true
 license.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "eol_cli"
+path = "src/lib.rs"
 
 [[bin]]
 name = "eol-scan"
 path = "src/main.rs"
 
 [dependencies]
+eol-core = { path = "../eol-core" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+globset = { version = "0.4.21", default-features = false }
+walkdir = "2"
+reqwest = { version = "0.13.5", default-features = false, features = ["blocking", "rustls-no-provider", "http2", "gzip", "deflate", "brotli"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+rustls-platform-verifier = "0.7"
+rustls-native-certs = "0.8"
+webpki-root-certs = "1"
+
+[dev-dependencies]
+rcgen = { version = "0.14", default-features = false, features = ["ring", "pem", "crypto"] }
+tempfile = "3"
