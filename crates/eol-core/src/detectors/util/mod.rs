@@ -8,9 +8,11 @@ use regex::Regex;
 use super::types::{DetectContext, DetectResult, Detector, SourceFile};
 use crate::catalog::aliases_json;
 
+pub mod java_version;
 pub mod json_deps;
 pub mod line_index;
 pub mod manifest_anchor;
+pub mod xml;
 
 /// A [`Detector`] that is a plain function, for detectors without state.
 pub struct FnDetector {

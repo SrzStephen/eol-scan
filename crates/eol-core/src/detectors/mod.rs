@@ -6,11 +6,14 @@ use globset::GlobBuilder;
 
 pub mod devcontainer;
 pub mod dockerfile;
+pub mod dotnet_project;
 pub mod github_actions;
 pub mod gitlab_ci;
+pub mod gradle;
 pub mod image_ref;
 pub mod js_lockfiles;
 mod jsonc;
+pub mod maven;
 pub mod node_manifest;
 pub mod nuget_lockfile;
 pub mod php_lockfile;
@@ -20,6 +23,8 @@ pub mod python_lockfiles;
 pub mod python_manifest;
 pub mod ruby_lockfile;
 pub mod ruby_manifest;
+pub mod serverless_sam;
+pub mod terraform;
 pub mod types;
 pub(crate) mod util;
 pub mod version_files;
@@ -35,7 +40,7 @@ pub use types::{
 /// TS order: versionFiles, dockerfile, yamlImages (compose, yaml-images), devcontainer, gitlabCi,
 /// githubActions, nodeManifest, pythonManifest, rubyManifest, phpManifest, dotnetProject, maven,
 /// gradle, jsLockfiles, pythonLockfiles, rubyLockfile, phpLockfile, nugetLockfile, terraform,
-/// serverlessSam. Tasks 8 and 9 append their groups below, in exactly that order, at the marker.
+/// serverlessSam.
 pub fn all_detectors() -> Vec<Box<dyn Detector>> {
     let mut all: Vec<Box<dyn Detector>> = Vec::new();
     all.extend(version_files::detectors());
@@ -48,14 +53,16 @@ pub fn all_detectors() -> Vec<Box<dyn Detector>> {
     all.extend(python_manifest::detectors());
     all.extend(ruby_manifest::detectors());
     all.extend(php_manifest::detectors());
+    all.extend(dotnet_project::detectors());
+    all.extend(maven::detectors());
+    all.extend(gradle::detectors());
     all.extend(js_lockfiles::detectors());
     all.extend(python_lockfiles::detectors());
     all.extend(ruby_lockfile::detectors());
     all.extend(php_lockfile::detectors());
     all.extend(nuget_lockfile::detectors());
-    // --- Task 9 slots in here, in TS order: dotnet_project, maven, gradle. The lockfile
-    // detectors below follow them; terraform and serverless_sam come last. Each module exposes
-    // `pub fn detectors() -> Vec<Box<dyn Detector>>`; add its product ids to `products.rs`.
+    all.extend(terraform::detectors());
+    all.extend(serverless_sam::detectors());
     all
 }
 
@@ -189,26 +196,10 @@ mod tests {
         "sam",
     ];
 
-    /// Ids of detectors not ported yet. Task 9 ports them and empties this list, after which the
-    /// registry must equal `TS_ORDER` exactly.
-    const NOT_PORTED_YET: &[&str] = &[
-        "dotnet-project",
-        "maven",
-        "gradle",
-        "terraform",
-        "serverless",
-        "sam",
-    ];
-
     #[test]
     fn registry_order_matches_ts() {
         let all = all_detectors();
         let ids: Vec<&str> = all.iter().map(|d| d.id()).collect();
-        let want: Vec<&str> = TS_ORDER
-            .iter()
-            .copied()
-            .filter(|id| !NOT_PORTED_YET.contains(id))
-            .collect();
-        assert_eq!(ids, want);
+        assert_eq!(ids, TS_ORDER);
     }
 }
