@@ -13,7 +13,7 @@ pub fn aliases_json() -> Value {
     serde_json::from_str(ALIASES).expect("aliases.json is valid JSON")
 }
 
-fn eco_str(e: Ecosystem) -> &'static str {
+pub(crate) fn eco_str(e: Ecosystem) -> &'static str {
     match e {
         Ecosystem::Runtime => "runtime",
         Ecosystem::Docker => "docker",

@@ -111,7 +111,9 @@ pub type DetectResult = Result<Vec<Finding>, DetectError>;
 /// `globs` are `globset` patterns (compile with `literal_separator(true)`; see
 /// [`super::matches_path`]). Where the TS glob used the picomatch extglob `y?(a)ml`, the Rust
 /// list has one pattern per spelling.
-pub trait Detector {
+///
+/// `Send + Sync` so a compiled registry can be shared ([`super::default_registry`]).
+pub trait Detector: Send + Sync {
     fn id(&self) -> &str;
     fn globs(&self) -> &[&str];
     /// Example paths that must match `globs` (TS `examples`).

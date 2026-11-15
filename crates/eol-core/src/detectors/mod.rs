@@ -2,7 +2,9 @@
 //!
 //! Registry order is part of the contract (it must equal TS `allDetectors`): see [`all_detectors`].
 
-use globset::GlobBuilder;
+use std::sync::OnceLock;
+
+use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
 
 pub mod devcontainer;
 pub mod dockerfile;
@@ -66,15 +68,78 @@ pub fn all_detectors() -> Vec<Box<dyn Detector>> {
     all
 }
 
-/// Whether `path` matches one of the detector's globs (picomatch `{ dot: true }` semantics:
-/// `*` does not cross `/`, dotfiles match).
+/// A compiled path matcher for a glob list (picomatch `{ dot: true }` semantics: `*` does not
+/// cross `/`, dotfiles match). Invalid globs never match.
+#[derive(Debug, Clone)]
+pub struct PathMatcher(GlobSet);
+
+impl PathMatcher {
+    pub fn new<S: AsRef<str>>(globs: &[S]) -> PathMatcher {
+        let mut b = GlobSetBuilder::new();
+        for g in globs {
+            if let Ok(g) = GlobBuilder::new(g.as_ref()).literal_separator(true).build() {
+                b.add(g);
+            }
+        }
+        PathMatcher(b.build().unwrap_or_else(|_| GlobSet::empty()))
+    }
+
+    pub fn is_match(&self, path: &str) -> bool {
+        self.0.is_match(path)
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+}
+
+/// Detectors with their path globs compiled once.
+pub struct Registry {
+    detectors: Vec<Box<dyn Detector>>,
+    matchers: Vec<PathMatcher>,
+}
+
+impl Registry {
+    pub fn new(detectors: Vec<Box<dyn Detector>>) -> Registry {
+        let matchers = detectors
+            .iter()
+            .map(|d| PathMatcher::new(d.globs()))
+            .collect();
+        Registry {
+            detectors,
+            matchers,
+        }
+    }
+
+    pub fn detectors(&self) -> &[Box<dyn Detector>] {
+        &self.detectors
+    }
+
+    /// Whether detector `i`'s own globs match `path`.
+    pub fn matches(&self, i: usize, path: &str) -> bool {
+        self.matchers[i].is_match(path)
+    }
+}
+
+/// [`all_detectors`] with compiled globs, built on first use.
+pub fn default_registry() -> &'static Registry {
+    static R: OnceLock<Registry> = OnceLock::new();
+    R.get_or_init(|| Registry::new(all_detectors()))
+}
+
+/// Whether `path` matches one of the detector's globs (see [`PathMatcher`]). Uses the
+/// [`default_registry`]'s compiled matcher when `detector` is a registry detector (same id and the
+/// same glob list), otherwise compiles the globs for this call.
 pub fn matches_path(detector: &dyn Detector, path: &str) -> bool {
-    detector.globs().iter().any(|g| {
-        GlobBuilder::new(g)
-            .literal_separator(true)
-            .build()
-            .is_ok_and(|g| g.compile_matcher().is_match(path))
-    })
+    let reg = default_registry();
+    let globs = detector.globs();
+    let cached = reg.detectors.iter().position(|d| {
+        d.id() == detector.id() && std::ptr::eq(d.globs() as *const [&str], globs as *const [&str])
+    });
+    match cached {
+        Some(i) => reg.matches(i, path),
+        None => PathMatcher::new(globs).is_match(path),
+    }
 }
 
 #[cfg(test)]

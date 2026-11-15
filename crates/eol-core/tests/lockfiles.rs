@@ -182,7 +182,9 @@ fn yarn_lock_20mb_is_bounded() {
 fn pnpm_lock_20mb_is_bounded() {
     let head = "lockfileVersion: '9.0'\n\nimporters:\n  .:\n    dependencies:\n".to_string()
         + &(0..2000)
-            .map(|i| format!("      pkg{i}:\n        specifier: ^1.0.{i}\n        version: 1.0.{i}\n"))
+            .map(|i| {
+                format!("      pkg{i}:\n        specifier: ^1.0.{i}\n        version: 1.0.{i}\n")
+            })
             .collect::<String>()
         + "\npackages:\n\n";
     let text = fill(&head, "", |i| {
