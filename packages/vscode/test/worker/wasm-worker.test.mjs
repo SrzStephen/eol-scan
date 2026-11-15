@@ -50,9 +50,10 @@ function start(cacheDir) {
       const hit = inbox.find(pred);
       if (hit) return Promise.resolve(hit);
       return new Promise((resolve, reject) => {
-        const wt = { pred, resolve };
+        const drop = () => { const i = waiters.indexOf(wt); if (i >= 0) waiters.splice(i, 1); };
+        const timer = setTimeout(() => { drop(); reject(new Error(`timeout; inbox=${JSON.stringify(inbox).slice(0, 3000)}`)); }, ms).unref();
+        const wt = { pred, resolve: (m) => { clearTimeout(timer); resolve(m); } };
         waiters.push(wt);
-        setTimeout(() => { waiters.splice(waiters.indexOf(wt), 1); reject(new Error(`timeout; inbox=${JSON.stringify(inbox).slice(0, 3000)}`)); }, ms).unref();
       });
     },
     request(method, params) { const rid = ++id; w.postMessage(JSON.stringify({ jsonrpc: '2.0', id: rid, method, params })); return c.next((m) => m.id === rid && !m.method); },
