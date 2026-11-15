@@ -98,6 +98,14 @@ fn toml_syntax_error_carries_position() {
 }
 
 #[test]
+fn toml_syntax_error_after_multibyte_text_does_not_panic() {
+    let e = err("# Grüße 😀 ñ\nname = \"ö\"\nbad = é\n");
+    assert_eq!((e.line, e.column), (Some(2), Some(6)));
+    let e = err("😀😀 = 1\n");
+    assert_eq!(e.line, Some(0));
+}
+
+#[test]
 fn schema_errors_match_ts_messages() {
     let cases: &[(&str, &str)] = &[
         ("foo = 1\n", "foo: must NOT have additional properties"),

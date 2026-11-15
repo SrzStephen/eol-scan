@@ -68,16 +68,26 @@ fn ignore_lines(text: &str) -> Vec<u32> {
 }
 
 fn syntax_error(text: &str, e: &toml::de::Error) -> ConfigError {
-    let offset = e.span().map_or(0, |s| s.start).min(text.len());
+    let (line, column) = error_position(text, e.span().map_or(0, |s| s.start));
+    ConfigError {
+        message: format!("Invalid TOML document: {}", e.message()),
+        line: Some(line),
+        column: Some(column),
+    }
+}
+
+/// 0-based line and UTF-16 column of byte `offset`. An offset past the end or inside a
+/// multi-byte character is moved down to the previous char boundary, so it can never panic.
+fn error_position(text: &str, offset: usize) -> (u32, u32) {
+    let mut offset = offset.min(text.len());
+    while !text.is_char_boundary(offset) {
+        offset -= 1;
+    }
     let before = &text[..offset];
     let line = before.matches('\n').count();
     let line_start = before.rfind('\n').map_or(0, |i| i + 1);
     let line_text = text[line_start..].split('\n').next().unwrap_or("");
-    ConfigError {
-        message: format!("Invalid TOML document: {}", e.message()),
-        line: Some(line as u32),
-        column: Some(utf16_col(line_text, offset - line_start)),
-    }
+    (line as u32, utf16_col(line_text, offset - line_start))
 }
 
 fn str_of(t: &Table, k: &str) -> Option<String> {
@@ -224,4 +234,22 @@ pub fn parse_config(text: &str) -> Result<LoadedConfig, Vec<ConfigError>> {
 /// `parse_config` without the warnings.
 pub fn load_config(text: &str) -> Result<Config, Vec<ConfigError>> {
     parse_config(text).map(|l| l.config)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::error_position;
+
+    #[test]
+    fn error_offset_inside_a_multibyte_char_is_clamped_not_a_panic() {
+        // `é` is bytes 2..4, `😀` bytes 4..8, `\n` byte 8.
+        let text = "# é😀\nkey = ";
+        for off in 0..=text.len() + 3 {
+            let _ = error_position(text, off);
+        }
+        // Inside the emoji: clamped down to its start (UTF-16 column 3).
+        assert_eq!(error_position(text, 5), (0, 3));
+        assert_eq!(error_position(text, 7), (0, 3));
+        assert_eq!(error_position(text, 13), (1, 4));
+    }
 }
