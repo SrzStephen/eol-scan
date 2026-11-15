@@ -1,6 +1,6 @@
 // Regenerates docs/demo/cli.svg: runs the real CLI against docs/demo/project and renders the output as an
 // animated terminal SVG (typed command, then output lines appearing). Usage: node scripts/demo/cli-svg.mjs
-// Needs network (or a warm cache) for endoflife.date data and a built CLI (node packages/cli/build.mjs).
+// Needs network (or a warm cache) for endoflife.date data and a built CLI (cargo build --release -p eol-cli).
 import { spawnSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const TODAY = '2026-11-14'; // pinned so the demo output is reproducible
 const COLS = 90;
-const run = spawnSync(process.execPath, [`${root}packages/cli/dist/eol-scan.js`, 'docs/demo/project', '--today', TODAY], {
+const run = spawnSync(`${root}target/release/eol-scan${process.platform === 'win32' ? '.exe' : ''}`, ['docs/demo/project', '--today', TODAY], {
   cwd: root,
   encoding: 'utf8',
 });

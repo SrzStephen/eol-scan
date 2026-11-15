@@ -1,8 +1,12 @@
-//! Byte-for-byte parity with the TypeScript CLI: `golden/<repo>.{json,sarif,txt}` were captured by
-//! `scripts/capture-golden.mjs` running the TS CLI in each `fixtures/repos/<repo>` as
+//! Byte-for-byte parity with the TypeScript CLI: `golden/<repo>.{json,sarif,txt}` were captured from
+//! the TS CLI (0.2.0) running in each `fixtures/repos/<repo>` as
 //! `eol-scan --offline --today 2026-01-01 --format <fmt> .` with `NO_COLOR=1`, an offline cache seeded
 //! from `fixtures/catalog.json` (meta `fetchedAt` 2026-01-01T00:00:00.000Z) and the wall clock frozen at
-//! that same instant (`scripts/freeze-date.mjs`), so the catalog is fresh (`stale: false`).
+//! that same instant, so the catalog is fresh (`stale: false`).
+//!
+//! The goldens are frozen: the TS CLI and its capture scripts (`scripts/capture-golden.mjs`,
+//! `scripts/freeze-date.mjs`) were removed at the cut-over and live on only in git history. A
+//! deliberate output change now means editing `golden/` by hand (and saying so in the changelog).
 //!
 //! The in-process runs mirror that exactly (the injected clock is the frozen one). The binary runs
 //! cannot freeze the clock, so they only cover the formats that do not report staleness (SARIF,

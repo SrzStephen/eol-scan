@@ -1,4 +1,4 @@
-import type { InventoryItem, InventoryPayload } from '@eol-scan/core';
+import type { InventoryItem, InventoryPayload } from './protocol.js';
 import * as vscode from 'vscode';
 
 /** Single source of truth for the tree, decorations and status bar. */

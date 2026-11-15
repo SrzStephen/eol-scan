@@ -1,5 +1,4 @@
 import { readFileSync } from 'node:fs';
-import { allDetectors } from '@eol-scan/core';
 import { describe, expect, it } from 'vitest';
 
 const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
@@ -40,16 +39,7 @@ describe('package.json contributions', () => {
     expect(props['eol.tree.groupBy'].enum).toEqual(['status', 'file', 'product']);
     expect(props['eol.trace.server'].enum).toEqual(['off', 'messages', 'verbose']);
   });
-  it('declares a workspaceContains activation event for every detector glob, plus the config and the view', () => {
-    // VS Code globs have no extglob, so `y?(a)ml` is spelled as a brace group.
-    const vsGlob = (g: string) => g.replace(/y\?\(a\)ml/g, '{yml,yaml}');
-    const globs = [...new Set(allDetectors.flatMap((d) => d.globs).map(vsGlob))];
-    expect(globs.every((g) => !g.includes('?('))).toBe(true);
-    expect(pkg.activationEvents).toEqual([...[...globs, '**/.eolrc.toml'].map((g) => `workspaceContains:${g}`), 'onView:eol.tree']);
-    for (const g of ['**/Gemfile', '**/requirements*.txt', '**/serverless.{yml,yaml}', '**/.github/workflows/*.{yml,yaml}', '**/rust-toolchain.toml', '**/package.json', '**/.nvmrc']) {
-      expect(pkg.activationEvents).toContain(`workspaceContains:${g}`);
-    }
-  });
+  // activationEvents vs the detector globs: crates/eol-core/tests/vscode_manifest.rs (the detectors are Rust).
   it('describes the tiers as the spec defines them', () => {
     const desc = Object.fromEntries(pkg.contributes.colors.map((c: { id: string; description: string }) => [c.id, c.description]));
     expect(desc).toEqual({

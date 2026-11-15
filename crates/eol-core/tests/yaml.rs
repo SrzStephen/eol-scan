@@ -233,7 +233,7 @@ fn ported_yaml_images_positions() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Parity with the TS util over every YAML fixture (snapshot produced by tests/data/yaml/regen.sh).
+// Parity with the TS util over the YAML fixtures (frozen snapshot captured from the TS yaml util).
 // ---------------------------------------------------------------------------------------------
 
 /// Files the TS parser and this port deliberately disagree on (documented in yaml.rs).
@@ -266,7 +266,7 @@ fn collect(dir: &FsPath, root: &FsPath, out: &mut Vec<String>) {
     }
 }
 
-/// Same set as regen.sh: every YAML under fixtures/ and tests/data/yaml/.
+/// Every YAML under fixtures/ and tests/data/yaml/ (the set the snapshot was captured over).
 fn yaml_files(root: &FsPath) -> Vec<String> {
     let mut v = Vec::new();
     collect(&root.join("fixtures"), root, &mut v);
@@ -324,17 +324,23 @@ fn ts_parity_snapshot() {
             .unwrap(),
     )
     .unwrap();
-    let files = yaml_files(&root);
-    let mut expected_keys: Vec<String> = files
-        .iter()
-        .flat_map(|f| [f.clone(), format!("{f}#crlf")])
+    // The snapshot is frozen: the TypeScript yaml util that produced it was removed with the TS
+    // engine (its generator, regen.sh/ts-dump.ts, is in git history before the cut-over). YAML files
+    // added since are not in it and are covered by the Rust tests only; every snapshotted file must
+    // still exist and still agree.
+    let present = yaml_files(&root);
+    let files: Vec<String> = snap
+        .keys()
+        .filter(|k| !k.ends_with("#crlf"))
+        .cloned()
         .collect();
-    expected_keys.sort();
-    let snap_keys: Vec<String> = snap.keys().cloned().collect();
-    assert_eq!(
-        snap_keys, expected_keys,
-        "ts-snapshot.json is stale: run crates/eol-core/tests/data/yaml/regen.sh"
-    );
+    for f in &files {
+        assert!(
+            present.contains(f),
+            "{f} is in ts-snapshot.json but no longer exists"
+        );
+        assert!(snap.contains_key(&format!("{f}#crlf")), "{f}#crlf missing");
+    }
 
     let (mut total, mut exact, mut implicit_empty) = (0, 0, 0);
     let mut bad = Vec::new();

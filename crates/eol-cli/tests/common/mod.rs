@@ -228,7 +228,7 @@ pub fn sample_result() -> ScanResult {
     }
 }
 
-/// A temp cache dir seeded with the fixture catalog, as `scripts/capture-golden.mjs` does.
+/// A temp cache dir seeded with the fixture catalog, as the (now removed) TS golden capture script did.
 pub fn seeded_cache(fetched_at: &str) -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
     std::fs::copy(

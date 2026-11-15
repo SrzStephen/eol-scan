@@ -1,4 +1,4 @@
-import { SERVER_COMMANDS, type AddIgnoreArgs, type DiagnosticData, type InventoryItem, type InventoryPayload } from '@eol-scan/core';
+import { SERVER_COMMANDS, type AddIgnoreArgs, type DiagnosticData, type InventoryItem, type InventoryPayload } from './protocol.js';
 import * as vscode from 'vscode';
 import { todayIso } from './today.js';
 import type { Node } from './tree.js';

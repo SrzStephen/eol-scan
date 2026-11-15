@@ -1,7 +1,8 @@
 [package]
 name = "eol-cli"
-# The CLI keeps the npm package's version (packages/cli/package.json): `--version` and the SARIF
-# tool version must stay byte-identical to the TypeScript CLI.
+# Released in lockstep with the extension: the release workflow requires this version, the
+# extension's (packages/vscode/package.json) and the tag to agree. It is also `--version` and the
+# SARIF tool version (0.2.0 matched the last TypeScript CLI byte for byte).
 version = "0.2.0"
 edition.workspace = true
 license.workspace = true

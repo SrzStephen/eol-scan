@@ -1,4 +1,4 @@
-import { INVENTORY_CHANGED, INVENTORY_REQUEST, type DisplaySettings, type InventoryPayload } from '@eol-scan/core';
+import { INVENTORY_CHANGED, INVENTORY_REQUEST, type DisplaySettings, type InventoryPayload } from './protocol.js';
 import { Worker } from 'node:worker_threads';
 import * as vscode from 'vscode';
 import { LanguageClient, Trace, type LanguageClientOptions, type ServerOptions } from 'vscode-languageclient/node';

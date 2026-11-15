@@ -253,9 +253,14 @@ fn split_pem_extracts_blocks() {
 }
 
 #[test]
-fn native_deps_read_the_fixture_ca_file() {
-    let ca = concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/tls/ca.pem");
-    let bundle = build_ca_bundle(&CaDeps::native(&env(&[("SSL_CERT_FILE", ca)]))).unwrap();
+fn native_deps_read_a_ca_file() {
+    // A freshly generated CA in a temp file (the old gitignored `fixtures/tls/ca.pem` only existed
+    // after the TypeScript test suite had run, so a clean checkout could not pass this test).
+    let dir = tempfile::tempdir().unwrap();
+    let ca = dir.path().join("ca.pem");
+    std::fs::write(&ca, pki(false).ca_pem).unwrap();
+    let ca = ca.to_string_lossy().into_owned();
+    let bundle = build_ca_bundle(&CaDeps::native(&env(&[("SSL_CERT_FILE", &ca)]))).unwrap();
     let file = bundle
         .sources
         .iter()

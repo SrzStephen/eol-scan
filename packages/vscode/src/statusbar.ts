@@ -1,4 +1,4 @@
-import type { InventoryPayload } from '@eol-scan/core';
+import type { InventoryPayload } from './protocol.js';
 import * as vscode from 'vscode';
 import type { InventoryStore } from './inventory-store.js';
 

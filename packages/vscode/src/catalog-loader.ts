@@ -1,11 +1,10 @@
-// The endoflife.date catalog for the WASM server: the TS cache (TTL, ETag, stale-if-error,
+// The endoflife.date catalog for the WASM server: the cache (./net, moved from the old TS core) (TTL, ETag, stale-if-error,
 // offline) and network stack (system trust store + SSL_CERT_FILE/DIR, proxy env, friendly
 // certificate errors) the TS language server used, run inside the worker.
-// TODO(Task 14): relocate these core modules when packages/core is deleted.
 import type { CatalogRequest, CatalogResult } from 'eol-wasm';
-import { loadCatalog } from '../../core/src/net/cache.js';
-import { createFetch, type FetchLike } from '../../core/src/net/http.js';
-import { buildCaBundle } from '../../core/src/net/tls.js';
+import { loadCatalog } from './net/cache.js';
+import { createFetch, type FetchLike } from './net/http.js';
+import { buildCaBundle } from './net/tls.js';
 
 export interface CatalogLoaderOptions {
   /** Cache directory (catalog.json + meta.json). */

@@ -1,4 +1,4 @@
-import type { InventoryItem, InventoryPayload } from '@eol-scan/core';
+import type { InventoryItem, InventoryPayload } from '../../src/protocol.js';
 import { describe, expect, it } from 'vitest';
 import { InventoryStore } from '../../src/inventory-store.js';
 import { EolTreeProvider, ageString, badgeFor, buildTree, footerText, itemLabel, upgradeSuggestion, viewMessage, type GroupBy, type Node } from '../../src/tree.js';
