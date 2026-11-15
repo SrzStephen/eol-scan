@@ -39,10 +39,22 @@ pub fn exclude_patterns(config: &Config) -> Vec<String> {
         .collect()
 }
 
-/// Leading `/` (POSIX) or `X:/` (Windows drive) of an absolute `/`-separated path, else `""`.
+/// Leading `/` (POSIX), `X:/` (Windows drive) or `//server/share/` (Windows UNC, `\\` already
+/// turned into `/`) of an absolute `/`-separated path, else `""`. The UNC prefix ends after the
+/// share's `/`, or is the whole path when there is nothing after the share (or no share), so
+/// `..` never climbs above the share and the root round-trips. `///x` is still POSIX `/x`.
 fn abs_prefix(p: &str) -> &str {
     let b = p.as_bytes();
-    if b.first() == Some(&b'/') {
+    if b.len() > 2 && b[0] == b'/' && b[1] == b'/' && b[2] != b'/' {
+        let server_end = p[2..].find('/').map_or(p.len(), |i| 2 + i);
+        if server_end == p.len() {
+            return p;
+        }
+        let share_end = p[server_end + 1..]
+            .find('/')
+            .map_or(p.len(), |i| server_end + 1 + i);
+        &p[..(share_end + 1).min(p.len())]
+    } else if b.first() == Some(&b'/') {
         "/"
     } else if b.len() >= 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && b[2] == b'/' {
         &p[..3]
@@ -289,6 +301,36 @@ mod tests {
         assert_eq!(Root::new("/r").strip("/rx/a"), None);
         assert_eq!(Root::new("").strip("./a").as_deref(), Some("a"));
         assert_eq!(Root::new("/w/[a]*").glob_prefix(), "/w/[[]a[]][*]/");
+    }
+
+    #[test]
+    fn unc_roots_round_trip() {
+        assert_eq!(normalize("//server/share"), "//server/share");
+        assert_eq!(
+            normalize("\\\\server\\share\\a\\.\\b"),
+            "//server/share/a/b"
+        );
+        assert_eq!(normalize("//server/share/a/../.."), "//server/share/");
+        assert_eq!(normalize("//server/share/../../x"), "//server/share/x");
+        assert_eq!(normalize("//server"), "//server");
+        let r = Root::new("\\\\server\\share");
+        assert!(r.is_absolute());
+        assert_eq!(r.join("a"), "//server/share/a");
+        assert_eq!(
+            r.relative("\\\\server\\share\\a\\b").as_deref(),
+            Some("a/b")
+        );
+        assert_eq!(r.relative("//server/share").as_deref(), Some(""));
+        assert_eq!(r.relative("//server/other/a"), None);
+        // `..` cannot climb above the share (as Node's win32 `resolve`).
+        assert_eq!(r.relative("../other/a").as_deref(), Some("other/a"));
+        assert_eq!(r.strip("//server/share/a").as_deref(), Some("a"));
+        let r = Root::new("//server/share/repo");
+        assert_eq!(r.relative("a").as_deref(), Some("a"));
+        assert_eq!(r.join("a"), "//server/share/repo/a");
+        // Ordinary absolute paths are unchanged: a triple slash is still POSIX root.
+        assert_eq!(normalize("///a/b"), "/a/b");
+        assert_eq!(normalize("/a//b"), "/a/b");
     }
 
     #[test]
