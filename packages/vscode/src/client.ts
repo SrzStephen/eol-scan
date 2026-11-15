@@ -1,8 +1,10 @@
 import { INVENTORY_CHANGED, INVENTORY_REQUEST, type DisplaySettings, type InventoryPayload } from '@eol-scan/core';
+import { Worker } from 'node:worker_threads';
 import * as vscode from 'vscode';
-import { LanguageClient, Trace, TransportKind, type LanguageClientOptions, type ServerOptions } from 'vscode-languageclient/node';
+import { LanguageClient, Trace, type LanguageClientOptions, type ServerOptions } from 'vscode-languageclient/node';
 import { dropServerIgnoreAction } from './code-action-filter.js';
 import type { InventoryStore } from './inventory-store.js';
+import { createWorkerTransports } from './worker-transport.js';
 
 export function readDisplaySettings(): DisplaySettings {
   const cfg = vscode.workspace.getConfiguration('eol');
@@ -18,12 +20,21 @@ export function readDisplaySettings(): DisplaySettings {
 
 const TRACE: Record<string, Trace> = { off: Trace.Off, messages: Trace.Messages, verbose: Trace.Verbose };
 
+/** Catalog cache: `EOL_SCAN_CACHE_DIR` if set (as for the CLI), else the extension's global storage. */
+export function catalogCacheDir(context: Pick<vscode.ExtensionContext, 'globalStorageUri'>, env: NodeJS.ProcessEnv = process.env): string {
+  return env['EOL_SCAN_CACHE_DIR'] || context.globalStorageUri.fsPath;
+}
+
 export function createClient(context: vscode.ExtensionContext, store: InventoryStore): LanguageClient {
-  const cfg = vscode.workspace.getConfiguration('eol');
-  const custom = cfg.get<string>('serverPath', '');
-  const serverOptions: ServerOptions = {
-    module: custom || context.asAbsolutePath('dist/server.js'),
-    transport: TransportKind.stdio,
+  // The WASM server runs in a worker thread. LanguageClient calls this again to restart it after a
+  // crash (worker exit/error, or eol/fatal from a panic).
+  const serverOptions: ServerOptions = async () => {
+    const worker = new Worker(context.asAbsolutePath('dist/wasm-worker.cjs'), { workerData: { cacheDir: catalogCacheDir(context) } });
+    return createWorkerTransports(worker, {
+      onFatal: (message) => {
+        void vscode.window.showErrorMessage(`eol-scan: the language server crashed and is being restarted. ${message.replace(/\s+/g, ' ').slice(0, 300)}`);
+      },
+    });
   };
   const clientOptions: LanguageClientOptions = {
     documentSelector: [{ scheme: 'file' }],

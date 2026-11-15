@@ -35,7 +35,7 @@ describe('package.json contributions', () => {
     expect(defaults).toEqual({
       'eol.severity.red': 'error', 'eol.severity.yellow': 'warning', 'eol.severity.orange': 'information',
       'eol.decorations.gutter': true, 'eol.decorations.overviewRuler': true, 'eol.decorations.inlineText': true,
-      'eol.tree.groupBy': 'status', 'eol.serverPath': '', 'eol.offline': false, 'eol.trace.server': 'off',
+      'eol.tree.groupBy': 'status', 'eol.offline': false, 'eol.trace.server': 'off',
     });
     expect(props['eol.tree.groupBy'].enum).toEqual(['status', 'file', 'product']);
     expect(props['eol.trace.server'].enum).toEqual(['off', 'messages', 'verbose']);
@@ -61,8 +61,8 @@ describe('package.json contributions', () => {
     expect(props['eol.severity.yellow'].description).toBe('Diagnostic severity for items approaching end of life.');
     expect(props['eol.severity.orange'].description).toBe('Diagnostic severity for items whose active support has ended (security fixes only).');
   });
-  it('restricts eol.serverPath to machine scope', () => {
-    expect(pkg.contributes.configuration.properties['eol.serverPath'].scope).toBe('machine');
+  it('no longer declares eol.serverPath (the server is bundled WASM)', () => {
+    expect(pkg.contributes.configuration.properties['eol.serverPath']).toBeUndefined();
   });
 });
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- The language server is now Rust compiled to WebAssembly and runs in a worker thread inside the extension host; no separate Node process is spawned. If it crashes, an error is shown and it restarts.
+- Removed the `eol.serverPath` setting.
+- The endoflife.date cache moved to the extension's global storage (`EOL_SCAN_CACHE_DIR` still overrides it).
+
 ## 0.2.0
 
 - CLI: the table groups repeated findings by product and cycle, with locations listed beneath, and uses colour. JSON and SARIF output are unchanged.
