@@ -70,6 +70,7 @@ jobs:
       run:
         shell: bash
     steps:
+      - run: git config --global core.autocrlf false # Windows runners default to true
       - uses: actions/checkout@v4
       - run: rustup toolchain install && rustup target add ${{ matrix.target }} && rustc --version
       - uses: Swatinem/rust-cache@v2

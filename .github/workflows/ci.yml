@@ -39,6 +39,9 @@ jobs:
     name: Rust (windows-latest)
     runs-on: windows-latest
     steps:
+      # Windows runners default to core.autocrlf=true; fixtures and goldens are compared byte for
+      # byte (.gitattributes also marks them -text).
+      - run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
       - run: rustup toolchain install && rustc --version
       - uses: Swatinem/rust-cache@v2
