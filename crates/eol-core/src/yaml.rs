@@ -25,6 +25,10 @@
 //! * An implicit empty scalar (`key:` with no value) has no range (TS gives a zero-width one;
 //!   no detector reads null values).
 //! * Known divergence: a lone `\r` line break is accepted here and rejected by TS.
+//! * Nesting deeper than [`MAX_DEPTH`] collections is a "recursion limit exceeded" error (TS
+//!   recurses until the JS stack overflows and the scan reports that `RangeError`). The parser
+//!   is driven event by event (yaml-rust2's `load` recurses per level), and the tree is never
+//!   deeper than the cap, so a hostile file cannot overflow the small WASM stack.
 
 use std::collections::HashSet;
 use std::fmt;
@@ -276,7 +280,7 @@ pub fn parse_yaml(text: &str) -> Result<YamlDoc, YamlError> {
             documents: Vec::new(),
             error: None,
         };
-        match Parser::new_from_str(&body).load(&mut b, true) {
+        match drive(&mut Parser::new_from_str(&body), &mut b) {
             Ok(()) => {
                 if let Some(e) = b.error {
                     return Err(e);
@@ -296,6 +300,27 @@ pub fn parse_yaml(text: &str) -> Result<YamlDoc, YamlError> {
                 }
             }
             Err(e) => return Err(scan_error(&src, offset, &e)),
+        }
+    }
+}
+
+/// Collections may nest this deep; one more level is a parse error. Real manifests stay far below
+/// it, and walks over the tree recurse once per level.
+pub const MAX_DEPTH: usize = 1000;
+
+/// Feeds every event of the stream to `b`, iteratively: `Parser::load` recurses once per nesting
+/// level, which a hostile file could use to overflow the stack.
+fn drive(parser: &mut Parser<std::str::Chars<'_>>, b: &mut Builder<'_>) -> Result<(), ScanError> {
+    loop {
+        let (ev, mark) = parser.next_token()?;
+        let opens = matches!(ev, Event::SequenceStart(..) | Event::MappingStart(..));
+        if opens && b.stack.len() >= MAX_DEPTH {
+            return Err(ScanError::new(mark, "recursion limit exceeded"));
+        }
+        let end = ev == Event::StreamEnd;
+        b.on_event(ev, mark);
+        if end {
+            return Ok(());
         }
     }
 }
