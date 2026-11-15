@@ -3,5 +3,6 @@
 //! half of `packages/core/src/net`.
 
 pub mod cache;
+pub mod format;
 pub mod host;
 pub mod tls;
