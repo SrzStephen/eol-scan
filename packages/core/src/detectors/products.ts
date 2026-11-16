@@ -16,4 +16,5 @@ export const DETECTOR_PRODUCTS: string[] = [
   'ansible', 'ansible-core',
   'cert-manager', 'istio',
   'kotlin', 'scala', 'elixir', 'erlang', 'perl', 'powershell', 'apache-maven', 'bazel', 'pnpm', 'yarn',
+  'bellsoft-liberica', 'sapmachine', 'ibm-semeru-runtime', 'oracle-jdk', 'graalvm-ce', 'alibaba-dragonwell', 'gitlab', 'gitlab-runner',
 ];

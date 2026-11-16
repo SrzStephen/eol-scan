@@ -54,3 +54,12 @@ it.each([
 it('mise.toml maps the new tools', () => {
   expect(run('mise.toml', '[tools]\nkotlin = "1.9"\nmaven = "3.9.6"\nbazel = "7"\n').map(x => [x.product, x.version])).toEqual([['kotlin', '1.9'], ['apache-maven', '3.9.6'], ['bazel', '7']]);
 });
+
+it.each([
+  ['17.0.9-librca', 'bellsoft-liberica'], ['17.0.9-sapmchn', 'sapmachine'], ['17.0.9-sem', 'ibm-semeru-runtime'], ['17.0.9-ms', 'microsoft-build-of-openjdk'],
+  ['17.0.9-oracle', 'oracle-jdk'], ['21.0.1-graalce', 'graalvm-ce'], ['17.0.9-albba', 'alibaba-dragonwell'],
+])('.sdkmanrc %s -> %s', (v, product) => expect(run('.sdkmanrc', `java=${v}\n`)[0]).toMatchObject({ product, version: v.split('-')[0] }));
+it.each([
+  ['liberica', 'bellsoft-liberica'], ['sapmachine', 'sapmachine'], ['semeru', 'ibm-semeru-runtime'], ['microsoft', 'microsoft-build-of-openjdk'],
+  ['oracle', 'oracle-jdk'], ['graalvm', 'graalvm-ce'], ['dragonwell', 'alibaba-dragonwell'],
+])('.tool-versions java %s-21.0.1 -> %s', (vendor, product) => expect(run('.tool-versions', `java ${vendor}-21.0.1\n`)[0]).toMatchObject({ product, version: '21.0.1' }));

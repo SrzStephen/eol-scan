@@ -13,6 +13,21 @@
     "ubuntu": "ubuntu", "debian": "debian", "alpine": "alpine-linux",
     "eclipse-temurin": "eclipse-temurin", "amazoncorretto": "amazon-corretto",
     "azul/zulu-openjdk": "azul-zulu",
+    "gitlab/gitlab-ce": "gitlab", "gitlab/gitlab-ee": "gitlab", "gitlab/gitlab-runner": "gitlab-runner",
+    "amazonlinux": "amazon-linux", "public.ecr.aws/amazonlinux/amazonlinux": "amazon-linux",
+    "bellsoft/liberica-openjdk-alpine": "bellsoft-liberica", "bellsoft/liberica-openjdk-alpine-musl": "bellsoft-liberica",
+    "bellsoft/liberica-openjdk-centos": "bellsoft-liberica", "bellsoft/liberica-openjdk-debian": "bellsoft-liberica",
+    "bellsoft/liberica-openjre-alpine": "bellsoft-liberica", "bellsoft/liberica-openjre-alpine-musl": "bellsoft-liberica",
+    "bellsoft/liberica-openjre-centos": "bellsoft-liberica", "bellsoft/liberica-openjre-debian": "bellsoft-liberica",
+    "bellsoft/liberica-runtime-container": "bellsoft-liberica",
+    "sapmachine": "sapmachine", "ibm-semeru-runtimes": "ibm-semeru-runtime",
+    "mcr.microsoft.com/openjdk/jdk": "microsoft-build-of-openjdk",
+    "container-registry.oracle.com/java/openjdk": "oracle-jdk", "container-registry.oracle.com/java/jdk": "oracle-jdk",
+    "container-registry.oracle.com/java/serverjre": "oracle-jdk",
+    "ghcr.io/graalvm/graalvm-community": "graalvm-ce", "ghcr.io/graalvm/jdk-community": "graalvm-ce",
+    "ghcr.io/graalvm/native-image-community": "graalvm-ce", "ghcr.io/graalvm/graalvm-ce": "graalvm-ce",
+    "ghcr.io/graalvm/jdk": "graalvm-ce", "ghcr.io/graalvm/native-image": "graalvm-ce",
+    "alibabadragonwell/dragonwell": "alibaba-dragonwell",
     "mcr.microsoft.com/dotnet/sdk": "dotnet",
     "mcr.microsoft.com/dotnet/aspnet": "dotnet",
     "mcr.microsoft.com/dotnet/runtime": "dotnet",
@@ -48,7 +63,13 @@
   },
   "javaVendors": {
     "temurin": "eclipse-temurin", "tem": "eclipse-temurin",
-    "corretto": "amazon-corretto", "amzn": "amazon-corretto", "zulu": "azul-zulu"
+    "corretto": "amazon-corretto", "amzn": "amazon-corretto", "zulu": "azul-zulu",
+    "liberica": "bellsoft-liberica", "librca": "bellsoft-liberica",
+    "sapmachine": "sapmachine", "sapmchn": "sapmachine",
+    "semeru": "ibm-semeru-runtime", "sem": "ibm-semeru-runtime",
+    "microsoft": "microsoft-build-of-openjdk", "ms": "microsoft-build-of-openjdk",
+    "oracle": "oracle-jdk", "graalvm": "graalvm-ce", "graalce": "graalvm-ce",
+    "dragonwell": "alibaba-dragonwell", "albba": "alibaba-dragonwell"
   },
   "codenames": {
     "ubuntu": {

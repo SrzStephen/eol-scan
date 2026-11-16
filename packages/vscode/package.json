@@ -113,6 +113,12 @@
     "workspaceContains:**/.bazelversion",
     "workspaceContains:**/.terraform-version",
     "workspaceContains:**/.opentofu-version",
+    "workspaceContains:**/build.sbt",
+    "workspaceContains:**/mix.exs",
+    "workspaceContains:**/*.ps1",
+    "workspaceContains:**/*.psm1",
+    "workspaceContains:**/*.psd1",
+    "workspaceContains:**/cpanfile",
     "workspaceContains:**/.eolrc.toml",
     "onView:eol.tree"
   ],

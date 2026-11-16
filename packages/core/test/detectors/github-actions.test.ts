@@ -70,3 +70,11 @@ it('matrix include entries are expanded', () => {
   const text = ['jobs:', '  a:', '    strategy:', '      matrix:', '        include:', '          - py: "3.9"', '    steps:', '      - uses: actions/setup-python@v5', '        with:', '          python-version: ${{ matrix.py }}'].join('\n');
   expect(run('.github/workflows/x.yml', text).map(f => [f.product, f.version, f.range.start.line])).toEqual([['python', '3.9', 5]]);
 });
+
+it.each([
+  ['liberica', 'bellsoft-liberica'], ['sapmachine', 'sapmachine'], ['semeru', 'ibm-semeru-runtime'], ['microsoft', 'microsoft-build-of-openjdk'],
+  ['oracle', 'oracle-jdk'], ['graalvm', 'graalvm-ce'], ['dragonwell', 'alibaba-dragonwell'], ['zulu', 'azul-zulu'],
+])('setup-java distribution %s -> %s', (dist, product) => {
+  const t = `jobs:\n  a:\n    steps:\n      - uses: actions/setup-java@v4\n        with:\n          distribution: ${dist}\n          java-version: 21\n`;
+  expect(run('.github/workflows/j.yml', t)).toMatchObject([{ product, version: '21' }]);
+});
