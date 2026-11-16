@@ -74,3 +74,14 @@ describe('eoss messages', () => {
   it('declined names the reason', () => expect(m(r({ isEol: true }), { extendedSupport: 'declined', extendedSupportReason: 'upgrade_policy.support_type = STANDARD' })).toBe(
     'amazon-eks 1.33 reached end of life on 2026-07-29; extended support declined via upgrade_policy.support_type = STANDARD (main.tf version 1.33).'));
 });
+
+describe('llm replacement', () => {
+  const m = (p: string, c: string) => {
+    const product = cat.get(p)!; const release = matchCycle(product, c)!;
+    return formatMessage({ product: p, cycle: release.name, source: 'code', context: 'app.py', release, classification: classify(release, T, tiers) });
+  };
+  it('single id appended', () => expect(m('claude', 'claude-sonnet-4-5')).toContain('Replace with claude-sonnet-5-5.'));
+  it('N/A omitted', () => expect(m('claude', 'claude-opus-4-8')).not.toContain('Replace with'));
+  it('free text omitted', () => expect(m('openai-api-models', 'gpt-image-1.5')).not.toContain('Replace with'));
+  it('dash omitted', () => expect(m('openai-api-models', 'sora-2')).not.toContain('Replace with'));
+});

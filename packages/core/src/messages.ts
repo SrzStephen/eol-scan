@@ -49,6 +49,9 @@ export function formatMessage(m: MessageInput): string {
   if (m.latest) {
     out += ` Latest supported: ${m.latest.name}${m.latest.eolFrom !== null ? ` (until ${m.latest.eolFrom})` : ''}.`;
   }
+  const rep = release.custom?.['recommendedReplacement']?.trim();
+  // Only a single model id is actionable; "N/A", dashes and free text ("a or b") are omitted.
+  if (rep && /^[a-z0-9][a-z0-9._:/-]*$/i.test(rep) && /[a-z]/i.test(rep) && !/^n\/a$/i.test(rep)) out += ` Replace with ${rep}.`;
   return out;
 }
 

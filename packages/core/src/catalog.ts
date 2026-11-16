@@ -1,11 +1,14 @@
 import aliasData from './aliases.json' with { type: 'json' };
-import type { Ecosystem, Product, RawCatalogFile } from './types.js';
+import { isLlmProduct, llmKeys } from './matcher.js';
+import type { Ecosystem, Product, RawCatalogFile, Release } from './types.js';
 
 export interface Catalog {
   schemaVersion: string; generatedAt: string;
   get(name: string): Product | undefined;
   resolve(ecosystem: Ecosystem, name: string): Product | undefined;
   codenames(product: string): Record<string, string>;
+  /** Exact model-id lookup across products tagged `llm` (lower-cased id, aliases, Claude undated form). */
+  llm(modelId: string): { product: Product; release: Release } | undefined;
   all(): Product[];
 }
 
@@ -50,6 +53,13 @@ export function buildCatalog(raw: RawCatalogFile): Catalog {
       if (!byPurl.has(key)) byPurl.set(key, p);
     }
   }
+  const llmIndex = new Map<string, { product: Product; release: Release }>();
+  for (const p of products) {
+    if (!isLlmProduct(p)) continue;
+    const ks = p.releases.map((r) => ({ r, k: llmKeys(r) }));
+    for (const { r, k } of ks) if (!llmIndex.has(r.name.toLowerCase())) llmIndex.set(r.name.toLowerCase(), { product: p, release: r });
+    for (const { r, k } of ks) for (const id of [...k.names, ...k.aliases]) if (!llmIndex.has(id)) llmIndex.set(id, { product: p, release: r });
+  }
   const get = (name: string) => byName.get(name);
   return {
     schemaVersion: raw.schema_version,
@@ -69,6 +79,11 @@ export function buildCatalog(raw: RawCatalogFile): Catalog {
     codenames(product) {
       const c = (aliases['codenames'] as Record<string, Record<string, string>>)[product];
       return c ? { ...c } : {};
+    },
+    llm(modelId) {
+      const id = modelId.trim().toLowerCase();
+      const m = /^(claude-.+)-\d{8}$/.exec(id);
+      return llmIndex.get(id) ?? (m ? llmIndex.get(m[1]!) : undefined);
     },
     all: () => products.slice(),
   };
