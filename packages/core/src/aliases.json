@@ -38,6 +38,11 @@
     "org.springframework.boot/spring-boot-starter-parent": "spring-boot"
   },
   "nuget": {},
+  "helm": { "cert-manager": "cert-manager", "istiod": "istio", "istio-base": "istio" },
+  "devcontainerFeatures": {
+    "node": "nodejs", "python": "python", "go": "go", "ruby": "ruby", "php": "php",
+    "dotnet": "dotnet", "rust": "rust", "terraform": "terraform", "java": "microsoft-build-of-openjdk"
+  },
   "javaVendors": {
     "temurin": "eclipse-temurin", "tem": "eclipse-temurin",
     "corretto": "amazon-corretto", "amzn": "amazon-corretto", "zulu": "azul-zulu"

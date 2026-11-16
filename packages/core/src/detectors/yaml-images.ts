@@ -1,6 +1,6 @@
 import YAML from 'yaml';
 import type { Range } from '../types.js';
-import type { Detector, Finding } from './types.js';
+import type { DetectContext, Detector, Finding } from './types.js';
 import { imageFindings } from './image-ref.js';
 import { parseYamlDoc, scalarRange, walkPairs } from './util/yaml.js';
 
@@ -59,13 +59,25 @@ const compose: Detector = {
   },
 };
 
+/** True when the file sits in a Helm chart's templates/ directory (a sibling of Chart.yaml): those are Go templates, not YAML. */
+function inChartTemplates(path: string, ctx: DetectContext): boolean {
+  const segs = path.split('/');
+  for (let i = segs.length - 2; i >= 1; i--) {
+    if (segs[i] !== 'templates') continue;
+    const chartDir = segs.slice(0, i).join('/');
+    if (ctx.readFile(chartDir ? `${chartDir}/Chart.yaml` : 'Chart.yaml') !== undefined) return true;
+  }
+  return false;
+}
+
 const yamlImages: Detector = {
   id: 'yaml-images',
   globs: ['**/values*.y?(a)ml', '**/{k8s,kubernetes,manifests,deploy,charts,helm}/**/*.y?(a)ml'],
   examples: ['values.yaml', 'charts/app/values-prod.yml', 'k8s/app.yaml', 'deploy/svc.yml'],
-  detect(file) {
+  detect(file, ctx) {
     // Compose files are owned by the compose detector, wherever they live.
     if (/compose.*\.ya?ml$/.test(base(file.path))) return [];
+    if (inChartTemplates(file.path, ctx)) return [];
     const out: Finding[] = [];
     const prefix = `${base(file.path)} image`;
     for (const doc of parseYamlDoc(file.text)) {
@@ -75,14 +87,14 @@ const yamlImages: Detector = {
           const repo = text(value.get('repository', true));
           const tagNode = value.get('tag', true);
           const tag = text(tagNode);
-          if (repo && tag && YAML.isScalar(tagNode)) {
+          if (repo && tag && !repo.includes('{{') && !tag.includes('{{') && YAML.isScalar(tagNode)) {
             out.push(...refFindings(`${repo}:${tag}`, { file: file.path, range: scalarRange(file.text, tagNode) }, prefix, 'yaml-images'));
           }
           return;
         }
         if (path[path.length - 1] !== 'image' || !YAML.isScalar(value)) return;
         const raw = text(value);
-        if (raw) out.push(...refFindings(raw, { file: file.path, range: scalarRange(file.text, value) }, prefix, 'yaml-images'));
+        if (raw && !raw.includes('{{')) out.push(...refFindings(raw, { file: file.path, range: scalarRange(file.text, value) }, prefix, 'yaml-images'));
       });
     }
     return out;

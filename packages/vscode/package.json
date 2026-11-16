@@ -106,6 +106,8 @@
     "workspaceContains:**/azuredeploy.json",
     "workspaceContains:**/*.arm.json",
     "workspaceContains:**/mainTemplate.json",
+    "workspaceContains:**/Chart.{yml,yaml}",
+    "workspaceContains:**/kustomization.{yml,yaml}",
     "workspaceContains:**/.eolrc.toml",
     "onView:eol.tree"
   ],

@@ -65,3 +65,22 @@ it('non-compose file under deploy/ is still scanned by yaml-images', () => {
   expect(f).toHaveLength(1);
   expect(f[0]).toMatchObject({ detector: 'yaml-images', name: 'nginx', version: '1.20' });
 });
+it('helm chart templates are not scanned and raise no error', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'eol-helm-'));
+  mkdirSync(join(root, 'charts/x/templates'), { recursive: true });
+  writeFileSync(join(root, 'charts/x/Chart.yaml'), 'apiVersion: v2\nname: x\nversion: 0.1.0\n');
+  writeFileSync(join(root, 'charts/x/templates/deploy.yaml'), '{{- if .Values.enabled }}\nspec:\n  image: nginx:1.20\n{{- end }}\n');
+  const catalog = buildCatalog({ result: [] } as never);
+  const r = await scan({ root, config: DEFAULT_CONFIG, catalog, today: '2026-10-19' });
+  expect(r.errors).toEqual([]);
+  expect(r.items).toEqual([]);
+});
+it('chart template with valid YAML is skipped only under a Chart.yaml directory', () => {
+  const t = 'spec:\n  image: nginx:1.20\n';
+  expect(run('charts/x/templates/d.yaml', t, { 'charts/x/Chart.yaml': 'name: x\n' })).toEqual([]);
+  expect(run('charts/x/templates/d.yaml', t)).toHaveLength(1);
+});
+it('image strings with template expressions yield no finding', () => {
+  expect(run('k8s/a.yaml', 'spec:\n  image: "{{ .Values.image }}"\n  other:\n    image: "{{ .Values.repo }}:1.2"\n')).toEqual([]);
+  expect(run('charts/x/values.yaml', 'image:\n  repository: "{{ .Values.r }}"\n  tag: "1.2"\n')).toEqual([]);
+});

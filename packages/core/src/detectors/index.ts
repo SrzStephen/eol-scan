@@ -24,9 +24,10 @@ import { ansibleDetectors } from './ansible.js';
 import { serverlessSamDetectors } from './serverless-sam.js';
 import { cloudformationDetectors } from './cloudformation.js';
 import { bicepArmDetectors } from './bicep-arm.js';
+import { helmKustomizeDetectors } from './helm-kustomize.js';
 
 export * from './types.js';
 export { rangeAt, findOnLine } from './util/position.js';
 
-export const allDetectors: Detector[] = [...versionFileDetectors, ...dockerfileDetectors, ...yamlImageDetectors, ...devcontainerDetectors, ...gitlabCiDetectors, ...githubActionsDetectors, ...nodeManifestDetectors, ...pythonManifestDetectors, ...rubyManifestDetectors, ...phpManifestDetectors, ...dotnetProjectDetectors, ...mavenDetectors, ...gradleDetectors, ...jsLockfileDetectors, ...pythonLockfileDetectors, ...rubyLockfileDetectors, ...phpLockfileDetectors, ...nugetLockfileDetectors, ...terraformDetectors, ...tfstateDetectors, ...serverlessSamDetectors, ...cloudformationDetectors, ...ansibleDetectors, ...bicepArmDetectors];
+export const allDetectors: Detector[] = [...versionFileDetectors, ...dockerfileDetectors, ...yamlImageDetectors, ...devcontainerDetectors, ...gitlabCiDetectors, ...githubActionsDetectors, ...nodeManifestDetectors, ...pythonManifestDetectors, ...rubyManifestDetectors, ...phpManifestDetectors, ...dotnetProjectDetectors, ...mavenDetectors, ...gradleDetectors, ...jsLockfileDetectors, ...pythonLockfileDetectors, ...rubyLockfileDetectors, ...phpLockfileDetectors, ...nugetLockfileDetectors, ...terraformDetectors, ...tfstateDetectors, ...serverlessSamDetectors, ...cloudformationDetectors, ...ansibleDetectors, ...bicepArmDetectors, ...helmKustomizeDetectors];
 export { DETECTOR_PRODUCTS } from './products.js';

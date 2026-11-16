@@ -14,4 +14,5 @@ export const DETECTOR_PRODUCTS: string[] = [
   'amazon-msk', 'amazon-glue', 'amazon-linux', 'azure-kubernetes-service', 'azure-database-for-postgresql',
   'azure-database-for-mysql', 'microsoft-build-of-openjdk',
   'ansible', 'ansible-core',
+  'cert-manager', 'istio',
 ];
