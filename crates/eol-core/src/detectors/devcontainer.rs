@@ -3,56 +3,48 @@
 use super::image_ref::{image_findings, At};
 use super::jsonc::{parse_jsonc, Kind};
 use super::types::{DetectContext, DetectError, DetectResult, Detector, SourceFile};
-use super::util::{base_name, line_col};
+use super::util::{base_name, line_col, FnDetector};
 use crate::position::range_at;
 
-struct Devcontainer;
-
-impl Detector for Devcontainer {
-    fn id(&self) -> &str {
-        "devcontainer"
-    }
-    fn globs(&self) -> &[&str] {
-        &[
-            "**/.devcontainer/devcontainer.json",
-            "**/.devcontainer.json",
-            "**/.devcontainer/*/devcontainer.json",
-        ]
-    }
-    fn examples(&self) -> &[&str] {
-        &[
-            ".devcontainer/devcontainer.json",
-            ".devcontainer.json",
-            "app/.devcontainer/python/devcontainer.json",
-        ]
-    }
-    fn detect(&self, file: &SourceFile, _ctx: &dyn DetectContext) -> DetectResult {
-        let tree = parse_jsonc(&file.text).map_err(|e| DetectError {
-            message: format!("Invalid devcontainer JSON: {}", e.code),
-        })?;
-        let Kind::Object(props) = &tree.kind else {
-            return Ok(vec![]);
-        };
-        // jsonc `findNodeAtLocation`: the first property named `image`.
-        let Some((_, node)) = props.iter().find(|(k, _)| k == "image") else {
-            return Ok(vec![]);
-        };
-        let Kind::Str(value) = &node.kind else {
-            return Ok(vec![]);
-        };
-        let (line, col) = line_col(&file.text, node.start + 1);
-        let range = range_at(&file.text, line, col, node.end - node.start - 2);
-        let prefix = format!("{} image", base_name(&file.path));
-        let at = At {
-            file: &file.path,
-            range,
-        };
-        Ok(image_findings(value, &at, &prefix, "devcontainer"))
-    }
+fn detect_devcontainer(file: &SourceFile, _ctx: &dyn DetectContext) -> DetectResult {
+    let tree = parse_jsonc(&file.text).map_err(|e| DetectError {
+        message: format!("Invalid devcontainer JSON: {}", e.code),
+    })?;
+    let Kind::Object(props) = &tree.kind else {
+        return Ok(vec![]);
+    };
+    // jsonc `findNodeAtLocation`: the first property named `image`.
+    let Some((_, node)) = props.iter().find(|(k, _)| k == "image") else {
+        return Ok(vec![]);
+    };
+    let Kind::Str(value) = &node.kind else {
+        return Ok(vec![]);
+    };
+    let (line, col) = line_col(&file.text, node.start + 1);
+    let range = range_at(&file.text, line, col, node.end - node.start - 2);
+    let prefix = format!("{} image", base_name(&file.path));
+    let at = At {
+        file: &file.path,
+        range,
+    };
+    Ok(image_findings(value, &at, &prefix, "devcontainer"))
 }
 
 pub fn detectors() -> Vec<Box<dyn Detector>> {
-    vec![Box::new(Devcontainer)]
+    vec![Box::new(FnDetector {
+        id: "devcontainer",
+        globs: &[
+            "**/.devcontainer/devcontainer.json",
+            "**/.devcontainer.json",
+            "**/.devcontainer/*/devcontainer.json",
+        ],
+        examples: &[
+            ".devcontainer/devcontainer.json",
+            ".devcontainer.json",
+            "app/.devcontainer/python/devcontainer.json",
+        ],
+        f: detect_devcontainer,
+    })]
 }
 
 #[cfg(test)]

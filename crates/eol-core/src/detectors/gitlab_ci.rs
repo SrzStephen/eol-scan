@@ -4,7 +4,7 @@ use std::collections::{HashMap, HashSet};
 
 use super::image_ref::{image_findings, At};
 use super::types::{DetectContext, DetectResult, Detector, Finding, SourceFile};
-use super::util::base_name;
+use super::util::{base_name, FnDetector};
 use super::yaml_images::substitute;
 use crate::yaml::{parse_yaml, YamlError, YamlNode};
 
@@ -130,35 +130,27 @@ fn scan_file(
     Ok(out)
 }
 
-struct GitlabCi;
+fn detect_gitlab_ci(file: &SourceFile, ctx: &dyn DetectContext) -> DetectResult {
+    Ok(scan_file(&file.path, &file.text, ctx, &mut HashSet::new())?)
+}
 
-impl Detector for GitlabCi {
-    fn id(&self) -> &str {
-        "gitlab-ci"
-    }
-    fn globs(&self) -> &[&str] {
-        &[
+pub fn detectors() -> Vec<Box<dyn Detector>> {
+    vec![Box::new(FnDetector {
+        id: "gitlab-ci",
+        globs: &[
             "**/.gitlab-ci.yml",
             "**/.gitlab-ci.yaml",
             "**/.gitlab/ci/**/*.yml",
             "**/.gitlab/ci/**/*.yaml",
-        ]
-    }
-    fn examples(&self) -> &[&str] {
-        &[
+        ],
+        examples: &[
             ".gitlab-ci.yml",
             ".gitlab-ci.yaml",
             ".gitlab/ci/build.yml",
             "sub/.gitlab-ci.yml",
-        ]
-    }
-    fn detect(&self, file: &SourceFile, ctx: &dyn DetectContext) -> DetectResult {
-        Ok(scan_file(&file.path, &file.text, ctx, &mut HashSet::new())?)
-    }
-}
-
-pub fn detectors() -> Vec<Box<dyn Detector>> {
-    vec![Box::new(GitlabCi)]
+        ],
+        f: detect_gitlab_ci,
+    })]
 }
 
 #[cfg(test)]

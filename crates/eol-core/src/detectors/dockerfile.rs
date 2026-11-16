@@ -4,7 +4,7 @@ use std::collections::{HashMap, HashSet};
 
 use super::image_ref::{image_findings, At};
 use super::types::{DetectContext, DetectResult, Detector, Finding, SourceFile};
-use super::util::{base_name, js_trim, re, unquote};
+use super::util::{base_name, js_trim, re, unquote, FnDetector};
 use crate::position::range_at;
 use crate::types::{Ecosystem, Source};
 
@@ -67,105 +67,97 @@ fn substitute(reference: &str, args: &HashMap<String, String>) -> String {
         .into_owned()
 }
 
-struct Dockerfile;
-
-impl Detector for Dockerfile {
-    fn id(&self) -> &str {
-        "dockerfile"
+fn detect_dockerfile(file: &SourceFile, _ctx: &dyn DetectContext) -> DetectResult {
+    let mut args: HashMap<String, String> = HashMap::new();
+    let mut stages: HashSet<String> = HashSet::new();
+    let mut out = Vec::new();
+    let base = base_name(&file.path);
+    for l in logical_lines(&file.text) {
+        if let Some(arg) = re!(r"^\s*[Aa][Rr][Gg]\s+(\w+)(?:=(.*))?$").captures(&l.text) {
+            if let Some(v) = arg.get(2) {
+                args.insert(arg[1].to_string(), unquote(js_trim(v.as_str())).to_string());
+            }
+            continue;
+        }
+        if !re!(r"^\s*[Ff][Rr][Oo][Mm]\s").is_match(&l.text) {
+            continue;
+        }
+        let toks: Vec<(&str, usize)> = re!(r"\S+")
+            .find_iter(&l.text)
+            .map(|m| (m.as_str(), m.start()))
+            .collect();
+        let rest: Vec<(&str, usize)> = toks
+            .iter()
+            .skip(1)
+            .filter(|(t, _)| !t.starts_with("--"))
+            .copied()
+            .collect();
+        let Some(&(ref_tok, ref_start)) = rest.first() else {
+            continue;
+        };
+        let is_stage = stages.contains(&ref_tok.to_lowercase());
+        if let (Some((kw, _)), Some((name, _))) = (rest.get(1), rest.get(2)) {
+            if kw.to_lowercase() == "as" {
+                stages.insert(name.to_lowercase());
+            }
+        }
+        if is_stage {
+            continue;
+        }
+        let resolved = substitute(ref_tok, &args);
+        let (line, col) = l.offs[ref_start];
+        let end = l.offs[ref_start + ref_tok.len() - 1].1 + 1;
+        let range = range_at(&file.text, line, col, end.saturating_sub(col));
+        let prefix = format!("{base} FROM");
+        let at = At {
+            file: &file.path,
+            range,
+        };
+        let found = image_findings(&resolved, &at, &prefix, "dockerfile");
+        if !found.is_empty() {
+            out.extend(found);
+            continue;
+        }
+        if resolved == "scratch" || !resolved.contains('$') {
+            continue;
+        }
+        // Unresolved variable: keep the image name when it is literal, with no version.
+        let image = resolved.split([':', '@']).next().unwrap_or("");
+        if !image.is_empty() && !image.contains('$') {
+            out.push(Finding::new(
+                "dockerfile",
+                Ecosystem::Docker,
+                image,
+                resolved.get(image.len() + 1..).unwrap_or(""),
+                Source::Image,
+                &file.path,
+                range,
+                format!("{prefix} {resolved}"),
+            ));
+        }
     }
-    fn globs(&self) -> &[&str] {
-        &[
+    Ok(out)
+}
+
+pub fn detectors() -> Vec<Box<dyn Detector>> {
+    vec![Box::new(FnDetector {
+        id: "dockerfile",
+        globs: &[
             "**/Dockerfile",
             "**/Dockerfile.*",
             "**/*.Dockerfile",
             "**/Containerfile",
             "**/Containerfile.*",
-        ]
-    }
-    fn examples(&self) -> &[&str] {
-        &[
+        ],
+        examples: &[
             "Dockerfile",
             "Dockerfile.prod",
             "api.Dockerfile",
             "Containerfile",
             "Containerfile.dev",
-        ]
-    }
-    fn detect(&self, file: &SourceFile, _ctx: &dyn DetectContext) -> DetectResult {
-        let mut args: HashMap<String, String> = HashMap::new();
-        let mut stages: HashSet<String> = HashSet::new();
-        let mut out = Vec::new();
-        let base = base_name(&file.path);
-        for l in logical_lines(&file.text) {
-            if let Some(arg) = re!(r"^\s*[Aa][Rr][Gg]\s+(\w+)(?:=(.*))?$").captures(&l.text) {
-                if let Some(v) = arg.get(2) {
-                    args.insert(arg[1].to_string(), unquote(js_trim(v.as_str())).to_string());
-                }
-                continue;
-            }
-            if !re!(r"^\s*[Ff][Rr][Oo][Mm]\s").is_match(&l.text) {
-                continue;
-            }
-            let toks: Vec<(&str, usize)> = re!(r"\S+")
-                .find_iter(&l.text)
-                .map(|m| (m.as_str(), m.start()))
-                .collect();
-            let rest: Vec<(&str, usize)> = toks
-                .iter()
-                .skip(1)
-                .filter(|(t, _)| !t.starts_with("--"))
-                .copied()
-                .collect();
-            let Some(&(ref_tok, ref_start)) = rest.first() else {
-                continue;
-            };
-            let is_stage = stages.contains(&ref_tok.to_lowercase());
-            if let (Some((kw, _)), Some((name, _))) = (rest.get(1), rest.get(2)) {
-                if kw.to_lowercase() == "as" {
-                    stages.insert(name.to_lowercase());
-                }
-            }
-            if is_stage {
-                continue;
-            }
-            let resolved = substitute(ref_tok, &args);
-            let (line, col) = l.offs[ref_start];
-            let end = l.offs[ref_start + ref_tok.len() - 1].1 + 1;
-            let range = range_at(&file.text, line, col, end.saturating_sub(col));
-            let prefix = format!("{base} FROM");
-            let at = At {
-                file: &file.path,
-                range,
-            };
-            let found = image_findings(&resolved, &at, &prefix, "dockerfile");
-            if !found.is_empty() {
-                out.extend(found);
-                continue;
-            }
-            if resolved == "scratch" || !resolved.contains('$') {
-                continue;
-            }
-            // Unresolved variable: keep the image name when it is literal, with no version.
-            let image = resolved.split([':', '@']).next().unwrap_or("");
-            if !image.is_empty() && !image.contains('$') {
-                out.push(Finding::new(
-                    "dockerfile",
-                    Ecosystem::Docker,
-                    image,
-                    resolved.get(image.len() + 1..).unwrap_or(""),
-                    Source::Image,
-                    &file.path,
-                    range,
-                    format!("{prefix} {resolved}"),
-                ));
-            }
-        }
-        Ok(out)
-    }
-}
-
-pub fn detectors() -> Vec<Box<dyn Detector>> {
-    vec![Box::new(Dockerfile)]
+        ],
+        f: detect_dockerfile,
+    })]
 }
 
 #[cfg(test)]

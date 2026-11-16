@@ -5,7 +5,7 @@ use std::collections::HashMap;
 
 use super::image_ref::{image_findings, At};
 use super::types::{DetectContext, DetectResult, Detector, Finding, SourceFile};
-use super::util::{base_name, js_trim_start, re, unquote};
+use super::util::{base_name, js_trim_start, re, unquote, FnDetector};
 use crate::types::{Ecosystem, Source};
 use crate::yaml::{parse_yaml, PathSeg};
 
@@ -73,130 +73,116 @@ pub(super) fn ref_findings(
     )]
 }
 
-struct Compose;
+fn detect_compose(file: &SourceFile, ctx: &dyn DetectContext) -> DetectResult {
+    let env = env_map(
+        ctx.read_file(&format!("{}.env", dir_of(&file.path)))
+            .as_deref(),
+    );
+    let doc = parse_yaml(&file.text)?;
+    let prefix = format!("{} image", base_name(&file.path));
+    let mut out = Vec::new();
+    doc.walk(&mut |path, value| {
+        let [PathSeg::Key(a), _, PathSeg::Key(c)] = path else {
+            return;
+        };
+        if a != "services" || c != "image" {
+            return;
+        }
+        let (Some(raw), Some(range)) = (value.text(), value.range()) else {
+            return;
+        };
+        let at = At {
+            file: &file.path,
+            range,
+        };
+        out.extend(ref_findings(
+            &substitute(raw, &env),
+            &at,
+            &prefix,
+            "compose",
+        ));
+    });
+    Ok(out)
+}
 
-impl Detector for Compose {
-    fn id(&self) -> &str {
-        "compose"
+fn detect_yaml_images(file: &SourceFile, _ctx: &dyn DetectContext) -> DetectResult {
+    // Compose files are owned by the compose detector, wherever they live.
+    if re!(r"compose.*\.ya?ml$").is_match(base_name(&file.path)) {
+        return Ok(vec![]);
     }
-    fn globs(&self) -> &[&str] {
-        &["**/*compose*.yml", "**/*compose*.yaml"]
-    }
-    fn examples(&self) -> &[&str] {
-        &[
-            "docker-compose.yml",
-            "compose.yaml",
-            "deploy/docker-compose.prod.yml",
-        ]
-    }
-    fn detect(&self, file: &SourceFile, ctx: &dyn DetectContext) -> DetectResult {
-        let env = env_map(
-            ctx.read_file(&format!("{}.env", dir_of(&file.path)))
-                .as_deref(),
-        );
-        let doc = parse_yaml(&file.text)?;
-        let prefix = format!("{} image", base_name(&file.path));
-        let mut out = Vec::new();
-        doc.walk(&mut |path, value| {
-            let [PathSeg::Key(a), _, PathSeg::Key(c)] = path else {
-                return;
-            };
-            if a != "services" || c != "image" {
-                return;
+    let doc = parse_yaml(&file.text)?;
+    let prefix = format!("{} image", base_name(&file.path));
+    let mut out = Vec::new();
+    doc.walk(&mut |path, value| {
+        if value.as_map().is_some() {
+            // Helm: repository + tag siblings, anchored on the tag.
+            let repo = value.get("repository").and_then(|n| n.text());
+            let tag_node = value.get("tag");
+            let tag = tag_node.and_then(|n| n.text());
+            if let (Some(repo), Some(tag), Some(range)) =
+                (repo, tag, tag_node.and_then(|n| n.range()))
+            {
+                if !repo.is_empty() && !tag.is_empty() {
+                    let at = At {
+                        file: &file.path,
+                        range,
+                    };
+                    out.extend(ref_findings(
+                        &format!("{repo}:{tag}"),
+                        &at,
+                        &prefix,
+                        "yaml-images",
+                    ));
+                }
             }
-            let (Some(raw), Some(range)) = (value.text(), value.range()) else {
-                return;
-            };
+            return;
+        }
+        if !matches!(path.last(), Some(PathSeg::Key(k)) if k == "image") {
+            return;
+        }
+        let (Some(raw), Some(range)) = (value.text(), value.range()) else {
+            return;
+        };
+        if !raw.is_empty() {
             let at = At {
                 file: &file.path,
                 range,
             };
-            out.extend(ref_findings(
-                &substitute(raw, &env),
-                &at,
-                &prefix,
-                "compose",
-            ));
-        });
-        Ok(out)
-    }
-}
-
-struct YamlImages;
-
-impl Detector for YamlImages {
-    fn id(&self) -> &str {
-        "yaml-images"
-    }
-    // TS: `**/values*.y?(a)ml` and `**/{k8s,...}/**/*.y?(a)ml`; globset has no `y?(a)ml`.
-    fn globs(&self) -> &[&str] {
-        &[
-            "**/values*.yml",
-            "**/values*.yaml",
-            "**/{k8s,kubernetes,manifests,deploy,charts,helm}/**/*.yml",
-            "**/{k8s,kubernetes,manifests,deploy,charts,helm}/**/*.yaml",
-        ]
-    }
-    fn examples(&self) -> &[&str] {
-        &[
-            "values.yaml",
-            "charts/app/values-prod.yml",
-            "k8s/app.yaml",
-            "deploy/svc.yml",
-        ]
-    }
-    fn detect(&self, file: &SourceFile, _ctx: &dyn DetectContext) -> DetectResult {
-        // Compose files are owned by the compose detector, wherever they live.
-        if re!(r"compose.*\.ya?ml$").is_match(base_name(&file.path)) {
-            return Ok(vec![]);
+            out.extend(ref_findings(raw, &at, &prefix, "yaml-images"));
         }
-        let doc = parse_yaml(&file.text)?;
-        let prefix = format!("{} image", base_name(&file.path));
-        let mut out = Vec::new();
-        doc.walk(&mut |path, value| {
-            if value.as_map().is_some() {
-                // Helm: repository + tag siblings, anchored on the tag.
-                let repo = value.get("repository").and_then(|n| n.text());
-                let tag_node = value.get("tag");
-                let tag = tag_node.and_then(|n| n.text());
-                if let (Some(repo), Some(tag), Some(range)) =
-                    (repo, tag, tag_node.and_then(|n| n.range()))
-                {
-                    if !repo.is_empty() && !tag.is_empty() {
-                        let at = At {
-                            file: &file.path,
-                            range,
-                        };
-                        out.extend(ref_findings(
-                            &format!("{repo}:{tag}"),
-                            &at,
-                            &prefix,
-                            "yaml-images",
-                        ));
-                    }
-                }
-                return;
-            }
-            if !matches!(path.last(), Some(PathSeg::Key(k)) if k == "image") {
-                return;
-            }
-            let (Some(raw), Some(range)) = (value.text(), value.range()) else {
-                return;
-            };
-            if !raw.is_empty() {
-                let at = At {
-                    file: &file.path,
-                    range,
-                };
-                out.extend(ref_findings(raw, &at, &prefix, "yaml-images"));
-            }
-        });
-        Ok(out)
-    }
+    });
+    Ok(out)
 }
 
 pub fn detectors() -> Vec<Box<dyn Detector>> {
-    vec![Box::new(Compose), Box::new(YamlImages)]
+    vec![
+        Box::new(FnDetector {
+            id: "compose",
+            globs: &["**/*compose*.yml", "**/*compose*.yaml"],
+            examples: &[
+                "docker-compose.yml",
+                "compose.yaml",
+                "deploy/docker-compose.prod.yml",
+            ],
+            f: detect_compose,
+        }),
+        Box::new(FnDetector {
+            id: "yaml-images",
+            globs: &[
+                "**/values*.yml",
+                "**/values*.yaml",
+                "**/{k8s,kubernetes,manifests,deploy,charts,helm}/**/*.yml",
+                "**/{k8s,kubernetes,manifests,deploy,charts,helm}/**/*.yaml",
+            ],
+            examples: &[
+                "values.yaml",
+                "charts/app/values-prod.yml",
+                "k8s/app.yaml",
+                "deploy/svc.yml",
+            ],
+            f: detect_yaml_images,
+        }),
+    ]
 }
 
 #[cfg(test)]

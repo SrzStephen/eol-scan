@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 
 use super::types::{DetectContext, DetectResult, Detector, Finding, SourceFile};
-use super::util::{alias_section, js_trim, re};
+use super::util::{alias_section, js_trim, re, FnDetector};
 use crate::types::{Ecosystem, Range, Source};
 use crate::yaml::{parse_yaml, ScalarKind, YamlNode};
 
@@ -111,125 +111,115 @@ fn normalise(raw: &str) -> Option<String> {
         .then(|| v.to_string())
 }
 
-struct GithubActions;
-
-impl Detector for GithubActions {
-    fn id(&self) -> &str {
-        "github-actions"
-    }
-    fn globs(&self) -> &[&str] {
-        &["**/.github/workflows/*.yml", "**/.github/workflows/*.yaml"]
-    }
-    fn examples(&self) -> &[&str] {
-        &[
-            ".github/workflows/ci.yml",
-            ".github/workflows/release.yaml",
-            "sub/.github/workflows/ci.yml",
-        ]
-    }
-    fn detect(&self, file: &SourceFile, _ctx: &dyn DetectContext) -> DetectResult {
-        let mut out = Vec::new();
-        let mut push = |product: &str, v: &Val, version: String, context: String| {
-            let mut f = Finding::new(
-                "github-actions",
-                Ecosystem::Runtime,
-                product,
-                v.raw.clone(),
-                Source::Ci,
-                &file.path,
-                v.range,
-                context,
-            );
-            f.product = Some(product.to_string());
-            f.version = Some(version);
-            out.push(f);
+fn detect_github_actions(file: &SourceFile, _ctx: &dyn DetectContext) -> DetectResult {
+    let mut out = Vec::new();
+    let mut push = |product: &str, v: &Val, version: String, context: String| {
+        let mut f = Finding::new(
+            "github-actions",
+            Ecosystem::Runtime,
+            product,
+            v.raw.clone(),
+            Source::Ci,
+            &file.path,
+            v.range,
+            context,
+        );
+        f.product = Some(product.to_string());
+        f.version = Some(version);
+        out.push(f);
+    };
+    for root in parse_yaml(&file.text)?.documents {
+        let Some(jobs) = root.get("jobs").and_then(|j| j.as_map()) else {
+            continue;
         };
-        for root in parse_yaml(&file.text)?.documents {
-            let Some(jobs) = root.get("jobs").and_then(|j| j.as_map()) else {
+        // Matrix references fall back to any matrix in the workflow (reusable/dependent jobs).
+        let mut all = Matrix::new();
+        for (_, job) in jobs {
+            collect_matrix(job.get("strategy").and_then(|s| s.get("matrix")), &mut all);
+        }
+        for (key, job) in jobs {
+            if job.as_map().is_none() {
+                continue;
+            }
+            let id = key_text(key).unwrap_or_else(|| "?".to_string());
+            let mut job_matrix = Matrix::new();
+            collect_matrix(
+                job.get("strategy").and_then(|s| s.get("matrix")),
+                &mut job_matrix,
+            );
+            let runs_on = job.get("runs-on");
+            let targets: Vec<&YamlNode> = match runs_on {
+                Some(n) => match n.as_seq() {
+                    Some(items) => items.iter().collect(),
+                    None => vec![n],
+                },
+                None => vec![],
+            };
+            for t in targets {
+                for v in expand(Some(t), &job_matrix, &all) {
+                    if re!(r"^(ubuntu|windows|macos)-\d").is_match(&v.raw) {
+                        push(
+                            RUNNER_PRODUCT,
+                            &v,
+                            v.raw.clone(),
+                            format!("job \"{id}\" runs-on {}", v.raw),
+                        );
+                    }
+                }
+            }
+            let Some(steps) = job.get("steps").and_then(|s| s.as_seq()) else {
                 continue;
             };
-            // Matrix references fall back to any matrix in the workflow (reusable/dependent jobs).
-            let mut all = Matrix::new();
-            for (_, job) in jobs {
-                collect_matrix(job.get("strategy").and_then(|s| s.get("matrix")), &mut all);
-            }
-            for (key, job) in jobs {
-                if job.as_map().is_none() {
+            for s in steps {
+                if s.as_map().is_none() {
                     continue;
                 }
-                let id = key_text(key).unwrap_or_else(|| "?".to_string());
-                let mut job_matrix = Matrix::new();
-                collect_matrix(
-                    job.get("strategy").and_then(|s| s.get("matrix")),
-                    &mut job_matrix,
-                );
-                let runs_on = job.get("runs-on");
-                let targets: Vec<&YamlNode> = match runs_on {
-                    Some(n) => match n.as_seq() {
-                        Some(items) => items.iter().collect(),
-                        None => vec![n],
-                    },
-                    None => vec![],
+                let Some(uses) = scalar_text(s.get("uses")) else {
+                    continue;
                 };
-                for t in targets {
-                    for v in expand(Some(t), &job_matrix, &all) {
-                        if re!(r"^(ubuntu|windows|macos)-\d").is_match(&v.raw) {
-                            push(
-                                RUNNER_PRODUCT,
-                                &v,
-                                v.raw.clone(),
-                                format!("job \"{id}\" runs-on {}", v.raw),
-                            );
+                let action = uses.raw.split('@').next().unwrap_or("");
+                let (Some((product, input)), Some(w)) = (
+                    setup(action),
+                    s.get("with").filter(|w| w.as_map().is_some()),
+                ) else {
+                    continue;
+                };
+                let mut product = product.to_string();
+                if uses.raw.starts_with("actions/setup-java") {
+                    if let Some(dist) = scalar_text(w.get("distribution")) {
+                        match alias_section("javaVendors").get(&js_trim(&dist.raw).to_lowercase()) {
+                            Some(mapped) => product = mapped.clone(),
+                            None => continue,
                         }
                     }
                 }
-                let Some(steps) = job.get("steps").and_then(|s| s.as_seq()) else {
-                    continue;
-                };
-                for s in steps {
-                    if s.as_map().is_none() {
-                        continue;
-                    }
-                    let Some(uses) = scalar_text(s.get("uses")) else {
-                        continue;
-                    };
-                    let action = uses.raw.split('@').next().unwrap_or("");
-                    let (Some((product, input)), Some(w)) = (
-                        setup(action),
-                        s.get("with").filter(|w| w.as_map().is_some()),
-                    ) else {
-                        continue;
-                    };
-                    let mut product = product.to_string();
-                    if uses.raw.starts_with("actions/setup-java") {
-                        if let Some(dist) = scalar_text(w.get("distribution")) {
-                            match alias_section("javaVendors")
-                                .get(&js_trim(&dist.raw).to_lowercase())
-                            {
-                                Some(mapped) => product = mapped.clone(),
-                                None => continue,
-                            }
-                        }
-                    }
-                    for v in expand(w.get(input), &job_matrix, &all) {
-                        if let Some(version) = normalise(&v.raw) {
-                            push(
-                                &product,
-                                &v,
-                                version,
-                                format!("job \"{id}\" {action} {}", v.raw),
-                            );
-                        }
+                for v in expand(w.get(input), &job_matrix, &all) {
+                    if let Some(version) = normalise(&v.raw) {
+                        push(
+                            &product,
+                            &v,
+                            version,
+                            format!("job \"{id}\" {action} {}", v.raw),
+                        );
                     }
                 }
             }
         }
-        Ok(out)
     }
+    Ok(out)
 }
 
 pub fn detectors() -> Vec<Box<dyn Detector>> {
-    vec![Box::new(GithubActions)]
+    vec![Box::new(FnDetector {
+        id: "github-actions",
+        globs: &["**/.github/workflows/*.yml", "**/.github/workflows/*.yaml"],
+        examples: &[
+            ".github/workflows/ci.yml",
+            ".github/workflows/release.yaml",
+            "sub/.github/workflows/ci.yml",
+        ],
+        f: detect_github_actions,
+    })]
 }
 
 #[cfg(test)]
