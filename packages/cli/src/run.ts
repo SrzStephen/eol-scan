@@ -5,7 +5,7 @@ import { Command, CommanderError, Option } from 'commander';
 import {
   buildCaBundle, buildCatalog, CaError, CatalogUnavailableError, ConfigError, createFetch, defaultCacheDir,
   loadCatalog as coreLoadCatalog, loadConfig, scan, todayIso,
-  type Config, type InventoryItem, type LoadedConfig, type ScanResult,
+  type Config, type InventoryItem, type LoadedConfig, type ReportTier, type ScanResult,
 } from '@eol-scan/core';
 import pkg from '../package.json' with { type: 'json' };
 import { formatJson } from './format/json.js';
@@ -20,7 +20,7 @@ export interface CliIo { stdout(s: string): void; stderr(s: string): void; isTTY
 export interface CliDeps { loadCatalog?: typeof coreLoadCatalog }
 
 interface Options {
-  failOn: 'none' | 'orange' | 'yellow' | 'red';
+  failOn: 'none' | ReportTier;
   format: 'table' | 'json' | 'sarif';
   output?: string;
   offline?: boolean;
@@ -58,7 +58,7 @@ function parseArgs(argv: string[], io: CliIo): Promise<{ paths: string[]; opts: 
   program
     .description('Scan a repository for end-of-life software versions')
     .argument('[paths...]', 'directories or files to scan (default: current directory)')
-    .addOption(new Option('--fail-on <level>', 'exit 1 when findings at or above this level exist').choices(['none', 'orange', 'yellow', 'red']).default('none'))
+    .addOption(new Option('--fail-on <level>', 'exit 1 when findings at or above this level exist').choices(['none', 'orange', 'yellow', 'eoss', 'red']).default('none'))
     .addOption(new Option('--format <fmt>', 'output format').choices(['table', 'json', 'sarif']).default('table'))
     .option('--output <file>', 'write the report to a file instead of stdout')
     .option('--offline', 'use cached endoflife.date data only')
@@ -165,7 +165,7 @@ export async function runCli(argv: string[], io: CliIo, deps: CliDeps = {}): Pro
     const text = opts.format === 'json'
       ? formatJson(result, { fetchedAt: loaded.fetchedAt, stale: loaded.stale })
       : opts.format === 'sarif'
-        ? `${JSON.stringify(formatSarif(result, { toolVersion: pkg.version, severities: { red: t.red.severity, yellow: t.yellow.severity, orange: t.orange.severity } }), null, 2)}\n`
+        ? `${JSON.stringify(formatSarif(result, { toolVersion: pkg.version, severities: { red: t.red.severity, eoss: t.eoss.severity, yellow: t.yellow.severity, orange: t.orange.severity } }), null, 2)}\n`
         : formatTable(result, { color, hint: io.isTTY && opts.output === undefined });
     if (opts.output !== undefined) {
       const file = isAbsolute(opts.output) ? opts.output : resolve(io.cwd, opts.output);
@@ -175,7 +175,7 @@ export async function runCli(argv: string[], io: CliIo, deps: CliDeps = {}): Pro
     }
 
     const threshold = opts.failOn === 'none' ? Infinity : TIER_RANK[opts.failOn];
-    const failing = result.items.some((i) => !i.ignoredBy && i.tier in TIER_RANK && TIER_RANK[i.tier as 'red' | 'yellow' | 'orange'] >= threshold);
+    const failing = result.items.some((i) => !i.ignoredBy && i.tier in TIER_RANK && TIER_RANK[i.tier as ReportTier] >= threshold);
     return failing ? 1 : 0;
   } catch (e) {
     if (e instanceof ConfigError) io.stderr(`eol-scan: ${describeConfigError(e)}\n`);

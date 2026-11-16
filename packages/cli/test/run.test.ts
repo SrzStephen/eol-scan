@@ -13,6 +13,22 @@ describe('runCli', () => {
   it.each([['red', 1], ['yellow', 1], ['orange', 1], ['none', 0]] as const)('--fail-on=%s on red+orange repo → %i', async (lvl, code) =>
     expect(await cli([...TODAY, `--fail-on=${lvl}`, repo('basic')])).toBe(code));
 
+  describe('eoss tier', () => {
+    const eks = (): string => {
+      const dir = mkdtempSync(join(tmpdir(), 'eol-cli-eoss-'));
+      writeFileSync(join(dir, 'main.tf'), 'resource "aws_eks_cluster" "main" {\n  version = "1.33"\n}\n');
+      return dir;
+    };
+    it.each([['eoss', 1], ['red', 0], ['yellow', 1], ['none', 0]] as const)('--fail-on=%s on an eoss-only repo → %i', async (lvl, code) =>
+      expect(await cli([...TODAY, `--fail-on=${lvl}`, eks()])).toBe(code));
+    it('--fail-on=eoss ignores yellow and orange', async () => expect(await cli([...TODAY, '--fail-on=eoss', repo('orange-only')])).toBe(0));
+    it('reports the eoss group in the table', async () => {
+      await cli([...TODAY, eks()]);
+      expect(out()).toContain('Extended support only (1)');
+      expect(out()).toContain('1 extended support only');
+    });
+  });
+
   it('--fail-on=yellow ignores orange-only repo', async () => expect(await cli([...TODAY, '--fail-on=yellow', repo('orange-only')])).toBe(0));
   it('--fail-on=orange fails on orange-only repo', async () => expect(await cli([...TODAY, '--fail-on=orange', repo('orange-only')])).toBe(1));
 
