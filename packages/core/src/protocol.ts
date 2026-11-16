@@ -1,5 +1,5 @@
 import type { InventoryItem, ScanError } from './engine/scan.js';
-import type { Severity, Tier } from './types.js';
+import type { ReportTier, Severity, Tier } from './types.js';
 
 export const INVENTORY_REQUEST = 'eol/inventory';
 export const INVENTORY_CHANGED = 'eol/inventoryChanged';
@@ -10,5 +10,5 @@ export interface InventoryPayload {
   catalog: { fetchedAt?: string; stale: boolean; error?: string; warning?: string };
 }
 export interface AddIgnoreArgs { folderUri: string; product?: string; cycle?: string; file?: string; until?: string; reason?: string }
-export interface DisplaySettings { severity?: Partial<Record<'red' | 'yellow' | 'orange', Severity>>; offline?: boolean }
+export interface DisplaySettings { severity?: Partial<Record<ReportTier, Severity>>; offline?: boolean }
 export interface DiagnosticData { itemId: string; folderUri: string; product?: string; cycle?: string; tier: Tier; link?: string; file: string }

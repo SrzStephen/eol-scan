@@ -15,7 +15,7 @@ describe('config', () => {
   it('defaults when no file', () => expect(loadConfig(tmpDirWithGit()).config).toEqual(DEFAULT_CONFIG));
   it('DEFAULT_CONFIG values', () => {
     expect(DEFAULT_CONFIG.cacheTtlHours).toBe(48);
-    expect(DEFAULT_CONFIG.tiers).toEqual({ red: { enabled: true, severity: 'error' }, yellow: { enabled: true, severity: 'warning', days: 30 }, orange: { enabled: true, severity: 'information' } });
+    expect(DEFAULT_CONFIG.tiers).toEqual({ red: { enabled: true, severity: 'error' }, yellow: { enabled: true, severity: 'warning', days: 30 }, orange: { enabled: true, severity: 'information' }, eoss: { enabled: true, severity: 'warning', days: 90 } });
     expect(DEFAULT_CONFIG.apiBaseUrl).toBe('https://endoflife.date/api/v1');
   });
   it('parses snake_case TOML and merges over defaults', () => {
@@ -58,5 +58,15 @@ describe('config', () => {
     const r = loadConfig(d, { path: p });
     expect(r.config.cacheTtlHours).toBe(5);
     expect(r.path).toBe(p);
+  });
+});
+
+describe('tiers.eoss', () => {
+  it('parses [tiers.eoss] over defaults', () => {
+    const { config } = parseConfig('[tiers.eoss]\nseverity = "error"\ndays = 120\n', '/r/.eolrc.toml');
+    expect(config.tiers.eoss).toEqual({ enabled: true, severity: 'error', days: 120 });
+  });
+  it('rejects unknown eoss keys', () => {
+    expect(() => parseConfig('[tiers.eoss]\nweeks = 3\n', '/r/.eolrc.toml')).toThrow(/tiers\.eoss/);
   });
 });

@@ -74,6 +74,7 @@ export function parseConfig(text: string, path: string): LoadedConfig {
       red: { ...d.tiers.red, ...t.red },
       yellow: { ...d.tiers.yellow, ...t.yellow },
       orange: { ...d.tiers.orange, ...t.orange },
+      eoss: { ...d.tiers.eoss, ...t.eoss },
     },
     ignore,
   };

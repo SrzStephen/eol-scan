@@ -25,7 +25,17 @@
             "days": { "type": "integer", "minimum": 0, "default": 30 }
           }
         },
-        "orange": { "$ref": "#/$defs/tier" }
+        "orange": { "$ref": "#/$defs/tier" },
+        "eoss": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Standard support has ended (or ends within `days`) and only paid extended support remains. Disabling it reports these releases as red.",
+          "properties": {
+            "enabled": { "type": "boolean", "default": true },
+            "severity": { "$ref": "#/$defs/severity" },
+            "days": { "type": "integer", "minimum": 0, "default": 90 }
+          }
+        }
       }
     },
     "ignore": {

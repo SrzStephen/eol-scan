@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { buildCatalog } from '../src/catalog.js';
 import { classify } from '../src/classify.js';
 import { formatMessage, latestSupported, unknownMessage } from '../src/messages.js';
@@ -13,6 +13,7 @@ const tiers: TierConfig = {
   red: { enabled: true, severity: 'error' },
   yellow: { enabled: true, severity: 'warning', days: 30 },
   orange: { enabled: true, severity: 'information' },
+  eoss: { enabled: true, severity: 'warning', days: 90 },
 };
 function msg(p: string, c: string, source: Source, context: string): string {
   const product = cat.get(p)!;
@@ -58,4 +59,18 @@ it('orange with null eolFrom omits until', () => {
 it('unknown', () => {
   expect(unknownMessage('python', '9.9', 'Dockerfile FROM python:9.9', true)).toBe('Could not match python 9.9 to an endoflife.date release (Dockerfile FROM python:9.9).');
   expect(unknownMessage('myimage', '1.0', 'Dockerfile FROM myimage:1.0', false)).toBe('myimage is not tracked by endoflife.date (Dockerfile FROM myimage:1.0).');
+});
+
+describe('eoss messages', () => {
+  const r = (p: Partial<Release>): Release => ({ name: '1.33', codename: null, label: '1.33', releaseDate: '2025-05-29', isLts: false, isEol: false, eolFrom: '2026-07-29', eoesFrom: '2027-07-29', isMaintained: true, latest: null, ...p });
+  const m = (release: Release, extra: Partial<Parameters<typeof formatMessage>[0]> = {}): string =>
+    formatMessage({ product: 'amazon-eks', cycle: '1.33', source: 'iac', context: 'main.tf version 1.33', release, classification: classify(release, T, tiers, extra.extendedSupport ? { extendedSupport: extra.extendedSupport } : {}), ...extra });
+  it('names both dates when in extended support', () => expect(m(r({ isEol: true }))).toBe(
+    'amazon-eks 1.33 standard support ended on 2026-07-29; extended (paid) support until 2027-07-29 (main.tf version 1.33).'));
+  it('pre-warning names days until standard support ends', () => expect(m(r({ eolFrom: '2026-12-18', eoesFrom: '2027-12-18' }))).toBe(
+    'amazon-eks 1.33 standard support ends on 2026-12-18 (in 60 days); extended (paid) support until 2027-12-18 (main.tf version 1.33).'));
+  it('red after extended support', () => expect(m(r({ isEol: true, eoesFrom: '2026-01-01' }))).toBe(
+    'amazon-eks 1.33 extended support ended on 2026-01-01 (main.tf version 1.33).'));
+  it('declined names the reason', () => expect(m(r({ isEol: true }), { extendedSupport: 'declined', extendedSupportReason: 'upgrade_policy.support_type = STANDARD' })).toBe(
+    'amazon-eks 1.33 reached end of life on 2026-07-29; extended support declined via upgrade_policy.support_type = STANDARD (main.tf version 1.33).'));
 });

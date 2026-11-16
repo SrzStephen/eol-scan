@@ -8,7 +8,7 @@ import { allDetectors } from '../detectors/index.js';
 import type { Detector, Finding } from '../detectors/types.js';
 import { formatMessage, latestSupported, unknownMessage } from '../messages.js';
 import { matchCycle } from '../matcher.js';
-import type { Ecosystem, Range, Source, Tier } from '../types.js';
+import type { Ecosystem, ExtendedSupport, Range, Source, Tier } from '../types.js';
 import { collectFiles } from './collect.js';
 import { hasInlineIgnore } from './inline-ignore.js';
 import { resolvePrecedence } from './resolve.js';
@@ -22,7 +22,8 @@ export interface InventoryItem {
   detector: string; ecosystem: Ecosystem; name: string; rawVersion: string; version?: string; source: Source; context: string;
   file: string; range: Range; anchorFile: string; anchorRange: Range;
   product?: string; productLabel?: string; cycle?: string; releaseDate?: string; latestPatch?: string;
-  tier: Tier; kind?: 'eol' | 'eoas'; date?: string; daysUntil?: number;
+  tier: Tier; kind?: 'eol' | 'eoas' | 'eoes'; date?: string; until?: string; daysUntil?: number;
+  extendedSupport?: ExtendedSupport;
   message: string; link?: string;
   latest?: { cycle: string; eolFrom: string | null };
   ignoredBy?: { kind: 'config'; index: number; line: number; hasReason: boolean } | { kind: 'inline' };
@@ -88,7 +89,7 @@ export async function scan(opts: ScanOptions): Promise<ScanResult> {
         message: unknownMessage(f.name, f.rawVersion, f.context, product !== undefined),
       };
     } else {
-      const c = classify(release, today, config.tiers);
+      const c = classify(release, today, config.tiers, f.extendedSupport ? { extendedSupport: f.extendedSupport } : {});
       const latest = c.tier === 'ok' ? undefined : latestSupported(product, today);
       item = {
         id: `${anchorFile}:${anchorRange.start.line}:${product.name}:${f.version ?? f.rawVersion}`,
@@ -97,9 +98,13 @@ export async function scan(opts: ScanOptions): Promise<ScanResult> {
         tier: c.tier,
         ...(c.kind !== undefined ? { kind: c.kind } : {}),
         ...(c.date !== undefined ? { date: c.date } : {}),
+        ...(c.until !== undefined ? { until: c.until } : {}),
         ...(c.daysUntil !== undefined ? { daysUntil: c.daysUntil } : {}),
+        ...(f.extendedSupport ? { extendedSupport: f.extendedSupport } : {}),
         message: formatMessage({
           product: product.name, cycle: release.name, source: f.source, context: f.context,
+          ...(f.extendedSupport ? { extendedSupport: f.extendedSupport } : {}),
+          ...(f.extendedSupportReason ? { extendedSupportReason: f.extendedSupportReason } : {}),
           release, classification: c, ...(latest ? { latest } : {}),
         }),
         link: `https://endoflife.date/${product.name}`,
