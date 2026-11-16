@@ -321,7 +321,6 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
- "walkdir",
  "webpki-root-certs",
 ]
 

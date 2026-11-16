@@ -14,4 +14,5 @@ pub mod net_error;
 pub mod position;
 pub mod ranges;
 pub mod types;
+pub mod walk;
 pub mod yaml;

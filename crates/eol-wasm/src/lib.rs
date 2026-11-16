@@ -13,8 +13,6 @@
 //! `window/logMessage` error and an `eol/fatal` notification, then the trap surfaces in the worker,
 //! which tells the extension to restart it.
 
-pub mod walk;
-
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -31,7 +29,7 @@ use wasm_bindgen::prelude::*;
 use wasm_bindgen::JsCast;
 use wasm_bindgen_futures::JsFuture;
 
-use crate::walk::{DirFs, Kind};
+use eol_core::walk::{self, DirFs, Kind};
 
 /// Method of the notification sent when the server dies (panic or trap).
 pub const FATAL_NOTIFICATION: &str = "eol/fatal";

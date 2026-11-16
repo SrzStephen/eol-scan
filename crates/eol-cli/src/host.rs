@@ -4,8 +4,9 @@ use std::collections::HashMap;
 use std::sync::OnceLock;
 use std::time::Duration;
 
-use eol_core::host::{Headers, Host, HostError, ListPlan, Response, Timestamp};
+use eol_core::host::{Headers, Host, HostError, Response, Timestamp};
 use eol_core::net_error::NetError;
+use eol_core::walk::{self, DirFs, Kind};
 
 use crate::tls::{client_config, CertCode};
 
@@ -246,39 +247,9 @@ impl Host for NativeHost {
         read_text(std::path::Path::new(path)).map_err(HostError::Io)
     }
 
-    /// Walks each literal base directory of the positive globs, pruning directories that match a
-    /// negated glob, following symlinks (loops are skipped). Like tinyglobby/fdir with
-    /// `suppressErrors`, unreadable entries and a missing root are skipped, never an error.
+    /// See [`eol_core::walk`]: unreadable entries and a missing root are skipped, never an error.
     fn list_files(&self, globs: &[String]) -> eol_core::host::Result<Vec<String>> {
-        let plan = ListPlan::new(globs);
-        let mut out = Vec::new();
-        for base in &plan.bases {
-            let walk_root = if base.is_empty() {
-                ".".to_string()
-            } else {
-                base.clone()
-            };
-            let walker = walkdir::WalkDir::new(&walk_root)
-                .follow_links(true)
-                .min_depth(1)
-                .into_iter();
-            let walker = walker.filter_entry(|e| {
-                if !e.file_type().is_dir() {
-                    return true;
-                }
-                !plan.prune_dir(&join_rel(base, e.path(), &walk_root))
-            });
-            for entry in walker.flatten() {
-                if entry.file_type().is_dir() {
-                    continue;
-                }
-                let p = join_rel(base, entry.path(), &walk_root);
-                if plan.wants_file(&p) {
-                    out.push(p);
-                }
-            }
-        }
-        Ok(out)
+        Ok(walk::list_files(&StdFs, globs))
     }
 
     fn now(&self) -> Timestamp {
@@ -290,14 +261,40 @@ impl Host for NativeHost {
     }
 }
 
-/// `{base}{path relative to the walk root}` with `/` separators, echoing the base's spelling.
-fn join_rel(base: &str, path: &std::path::Path, walk_root: &str) -> String {
-    let rel = path.strip_prefix(walk_root).unwrap_or(path);
-    let rel: Vec<String> = rel
-        .components()
-        .map(|c| c.as_os_str().to_string_lossy().into_owned())
-        .collect();
-    format!("{base}{}", rel.join("/"))
+/// [`DirFs`] over `std::fs`.
+struct StdFs;
+
+impl DirFs for StdFs {
+    fn read_dir(&self, dir: &str) -> Result<Vec<(String, Kind)>, String> {
+        let entries = std::fs::read_dir(dir).map_err(|e| e.to_string())?;
+        Ok(entries
+            .flatten()
+            .filter_map(|e| {
+                let t = e.file_type().ok()?;
+                let kind = if t.is_symlink() {
+                    // Follow the link; a broken one is left out.
+                    match std::fs::metadata(e.path()).ok()? {
+                        m if m.is_dir() => Kind::LinkDir,
+                        m if m.is_file() => Kind::File,
+                        _ => return None,
+                    }
+                } else if t.is_dir() {
+                    Kind::Dir
+                } else if t.is_file() {
+                    Kind::File
+                } else {
+                    return None;
+                };
+                Some((e.file_name().to_string_lossy().into_owned(), kind))
+            })
+            .collect())
+    }
+
+    fn real_path(&self, path: &str) -> Result<String, String> {
+        std::fs::canonicalize(path)
+            .map(|p| p.to_string_lossy().into_owned())
+            .map_err(|e| e.to_string())
+    }
 }
 
 #[cfg(test)]

@@ -1,10 +1,10 @@
-//! `Host::list_files` over two tiny JS primitives (`readDir`, `realPath`), walking exactly like the
-//! native CLI host (walkdir with `follow_links`): the same [`ListPlan`] decides what to walk, prune
-//! and report; symlinked directories are followed unless they loop back to an ancestor; unreadable
-//! directories and broken links are skipped silently. The walk is iterative, so a deep tree cannot
-//! overflow the small WASM stack.
+//! The directory walk behind every filesystem [`crate::host::Host::list_files`], over two
+//! primitives ([`DirFs`]) that the native CLI and the WASM host each implement: [`ListPlan`]
+//! decides what to walk, prune and report; symlinked directories are followed unless they loop back
+//! to an ancestor; unreadable directories and broken links are skipped silently. The walk is
+//! iterative, so a deep tree cannot overflow the small WASM stack.
 
-use eol_core::host::ListPlan;
+use crate::host::ListPlan;
 
 /// One directory entry, with symlinks already resolved by the host.
 #[derive(Debug, Clone, PartialEq, Eq)]
