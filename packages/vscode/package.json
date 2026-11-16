@@ -102,6 +102,10 @@
     "workspaceContains:**/playbook*.{yml,yaml}",
     "workspaceContains:**/meta/runtime.{yml,yaml}",
     "workspaceContains:**/*.{yml,yaml}",
+    "workspaceContains:**/*.bicep",
+    "workspaceContains:**/azuredeploy.json",
+    "workspaceContains:**/*.arm.json",
+    "workspaceContains:**/mainTemplate.json",
     "workspaceContains:**/.eolrc.toml",
     "onView:eol.tree"
   ],

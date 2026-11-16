@@ -115,6 +115,22 @@
       { "attr": "frameworks.ruby", "product": "ruby", "normalise": "appStack" }
     ]
   },
+  "arm": {
+    "Microsoft.ContainerService/managedClusters": [
+      {
+        "attr": "properties.kubernetesVersion", "product": "azure-kubernetes-service", "normalise": "majorMinor",
+        "extended": { "attr": "properties.supportPlan", "enrolled": ["AKSLongTermSupport"], "default": "declined", "defaultReason": "supportPlan is not AKSLongTermSupport" }
+      },
+      { "attr": "properties.agentPoolProfiles.orchestratorVersion", "list": true, "product": "azure-kubernetes-service", "normalise": "majorMinor" }
+    ],
+    "Microsoft.ContainerService/managedClusters/agentPools": [{ "attr": "properties.orchestratorVersion", "product": "azure-kubernetes-service", "normalise": "majorMinor" }],
+    "Microsoft.DBforPostgreSQL/flexibleServers": [{ "attr": "properties.version", "product": "azure-database-for-postgresql", "normalise": "major" }],
+    "Microsoft.DBforPostgreSQL/servers": [{ "attr": "properties.version", "product": "azure-database-for-postgresql", "normalise": "major" }],
+    "Microsoft.DBforMySQL/flexibleServers": [{ "attr": "properties.version", "product": "azure-database-for-mysql", "normalise": "majorMinor" }],
+    "Microsoft.Web/sites": "@armSite",
+    "Microsoft.Web/sites/slots": "@armSite",
+    "Microsoft.Web/sites/config": "@armSiteConfig"
+  },
   "shared": {
     "appStack": [
       { "attr": "site_config.application_stack.python_version", "product": "python", "normalise": "appStack" },
@@ -122,6 +138,28 @@
       { "attr": "site_config.application_stack.dotnet_version", "product": "dotnet", "normalise": "appStack" },
       { "attr": "site_config.application_stack.java_version", "product": "microsoft-build-of-openjdk", "normalise": "appStack" },
       { "attr": "site_config.application_stack.php_version", "product": "php", "normalise": "appStack" }
+    ],
+    "armSite": [
+      { "attr": "properties.siteConfig.linuxFxVersion", "prefix": {
+        "PYTHON|": ["python", "appStack"], "NODE|": ["nodejs", "appStack"], "PHP|": ["php", "appStack"], "RUBY|": ["ruby", "appStack"],
+        "DOTNETCORE|": ["dotnet", "appStack"], "JAVA|": ["microsoft-build-of-openjdk", "javaStack"]
+      } },
+      { "attr": "properties.siteConfig.pythonVersion", "product": "python", "normalise": "appStack" },
+      { "attr": "properties.siteConfig.nodeVersion", "product": "nodejs", "normalise": "appStack" },
+      { "attr": "properties.siteConfig.phpVersion", "product": "php", "normalise": "appStack" },
+      { "attr": "properties.siteConfig.javaVersion", "product": "microsoft-build-of-openjdk", "normalise": "javaStack" },
+      { "attr": "properties.siteConfig.netFrameworkVersion", "product": "dotnet", "normalise": "dotnetCore" }
+    ],
+    "armSiteConfig": [
+      { "attr": "properties.linuxFxVersion", "prefix": {
+        "PYTHON|": ["python", "appStack"], "NODE|": ["nodejs", "appStack"], "PHP|": ["php", "appStack"], "RUBY|": ["ruby", "appStack"],
+        "DOTNETCORE|": ["dotnet", "appStack"], "JAVA|": ["microsoft-build-of-openjdk", "javaStack"]
+      } },
+      { "attr": "properties.pythonVersion", "product": "python", "normalise": "appStack" },
+      { "attr": "properties.nodeVersion", "product": "nodejs", "normalise": "appStack" },
+      { "attr": "properties.phpVersion", "product": "php", "normalise": "appStack" },
+      { "attr": "properties.javaVersion", "product": "microsoft-build-of-openjdk", "normalise": "javaStack" },
+      { "attr": "properties.netFrameworkVersion", "product": "dotnet", "normalise": "dotnetCore" }
     ]
   }
 }

@@ -41,6 +41,13 @@ const NORMALISE: Record<string, (v: string) => string | undefined> = {
     const s = v.trim().replace(/^[~^]/, '').replace(/^v/i, '').replace(/-lts$/i, '').replace(/\.x$/i, '');
     return /^\d/.test(s) ? s : undefined;
   },
+  /** App Service Java stacks: `17-java17`, `8-jre8`, `1.8` (Java 8). */
+  javaStack: (v) => /^(?:1\.)?(\d+)/.exec(v.trim().replace(/^[~^]/, ''))?.[1],
+  /** `netFrameworkVersion`: `v6.0` is .NET 6; `v4.0` is the classic CLR flag, not a .NET release. */
+  dotnetCore: (v) => {
+    const m = /^v?(\d+)\.(\d+)/i.exec(v.trim());
+    return m && Number(m[1]) >= 5 ? `${m[1]}.${m[2]}` : undefined;
+  },
 };
 
 const BEANSTALK_LANG: [RegExp, string][] = [
@@ -72,6 +79,12 @@ function rowsFor(format: IacFormat, type: string): Row[] {
   if (r === undefined) return [];
   if (typeof r === 'string') return (table.shared as unknown as Record<string, Row[]>)[r.slice(1)] ?? [];
   return r;
+}
+
+/** The table's spelling of a resource type; ARM and Bicep type names are case-insensitive. */
+export function canonicalType(format: IacFormat, type: string): string {
+  const want = type.toLowerCase();
+  return Object.keys((table as unknown as Record<string, Record<string, Rows>>)[format] ?? {}).find((k) => k.toLowerCase() === want) ?? type;
 }
 
 export function hasResource(format: IacFormat, type: string): boolean {
@@ -116,7 +129,7 @@ export function matchResource(format: IacFormat, type: string, get: Getter): Iac
         candidates.push(...beanstalk(raw.text));
       } else if (row.prefix) {
         for (const [p, [product, n]] of Object.entries(row.prefix)) {
-          if (raw.text.startsWith(p)) candidates.push({ product, version: NORMALISE[n]!(raw.text.slice(p.length)) });
+          if (raw.text.toUpperCase().startsWith(p.toUpperCase())) candidates.push({ product, version: NORMALISE[n]!(raw.text.slice(p.length)) });
         }
       } else if (row.by && row.products) {
         const key = (first(get(row.by))?.text ?? row.byDefault)?.trim().toLowerCase();
