@@ -2,7 +2,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { Diagnostic } from 'vscode-languageserver/node';
 import {
   allDetectors, ConfigError, loadConfig, scan,
-  type Catalog, type Config, type ConfigWarning, type InventoryItem, type ScanError, type Severity,
+  type Catalog, type Config, type ConfigWarning, type InventoryItem, type ReportTier, type ScanError, type Severity,
 } from '@eol-scan/core';
 import { configDiagnostics, toDiagnostics } from './diagnostics.js';
 
@@ -55,13 +55,13 @@ export async function scanFolder(f: FolderState, catalog: Catalog, today: string
   f.errors = r.errors;
 }
 
-export function severitiesFor(f: FolderState, override: Partial<Record<'red' | 'yellow' | 'orange', Severity>> | undefined): Record<'red' | 'yellow' | 'orange', Severity> {
+export function severitiesFor(f: FolderState, override: Partial<Record<ReportTier, Severity>> | undefined): Record<ReportTier, Severity> {
   const t = f.config.tiers;
-  return { red: override?.red ?? t.red.severity, yellow: override?.yellow ?? t.yellow.severity, orange: override?.orange ?? t.orange.severity };
+  return { red: override?.red ?? t.red.severity, eoss: override?.eoss ?? t.eoss.severity, yellow: override?.yellow ?? t.yellow.severity, orange: override?.orange ?? t.orange.severity };
 }
 
 /** All diagnostics for a folder keyed by file URI, plus empty arrays for URIs that dropped out since the last publish. */
-export function folderDiagnostics(f: FolderState, override: Partial<Record<'red' | 'yellow' | 'orange', Severity>> | undefined): Map<string, Diagnostic[]> {
+export function folderDiagnostics(f: FolderState, override: Partial<Record<ReportTier, Severity>> | undefined): Map<string, Diagnostic[]> {
   const map = toDiagnostics(f.items, f.uri, severitiesFor(f, override), f.config.unrecognised);
   if (f.configPath !== undefined) {
     const cd = configDiagnostics(f.configError, f.configWarnings);

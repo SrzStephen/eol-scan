@@ -36,7 +36,7 @@ describe('toDiagnostics', () => {
   });
 
   it('severity overrides apply', () => {
-    const map = toDiagnostics(all, 'file:///r', { red: 'hint', yellow: 'error', orange: 'warning' }, 'off');
+    const map = toDiagnostics(all, 'file:///r', { red: 'hint', yellow: 'error', orange: 'warning', eoss: 'information' }, 'off');
     expect(map.get('file:///r/.nvmrc')![0]!.severity).toBe(DiagnosticSeverity.Hint);
     expect(map.get('file:///r/docker-compose.yml')![0]!.severity).toBe(DiagnosticSeverity.Error);
     expect(map.get('file:///r/.python-version')![0]!.severity).toBe(DiagnosticSeverity.Warning);
@@ -74,5 +74,11 @@ describe('configDiagnostics', () => {
     }
     const lineOnly = configDiagnostics(new ConfigError('bad', '/r/.eolrc.toml', 1), []);
     expect(lineOnly[0]!.range.end.character).toBeLessThanOrEqual(2147483647);
+  });
+
+  it('maps eoss to EOL004 with its configured severity', () => {
+    const eoss = { ...yellowItem, id: 'eoss', tier: 'eoss' as const, anchorFile: 'main.tf', file: 'main.tf' };
+    const map = toDiagnostics([eoss], 'file:///r', DEFAULT_SEVERITIES, 'off');
+    expect(map.get('file:///r/main.tf')![0]).toMatchObject({ severity: DiagnosticSeverity.Warning, code: 'EOL004' });
   });
 });

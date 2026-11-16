@@ -201,6 +201,15 @@
         }
       },
       {
+        "id": "eol.eossColor",
+        "description": "Items on paid extended support only (standard support has ended)",
+        "defaults": {
+          "dark": "#a371f7",
+          "light": "#8250df",
+          "highContrast": "#a371f7"
+        }
+      },
+      {
         "id": "eol.yellowColor",
         "description": "Items whose security support ends soon",
         "defaults": {
@@ -223,6 +232,17 @@
           ],
           "default": "error",
           "description": "Diagnostic severity for expired items."
+        },
+        "eol.severity.eoss": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning",
+            "information",
+            "hint"
+          ],
+          "default": "warning",
+          "description": "Diagnostic severity for items whose standard support has ended and only paid extended support remains."
         },
         "eol.severity.yellow": {
           "type": "string",

@@ -14,6 +14,7 @@ type GroupNode = Extract<Node, { kind: 'group' }>;
 
 const TIER_GROUPS: { tier: Tier; label: string; collapsed?: boolean }[] = [
   { tier: 'red', label: 'End of life' },
+  { tier: 'eoss', label: 'Extended support only' },
   { tier: 'yellow', label: 'Expiring soon' },
   { tier: 'orange', label: 'Active support ended' },
   { tier: 'ok', label: 'Supported', collapsed: true },
@@ -89,6 +90,12 @@ function milestone(item: InventoryItem, now: string): string {
   switch (item.tier) {
     case 'red':
       return item.date ? `EOL ${item.date} (${ageString(item.date, now)})` : 'EOL';
+    case 'eoss': {
+      const std = item.daysUntil !== undefined
+        ? `Standard support ends ${item.date} (in ${item.daysUntil} days)`
+        : item.date ? `Standard support ended ${item.date}` : 'Standard support ended';
+      return item.until ? `${std} · extended until ${item.until}` : std;
+    }
     case 'yellow':
       return item.date ? `EOL ${item.date}${item.daysUntil !== undefined ? ` (in ${item.daysUntil} days)` : ''}` : 'EOL soon';
     case 'orange':
@@ -123,8 +130,8 @@ export function upgradeSuggestion(item: InventoryItem): string | undefined {
   return `Upgrade ${from} → ${item.latest.cycle}${item.latest.eolFrom ? ` (supported until ${item.latest.eolFrom})` : ''}`;
 }
 
-export function badgeFor(c: { red: number; yellow: number }): { value: number; tooltip: string } {
-  return { value: c.red + c.yellow, tooltip: `${c.red} end of life, ${c.yellow} expiring soon` };
+export function badgeFor(c: { red: number; yellow: number; eoss: number }): { value: number; tooltip: string } {
+  return { value: c.red + c.eoss + c.yellow, tooltip: `${c.red} end of life, ${c.eoss} extended support only, ${c.yellow} expiring soon` };
 }
 
 const DEFAULT_CACHE_TTL_HOURS = 48;
@@ -153,7 +160,7 @@ export interface StateStore {
   update(key: string, value: unknown): PromiseLike<void>;
 }
 const GROUP_BY_KEY = 'eol.groupBy';
-const ICON_COLOR: Partial<Record<Tier, string>> = { red: 'eol.redColor', yellow: 'eol.yellowColor', orange: 'eol.orangeColor' };
+const ICON_COLOR: Partial<Record<Tier, string>> = { red: 'eol.redColor', eoss: 'eol.eossColor', yellow: 'eol.yellowColor', orange: 'eol.orangeColor' };
 
 export class EolTreeProvider implements vscode.TreeDataProvider<Node>, vscode.Disposable {
   private readonly emitter = new vscode.EventEmitter<Node | undefined>();

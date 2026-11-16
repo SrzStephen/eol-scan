@@ -14,15 +14,15 @@ const catalog = { stale: false };
 describe('InventoryStore', () => {
   it('counts exclude ignored and unknown', () => {
     const store = new InventoryStore();
-    expect(store.counts()).toEqual({ red: 0, yellow: 0, orange: 0 });
+    expect(store.counts()).toEqual({ red: 0, yellow: 0, orange: 0, eoss: 0 });
     store.set({
       folders: [
         { uri: 'file:///a', name: 'a', errors: [], items: [item('r1', 'red'), item('y1', 'yellow'), item('y2', 'yellow'), item('ok', 'ok'), item('u', 'unknown'), item('ri', 'red', { ignoredBy: { kind: 'inline' } })] },
-        { uri: 'file:///b', name: 'b', errors: [], items: [item('o1', 'orange'), item('r2', 'red'), item('oi', 'orange', { ignoredBy: { kind: 'config', index: 0, line: 1, hasReason: false } })] },
+        { uri: 'file:///b', name: 'b', errors: [], items: [item('o1', 'orange'), item('r2', 'red'), item('e1', 'eoss'), item('oi', 'orange', { ignoredBy: { kind: 'config', index: 0, line: 1, hasReason: false } })] },
       ],
       catalog,
     });
-    expect(store.counts()).toEqual({ red: 2, yellow: 2, orange: 1 });
+    expect(store.counts()).toEqual({ red: 2, yellow: 2, orange: 1, eoss: 1 });
   });
 
   it('itemsForFile matches anchorFile under folder uri', () => {

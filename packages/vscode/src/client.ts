@@ -3,17 +3,10 @@ import * as vscode from 'vscode';
 import { LanguageClient, Trace, TransportKind, type LanguageClientOptions, type ServerOptions } from 'vscode-languageclient/node';
 import { dropServerIgnoreAction } from './code-action-filter.js';
 import type { InventoryStore } from './inventory-store.js';
+import { displaySettingsFrom } from './settings.js';
 
 export function readDisplaySettings(): DisplaySettings {
-  const cfg = vscode.workspace.getConfiguration('eol');
-  return {
-    severity: {
-      red: cfg.get('severity.red', 'error'),
-      yellow: cfg.get('severity.yellow', 'warning'),
-      orange: cfg.get('severity.orange', 'information'),
-    },
-    offline: cfg.get('offline', false),
-  } as DisplaySettings;
+  return displaySettingsFrom(vscode.workspace.getConfiguration('eol'));
 }
 
 const TRACE: Record<string, Trace> = { off: Trace.Off, messages: Trace.Messages, verbose: Trace.Verbose };
