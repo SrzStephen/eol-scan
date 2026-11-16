@@ -11,6 +11,14 @@ export interface Catalog {
 
 const aliases = aliasData as unknown as Record<string, Record<string, string> | Record<string, Record<string, string>>>;
 
+/** purl type → scannable Ecosystem; null = recognised but not a dependency ecosystem we scan (OS packages, installers, SCM). */
+export const PURL_TYPE_ECOSYSTEM: Record<string, Ecosystem | null> = {
+  npm: 'npm', pypi: 'pypi', gem: 'gem', composer: 'composer', maven: 'maven', nuget: 'nuget', golang: 'golang', docker: 'docker',
+  oci: null, github: null, generic: null, swid: null,
+  deb: null, rpm: null, apk: null, alpm: null,
+  brew: null, chocolatey: null, scoop: null, winget: null,
+};
+
 /** 'pkg:<type>/<namespace/name>': lower-cased, %40 decoded, qualifiers/version/subpath stripped, docker 'library/' removed. */
 export function normalisePurl(purl: string): string {
   let s = purl.trim().replace(/^pkg:\/*/i, '');
