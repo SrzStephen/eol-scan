@@ -1,4 +1,4 @@
-//! Port of `classify.ts`. Red -> yellow -> orange, first match wins; a disabled match yields ok.
+//! Red -> yellow -> orange, first match wins; a disabled match yields ok.
 
 use crate::dates::days_between;
 use crate::types::{ClassKind, Classification, Release, Tier, TierConfig};

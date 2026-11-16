@@ -1,4 +1,4 @@
-//! Port of `packages/cli/src/lsp/diagnostics.ts`.
+//! Inventory items and config problems as LSP diagnostics, per file URI.
 
 use eol_core::config::{ConfigError, ConfigWarning, Unrecognised};
 use eol_core::engine::InventoryItem;

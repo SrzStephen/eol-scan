@@ -1,4 +1,4 @@
-//! Port of `detectors/gradle.ts`: Java toolchain, `sourceCompatibility` and the Spring Boot plugin.
+//! Java toolchain, `sourceCompatibility` and the Spring Boot plugin.
 
 use super::types::{DetectContext, DetectResult, Detector, Finding, SourceFile};
 use super::util::java_version::{blank_delimited, blank_to_eol, java_finding};

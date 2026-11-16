@@ -1,4 +1,4 @@
-//! Port of `detectors/dotnet-project.ts`: `TargetFramework(s)` in project files.
+//! `TargetFramework(s)` in project files.
 //!
 //! Malformed XML is an error (`Invalid XML: ...`), like the TS detector throwing.
 

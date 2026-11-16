@@ -1,4 +1,4 @@
-//! The eol-scan language server (port of `packages/cli/src/lsp`).
+//! The eol-scan language server.
 //!
 //! The core ([`Server`]) is transport-agnostic and builds for `wasm32-unknown-unknown`: it handles
 //! one `lsp_server::Message` per [`Server::handle`] call and emits messages through a callback;

@@ -1,4 +1,4 @@
-//! Port of `packages/cli/src/run.ts`: the `eol-scan` entry point with injectable I/O.
+//! The `eol-scan` entry point with injectable I/O.
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;

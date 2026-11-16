@@ -1,4 +1,4 @@
-//! Port of `util/manifest-anchor.ts`: where a locked dependency is declared in a sibling manifest.
+//! Where a locked dependency is declared in a sibling manifest.
 //!
 //! The TS version re-reads and re-scans the manifest for every lock entry. Here each manifest is
 //! indexed once per detector run ([`ManifestAnchors`]) so a lockfile with many entries stays

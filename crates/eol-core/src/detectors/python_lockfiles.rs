@@ -1,4 +1,4 @@
-//! Port of `detectors/python-lockfiles.ts`: `uv.lock`, `poetry.lock`, `Pipfile.lock` and pinned
+//! `uv.lock`, `poetry.lock`, `Pipfile.lock` and pinned
 //! `requirements*.txt` lines. Lock findings anchor on `pyproject.toml` or a sibling
 //! `requirements.txt` when the package is declared there.
 

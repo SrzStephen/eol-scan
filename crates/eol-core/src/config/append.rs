@@ -1,4 +1,4 @@
-//! Port of `config/append.ts`. Pure text append, so existing formatting and comments are untouched.
+//! Pure text append, so existing formatting and comments are untouched.
 
 use super::SCHEMA_URL;
 

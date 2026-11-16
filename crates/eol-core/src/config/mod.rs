@@ -1,5 +1,5 @@
-//! Port of `config/load.ts` (the pure parts: parse + validate + merge over defaults).
-//! File discovery and reading belong to the host.
+//! `.eolrc.toml`: parse, validate and merge over the defaults. File discovery and reading belong
+//! to the host.
 
 pub mod append;
 pub mod defaults;

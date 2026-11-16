@@ -1,4 +1,4 @@
-//! Port of `packages/cli/src/format/table.ts`.
+//! The `--format table` report: findings grouped by tier and headline, for a terminal.
 
 use std::cmp::Ordering;
 use std::collections::HashMap;

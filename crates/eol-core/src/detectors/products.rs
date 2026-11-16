@@ -1,8 +1,6 @@
-//! Every endoflife.date product id hard-coded in the detectors (port of `products.ts`).
+//! Every endoflife.date product id hard-coded in the detectors.
 //! Hand-maintained; `tests/check_aliases.rs` fails if a detector source uses a catalog product id
 //! that is missing here. The nightly alias check verifies they still exist.
-//!
-//! Tasks 8/9: add the product ids their detectors use.
 
 pub const DETECTOR_PRODUCTS: &[&str] = &[
     "nodejs",

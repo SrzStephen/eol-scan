@@ -1,4 +1,5 @@
-//! Port of `catalog.ts` and the pure part of `scripts/check-aliases.mjs`.
+//! The endoflife.date catalog: products by name, alias resolution, codenames, and the alias-table
+//! check the nightly job runs.
 
 use std::collections::{HashMap, HashSet};
 

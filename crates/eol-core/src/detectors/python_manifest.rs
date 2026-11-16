@@ -1,4 +1,4 @@
-//! Port of `detectors/python-manifest.ts`: `pyproject.toml` (`requires-python`, PEP 621
+//! `pyproject.toml` (`requires-python`, PEP 621
 //! `dependencies`, `[tool.poetry.dependencies]`).
 //!
 //! The TOML itself is parsed with the `toml` crate; positions come from scanning the source

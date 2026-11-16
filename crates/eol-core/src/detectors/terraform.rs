@@ -1,4 +1,4 @@
-//! Port of `detectors/terraform.ts`: `required_version`, Lambda runtimes, RDS engine versions and
+//! `required_version`, Lambda runtimes, RDS engine versions and
 //! EKS versions in `*.tf` files. A line-based scan (no HCL parser), like the TS detector.
 
 use std::collections::HashMap;

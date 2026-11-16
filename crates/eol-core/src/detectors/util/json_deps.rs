@@ -1,4 +1,4 @@
-//! Port of `util/json-deps.ts`: string-valued members of top-level JSON sections, with offsets.
+//! String-valued members of top-level JSON sections, with offsets.
 
 use super::line_index::LineIndex;
 use crate::detectors::jsonc::{parse_json, Kind, Node};

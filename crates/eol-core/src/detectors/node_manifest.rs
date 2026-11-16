@@ -1,4 +1,4 @@
-//! Port of `detectors/node-manifest.ts`: `package.json` engines and dependencies.
+//! `package.json` engines and dependencies.
 
 use super::types::{DetectContext, DetectResult, Detector, SourceFile};
 use super::util::json_deps::{json_entries, range_finding, EntryKind};

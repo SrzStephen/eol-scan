@@ -1,4 +1,4 @@
-//! Port of `detectors/yaml-images.ts`: `services.*.image` in compose files, `image:` keys and Helm
+//! `services.*.image` in compose files, `image:` keys and Helm
 //! `repository`/`tag` pairs in other YAML.
 
 use std::collections::HashMap;

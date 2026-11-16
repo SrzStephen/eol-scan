@@ -1,4 +1,4 @@
-//! Port of `detectors/nuget-lockfile.ts`: direct dependencies of a `packages.lock.json`.
+//! Direct dependencies of a `packages.lock.json`.
 
 use super::types::{DetectContext, DetectResult, Detector, Finding, SourceFile};
 use super::util::json_deps::parse_checked;

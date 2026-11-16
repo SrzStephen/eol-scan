@@ -1,4 +1,4 @@
-//! Port of `detectors/image-ref.ts`: parse container image references.
+//! Parse container image references.
 
 use super::types::Finding;
 use super::util::re;

@@ -1,4 +1,4 @@
-//! Port of `packages/cli/src/lsp/workspace.ts`: per-folder state, config reload, scanning and the
+//! Per-folder state, config reload, scanning and the
 //! diagnostics bookkeeping that clears stale publishes.
 
 use eol_core::catalog::Catalog;

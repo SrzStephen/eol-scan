@@ -1,4 +1,4 @@
-//! Port of `detectors/util/java-version.ts`.
+//! Java version normalisation and findings shared by the Maven and Gradle detectors.
 
 use super::line_index::LineIndex;
 use super::{js_trim, re};

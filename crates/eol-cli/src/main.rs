@@ -1,4 +1,4 @@
-//! `eol-scan` binary (port of `packages/cli/src/scan-main.ts`).
+//! The `eol-scan` binary.
 
 use std::collections::HashMap;
 use std::io::{IsTerminal, Write};

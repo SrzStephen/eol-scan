@@ -112,9 +112,8 @@ impl From<crate::yaml::YamlError> for DetectError {
 
 pub type DetectResult = Result<Vec<Finding>, DetectError>;
 
-/// `globs` are `globset` patterns (compile with `literal_separator(true)`; see
-/// [`super::matches_path`]). Where the TS glob used the picomatch extglob `y?(a)ml`, the Rust
-/// list has one pattern per spelling.
+/// `globs` are [`crate::glob::PathMatcher`] patterns. globset has no extglobs such as `y?(a)ml`,
+/// so a list has one pattern per spelling (`*.yml` and `*.yaml`).
 ///
 /// `Send + Sync` so a compiled registry can be shared ([`super::default_registry`]).
 pub trait Detector: Send + Sync {

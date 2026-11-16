@@ -1,4 +1,4 @@
-//! Port of `messages.ts`. User-visible copy: keep strings byte-identical to the TS version.
+//! User-visible copy: keep strings byte-identical to the TS version.
 
 use crate::classify::classify;
 use crate::types::{

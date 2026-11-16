@@ -1,4 +1,4 @@
-//! Port of `config/ignore.ts`. Globs follow picomatch `{ dot: true }` for the common cases.
+//! Globs follow picomatch `{ dot: true }` for the common cases.
 
 use super::IgnoreRule;
 use crate::glob::PathMatcher;

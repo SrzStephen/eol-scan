@@ -1,4 +1,4 @@
-//! Port of `engine/scan.ts`: collect files, run detectors, resolve products and precedence,
+//! Collect files, run detectors, resolve products and precedence,
 //! classify, apply ignores, sort.
 
 use std::cell::RefCell;
@@ -9,7 +9,8 @@ use serde::ser::SerializeMap;
 use serde::{Deserialize, Serialize, Serializer};
 
 use super::collect::{collect_files, Root};
-use super::{has_inline_ignore, js_cmp, resolve_precedence};
+use super::inline_ignore::{inline_ignored, line_at, line_starts};
+use super::{js_cmp, resolve_precedence};
 use crate::catalog::Catalog;
 use crate::classify::classify;
 use crate::config::ignore::{match_ignore, IgnoreKey};
@@ -255,14 +256,34 @@ enum Loaded {
     TooLarge,
 }
 
-/// Root-relative file reads through the host, each file read at most once per scan (TS `textCache`).
+/// Root-relative file reads through the host, each file read at most once per scan.
 struct Files<'a> {
     host: &'a dyn Host,
     root: Root,
     cache: RefCell<HashMap<String, Rc<Loaded>>>,
+    /// Line starts of anchor files, for the inline-ignore check of each item.
+    line_starts: RefCell<HashMap<String, Rc<[usize]>>>,
 }
 
 impl Files<'_> {
+    /// Whether the item anchored at `line` of `rel` carries an `eol-ignore` comment.
+    fn inline_ignored(&self, rel: &str, line: u32) -> bool {
+        let Loaded::Text(text) = &*self.get(rel) else {
+            return false;
+        };
+        let starts = self
+            .line_starts
+            .borrow_mut()
+            .entry(rel.to_string())
+            .or_insert_with(|| line_starts(text).into())
+            .clone();
+        let line = line as usize;
+        inline_ignored(
+            line_at(text, &starts, line),
+            line.checked_sub(1).map(|n| line_at(text, &starts, n)),
+        )
+    }
+
     fn get(&self, rel: &str) -> Rc<Loaded> {
         if let Some(l) = self.cache.borrow().get(rel) {
             return l.clone();
@@ -316,6 +337,7 @@ pub fn scan_with(host: &dyn Host, opts: &ScanOptions, registry: &Registry) -> Sc
         host,
         root: Root::new(root),
         cache: RefCell::new(HashMap::new()),
+        line_starts: RefCell::new(HashMap::new()),
     };
 
     let mut findings: Vec<Finding> = Vec::new();
@@ -473,10 +495,7 @@ fn to_item(
         }
     }
 
-    let inline = match &*files.get(&item.anchor_file) {
-        Loaded::Text(t) => has_inline_ignore(t, item.anchor_range.start.line),
-        _ => false,
-    };
+    let inline = files.inline_ignored(&item.anchor_file, item.anchor_range.start.line);
     if inline {
         item.ignored_by = Some(IgnoredBy::Inline);
     } else if let Some(rule) = match_ignore(

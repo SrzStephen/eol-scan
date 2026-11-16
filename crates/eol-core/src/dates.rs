@@ -1,4 +1,4 @@
-//! Port of `dates.ts`. Core never reads the clock: callers pass local calendar fields.
+//! Core never reads the clock: callers pass local calendar fields.
 
 /// `YYYY-MM-DD` from local calendar fields (month 1-12), zero padded (year to 4 digits).
 pub fn format_iso(year: i32, month: u32, day: u32) -> String {

@@ -1,4 +1,4 @@
-//! Port of `packages/cli/src/lsp/code-actions.ts`. Diagnostics come from the client as JSON and are
+//! Diagnostics come from the client as JSON and are
 //! echoed back unchanged in each action's `diagnostics`.
 
 use serde_json::{json, Map, Value};

@@ -1,5 +1,6 @@
-//! Port of `packages/core/src/protocol.ts` (the custom LSP surface the extension uses) plus the few
-//! standard LSP shapes the server emits. JSON field names and optionality match the TS types.
+//! The custom LSP surface the extension uses (`eol/inventory`, commands, diagnostic data), plus
+//! the few standard LSP shapes the server reads and emits. JSON field names and optionality are
+//! part of the contract with the extension.
 
 use eol_core::engine::{InventoryItem, ScanError};
 use eol_core::types::{Range, Severity, Tier};

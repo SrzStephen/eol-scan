@@ -1,4 +1,4 @@
-//! Port of `detectors/serverless-sam.ts`: Lambda `runtime` in `serverless.yml` and `Runtime` in
+//! Lambda `runtime` in `serverless.yml` and `Runtime` in
 //! SAM / CloudFormation templates.
 //!
 //! CloudFormation short-form tags (`!Ref`, `!Sub`, ...) parse as tagged nodes and are never

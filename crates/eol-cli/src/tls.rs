@@ -1,5 +1,5 @@
-//! Port of `packages/core/src/net/tls.ts` (trust-source assembly, same warnings and errors), plus
-//! the rustls side: a client config on the platform verifier that trusts the assembled bundle, and
+//! TLS trust: the CA bundle assembled from the system store, `SSL_CERT_FILE` and `SSL_CERT_DIR`
+//! (with their warnings and errors), plus the rustls side: a client config on the platform verifier that trusts the assembled bundle, and
 //! the mapping of certificate failures onto the OpenSSL-style codes Node reports, so that
 //! [`eol_core::net_error::describe_network_error`] keeps its hint.
 

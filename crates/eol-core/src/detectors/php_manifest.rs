@@ -1,4 +1,4 @@
-//! Port of `detectors/php-manifest.ts`: `composer.json` `require` / `require-dev`.
+//! `composer.json` `require` / `require-dev`.
 
 use super::types::{DetectContext, DetectResult, Detector, SourceFile};
 use super::util::json_deps::{json_entries, range_finding, EntryKind};

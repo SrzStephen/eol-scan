@@ -1,4 +1,4 @@
-//! Port of `detectors/gitlab-ci.ts`: `image`/`services` of `.gitlab-ci.yml` and its local includes.
+//! `image`/`services` of `.gitlab-ci.yml` and its local includes.
 
 use std::collections::{HashMap, HashSet};
 

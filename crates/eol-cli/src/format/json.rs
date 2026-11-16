@@ -1,4 +1,4 @@
-//! Port of `packages/cli/src/format/json.ts`.
+//! The `--format json` report: the scan result with a version and catalog metadata.
 
 use eol_core::engine::{InventoryItem, ScanError, ScanResult};
 use serde::Serialize;

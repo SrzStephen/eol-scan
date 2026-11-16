@@ -1,4 +1,4 @@
-//! Port of `detectors/php-lockfile.ts`: `composer.lock` packages.
+//! `composer.lock` packages.
 
 use super::types::{DetectContext, DetectResult, Detector, Finding, SourceFile};
 use super::util::json_deps::parse_checked;

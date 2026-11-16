@@ -1,4 +1,4 @@
-//! Port of `ranges.ts`: the lowest version a dependency range admits.
+//! The lowest version a dependency range admits.
 //!
 //! The npm flavor re-implements the subset of node-semver (`validRange` / `minVersion`) the TS
 //! code relies on, since no semver crate is allowed in core.

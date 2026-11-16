@@ -1,4 +1,4 @@
-//! Port of `detectors/devcontainer.ts`: the root `image` of a devcontainer.json (JSONC).
+//! The root `image` of a devcontainer.json (JSONC).
 
 use super::image_ref::{image_findings, At};
 use super::jsonc::{parse_jsonc, Kind};

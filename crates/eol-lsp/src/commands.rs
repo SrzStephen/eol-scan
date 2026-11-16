@@ -1,5 +1,5 @@
-//! Port of `packages/cli/src/lsp/commands.ts` plus the config discovery the TS server got from
-//! `findConfigFile` (`config/load.ts`). All file access goes through the [`Host`].
+//! The `eol.server.addIgnore` command and the `.eolrc.toml` discovery it needs. All file access
+//! goes through the [`Host`].
 //!
 //! Probing contract (in addition to the one documented on [`Host`]): to test whether a path
 //! exists the server calls `read_file` on it and looks at the error text, which must follow Node's

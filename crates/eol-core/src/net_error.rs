@@ -1,4 +1,4 @@
-//! Port of `describeNetworkError` (`net/http.ts`): user-facing text for a failed request.
+//! User-facing text for a failed request.
 
 /// A failed network request, as reported by a [`crate::host::Host`].
 ///

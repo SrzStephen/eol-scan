@@ -1,4 +1,4 @@
-//! Port of `detectors/ruby-lockfile.ts`: `Gemfile.lock` specs and `RUBY VERSION`.
+//! `Gemfile.lock` specs and `RUBY VERSION`.
 
 use super::types::{Anchor, DetectContext, DetectResult, Detector, Finding, SourceFile};
 use super::util::line_index::LineIndex;

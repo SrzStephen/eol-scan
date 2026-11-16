@@ -1,4 +1,4 @@
-//! Port of `config/defaults.ts`.
+//! The built-in configuration: tiers, cache TTL, API base URL and default excludes.
 
 use serde::Serialize;
 

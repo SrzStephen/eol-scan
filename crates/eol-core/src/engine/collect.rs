@@ -1,4 +1,4 @@
-//! Port of `engine/collect.ts`: which files to scan, and which detectors handle each.
+//! Which files to scan, and which detectors handle each.
 //!
 //! Paths are handled lexically (no filesystem, no current directory): see [`Root`].
 

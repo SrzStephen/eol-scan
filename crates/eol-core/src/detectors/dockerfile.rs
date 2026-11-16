@@ -1,4 +1,4 @@
-//! Port of `detectors/dockerfile.ts`.
+//! Dockerfile and Containerfile `FROM` images, with `ARG` substitution and stage names skipped.
 
 use std::collections::{HashMap, HashSet};
 

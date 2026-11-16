@@ -1,4 +1,4 @@
-//! Port of `detectors/github-actions.ts`: runner images and `setup-*` versions of workflows,
+//! Runner images and `setup-*` versions of workflows,
 //! with `${{ matrix.x }}` expansion.
 
 use std::collections::HashMap;

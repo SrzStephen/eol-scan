@@ -1,4 +1,4 @@
-//! Port of `matcher.ts`: map a detected version string to a release cycle of a product.
+//! Map a detected version string to a release cycle of a product.
 
 use crate::types::{Product, Release};
 

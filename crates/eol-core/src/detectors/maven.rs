@@ -1,4 +1,4 @@
-//! Port of `detectors/maven.ts`: `pom.xml` Java version properties and the Spring Boot parent.
+//! `pom.xml` Java version properties and the Spring Boot parent.
 //!
 //! Malformed XML is an error (`Invalid XML: ...`), like the TS detector throwing (the engine
 //! reports a ScanError and no findings).

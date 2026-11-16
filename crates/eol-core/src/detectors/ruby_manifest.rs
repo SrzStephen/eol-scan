@@ -1,4 +1,4 @@
-//! Port of `detectors/ruby-manifest.ts`: `ruby` and `gem` lines of a `Gemfile`.
+//! `ruby` and `gem` lines of a `Gemfile`.
 
 use super::types::{DetectContext, DetectResult, Detector, Finding, SourceFile};
 use super::util::line_index::LineIndex;

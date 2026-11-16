@@ -1,4 +1,4 @@
-//! Port of `packages/cli/src/format/sarif.ts`. Structs (not `json!`) keep the TS key order.
+//! Structs (not `json!`) keep the TS key order.
 
 use eol_core::engine::ScanResult;
 use eol_core::types::{Severity, Tier};

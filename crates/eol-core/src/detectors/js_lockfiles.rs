@@ -1,4 +1,4 @@
-//! Port of `detectors/js-lockfiles.ts`: `package-lock.json` / `npm-shrinkwrap.json`, `yarn.lock`
+//! `package-lock.json` / `npm-shrinkwrap.json`, `yarn.lock`
 //! (classic and berry) and `pnpm-lock.yaml`. Findings point at the lock entry and carry an
 //! `anchor` on the dependency in the sibling `package.json`.
 

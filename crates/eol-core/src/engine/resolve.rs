@@ -1,4 +1,4 @@
-//! Port of `engine/resolve.ts`.
+//! Source precedence: per product and directory, a lockfile beats a version file beats a range.
 
 use std::collections::HashMap;
 

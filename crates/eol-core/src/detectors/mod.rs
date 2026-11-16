@@ -1,6 +1,6 @@
-//! Detectors: find version references in source files. Ports of `packages/core/src/detectors/*`.
+//! Detectors: find version references in source files.
 //!
-//! Registry order is part of the contract (it must equal TS `allDetectors`): see [`all_detectors`].
+//! Registry order is pinned (the golden reports were produced with it): see [`all_detectors`].
 
 use std::sync::OnceLock;
 
@@ -37,12 +37,7 @@ pub use types::{
     Anchor, DetectContext, DetectError, DetectResult, Detector, Finding, NoContext, SourceFile,
 };
 
-/// Every detector, in the same order as TS `allDetectors` (`detectors/index.ts`).
-///
-/// TS order: versionFiles, dockerfile, yamlImages (compose, yaml-images), devcontainer, gitlabCi,
-/// githubActions, nodeManifest, pythonManifest, rubyManifest, phpManifest, dotnetProject, maven,
-/// gradle, jsLockfiles, pythonLockfiles, rubyLockfile, phpLockfile, nugetLockfile, terraform,
-/// serverlessSam.
+/// Every detector, in registry order (pinned by `registry_order_is_pinned`).
 pub fn all_detectors() -> Vec<Box<dyn Detector>> {
     let mut all: Vec<Box<dyn Detector>> = Vec::new();
     all.extend(version_files::detectors());
@@ -193,8 +188,8 @@ mod tests {
         }
     }
 
-    /// TS `allDetectors` order by detector id (the complete list).
-    const TS_ORDER: &[&str] = &[
+    /// Registry order by detector id (the complete list).
+    const ORDER: &[&str] = &[
         "nvmrc",
         "python-version",
         "ruby-version",
@@ -234,9 +229,9 @@ mod tests {
     ];
 
     #[test]
-    fn registry_order_matches_ts() {
+    fn registry_order_is_pinned() {
         let all = all_detectors();
         let ids: Vec<&str> = all.iter().map(|d| d.id()).collect();
-        assert_eq!(ids, TS_ORDER);
+        assert_eq!(ids, ORDER);
     }
 }
