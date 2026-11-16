@@ -59,6 +59,39 @@
     "Azure/aks/azurerm": { "type": "azurerm_kubernetes_cluster", "inputs": { "kubernetes_version": ["kubernetes_version"], "support_plan": ["support_plan"] } },
     "Azure/avm-res-containerservice-managedcluster/azurerm": { "type": "azurerm_kubernetes_cluster", "inputs": { "kubernetes_version": ["kubernetes_version"], "support_plan": ["support_plan"] } }
   },
+  "cloudformation": {
+    "AWS::EKS::Cluster": [{ "attr": "Version", "product": "amazon-eks", "extended": { "attr": "UpgradePolicy.SupportType", "declined": ["STANDARD"], "enrolled": ["EXTENDED"] } }],
+    "AWS::EKS::Nodegroup": [{ "attr": "Version", "product": "amazon-eks" }],
+    "AWS::RDS::DBInstance": [{
+      "attr": "EngineVersion", "by": "Engine",
+      "products": { "postgres": ["amazon-rds-postgresql", "major"], "mysql": ["amazon-rds-mysql", "asIs"], "mariadb": ["amazon-rds-mariadb", "majorMinor"] },
+      "extended": { "attr": "EngineLifecycleSupport", "declined": ["open-source-rds-extended-support-disabled"], "enrolled": ["open-source-rds-extended-support"] }
+    }],
+    "AWS::RDS::DBCluster": [{
+      "attr": "EngineVersion", "by": "Engine",
+      "products": {
+        "aurora-postgresql": ["amazon-aurora-postgresql", "major"], "aurora-mysql": ["amazon-aurora-mysql", "auroraMysql"],
+        "postgres": ["amazon-rds-postgresql", "major"], "mysql": ["amazon-rds-mysql", "asIs"]
+      },
+      "extended": { "attr": "EngineLifecycleSupport", "declined": ["open-source-rds-extended-support-disabled"], "enrolled": ["open-source-rds-extended-support"] }
+    }],
+    "AWS::RDS::GlobalCluster": [{
+      "attr": "EngineVersion", "by": "Engine",
+      "products": { "aurora-postgresql": ["amazon-aurora-postgresql", "major"], "aurora-mysql": ["amazon-aurora-mysql", "auroraMysql"] },
+      "extended": { "attr": "EngineLifecycleSupport", "declined": ["open-source-rds-extended-support-disabled"], "enrolled": ["open-source-rds-extended-support"] }
+    }],
+    "AWS::DocDB::DBCluster": [{ "attr": "EngineVersion", "product": "amazon-documentdb", "normalise": "majorMinor" }],
+    "AWS::Neptune::DBCluster": [{ "attr": "EngineVersion", "product": "amazon-neptune" }],
+    "AWS::ElastiCache::CacheCluster": [{ "attr": "EngineVersion", "by": "Engine", "products": { "redis": ["amazon-elasticache-redis", "major"] } }],
+    "AWS::ElastiCache::ReplicationGroup": [{ "attr": "EngineVersion", "by": "Engine", "byDefault": "redis", "products": { "redis": ["amazon-elasticache-redis", "major"] } }],
+    "AWS::OpenSearchService::Domain": [{ "attr": "EngineVersion", "prefix": { "OpenSearch_": ["amazon-opensearch", "majorMinor"], "Elasticsearch_": ["amazon-elasticsearch", "majorMinor"] } }],
+    "AWS::Elasticsearch::Domain": [{ "attr": "ElasticsearchVersion", "product": "amazon-elasticsearch", "normalise": "majorMinor" }],
+    "AWS::AmazonMQ::Broker": [{ "attr": "EngineVersion", "by": "EngineType", "products": { "activemq": ["amazon-mq-activemq", "majorMinor"], "rabbitmq": ["amazon-mq-rabbitmq", "majorMinor"] } }],
+    "AWS::MSK::Cluster": [{ "attr": "KafkaVersion", "product": "amazon-msk", "normalise": "majorMinor" }],
+    "AWS::Glue::Job": [{ "attr": "GlueVersion", "product": "amazon-glue" }],
+    "AWS::Lambda::LayerVersion": [{ "attr": "CompatibleRuntimes", "list": true, "product": "aws-lambda" }],
+    "AWS::ElasticBeanstalk::Environment": [{ "attr": "SolutionStackName", "special": "beanstalk" }]
+  },
   "ansible": {
     "amazon.aws.rds_instance": [{ "attr": "engine_version", "by": "engine", "products": { "postgres": ["amazon-rds-postgresql", "major"], "mysql": ["amazon-rds-mysql", "asIs"], "mariadb": ["amazon-rds-mariadb", "majorMinor"] } }],
     "amazon.aws.rds_cluster": [{ "attr": "engine_version", "by": "engine", "products": { "aurora-postgresql": ["amazon-aurora-postgresql", "major"], "aurora-mysql": ["amazon-aurora-mysql", "auroraMysql"], "postgres": ["amazon-rds-postgresql", "major"], "mysql": ["amazon-rds-mysql", "asIs"] } }],

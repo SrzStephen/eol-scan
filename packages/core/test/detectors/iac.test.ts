@@ -57,3 +57,99 @@ it('SAM resource Runtime literal', () => {
 it('template.yaml without AWSTemplateFormatVersion or Transform is ignored', () => {
   expect(run('template.yaml', 'Resources:\n  F:\n    Properties:\n      Runtime: python3.9\n')).toEqual([]);
 });
+
+const cfn = (lines: string[]): string => lines.join('\n') + '\n';
+
+it('cloudformation: EKS cluster Version with short-form tags elsewhere in the template', () => {
+  const t = cfn([
+    'AWSTemplateFormatVersion: "2010-09-09"',
+    'Resources:',
+    '  K:',
+    '    Type: AWS::EKS::Cluster',
+    '    Properties:',
+    '      Name: !Sub "${AWS::StackName}-k"',
+    '      RoleArn: !GetAtt R.Arn',
+    '      Version: "1.28"',
+    '      UpgradePolicy:',
+    '        SupportType: STANDARD',
+  ]);
+  const f = run('infra/stack.template.yaml', t).filter(x => x.detector === 'cloudformation');
+  expect(f).toHaveLength(1);
+  expect(f[0]).toMatchObject({ product: 'amazon-eks', version: '1.28', source: 'iac', extendedSupport: 'declined', context: 'infra/stack.template.yaml K' });
+  expect(f[0]!.extendedSupportReason).toContain('UpgradePolicy.SupportType');
+  expect(f[0]!.range).toEqual({ start: { line: 7, character: 16 }, end: { line: 7, character: 20 } });
+});
+
+it('cloudformation: Aurora cluster with EngineLifecycleSupport disabled is declined', () => {
+  const t = cfn([
+    'Resources:',
+    '  C:',
+    '    Type: AWS::RDS::DBCluster',
+    '    Properties:',
+    '      Engine: aurora-postgresql',
+    '      EngineVersion: 11.9',
+    '      EngineLifecycleSupport: open-source-rds-extended-support-disabled',
+  ]);
+  const f = run('template.yaml', t).filter(x => x.detector === 'cloudformation');
+  expect(f).toHaveLength(1);
+  expect(f[0]).toMatchObject({ product: 'amazon-aurora-postgresql', version: '11', rawVersion: '11.9', extendedSupport: 'declined' });
+  expect(f[0]!.extendedSupportReason).toContain('EngineLifecycleSupport');
+});
+
+it('cloudformation: !Ref to a Parameter Default, and Fn::Ref-style JSON Ref', () => {
+  const y = cfn([
+    'AWSTemplateFormatVersion: "2010-09-09"',
+    'Parameters:',
+    '  PgVersion:',
+    '    Type: String',
+    '    Default: "13.7"',
+    'Resources:',
+    '  D:',
+    '    Type: AWS::RDS::DBInstance',
+    '    Properties:',
+    '      Engine: postgres',
+    '      EngineVersion: !Ref PgVersion',
+    '  E:',
+    '    Type: AWS::RDS::DBInstance',
+    '    Properties:',
+    '      Engine: postgres',
+    '      EngineVersion: !Ref Unknown',
+    '  F:',
+    '    Type: AWS::RDS::DBInstance',
+    '    Properties:',
+    '      Engine: postgres',
+    '      EngineVersion: !Sub "${X}"',
+  ]);
+  const f = run('template.yml', y).filter(x => x.detector === 'cloudformation');
+  expect(f.map(x => [x.product, x.version, x.range.start.line])).toEqual([['amazon-rds-postgresql', '13', 10]]);
+});
+
+it('cloudformation: JSON template', () => {
+  const t = JSON.stringify({
+    AWSTemplateFormatVersion: '2010-09-09',
+    Parameters: { V: { Type: 'String', Default: '3.8' } },
+    Resources: {
+      B: { Type: 'AWS::AmazonMQ::Broker', Properties: { EngineType: 'ACTIVEMQ', EngineVersion: { Ref: 'V' } } },
+      M: { Type: 'AWS::MSK::Cluster', Properties: { KafkaVersion: '2.8.1' } },
+    },
+  }, null, 2);
+  const f = run('app.template.json', t);
+  expect(f.map(x => [x.detector, x.product, x.version])).toEqual([['cloudformation', 'amazon-mq-activemq', '3.8'], ['cloudformation', 'amazon-msk', '2.8']]);
+  expect(t.split('\n')[f[1]!.range.start.line]).toContain('KafkaVersion');
+});
+
+it('cloudformation: Lambda LayerVersion CompatibleRuntimes (list), and non-templates are ignored', () => {
+  const t = cfn([
+    'AWSTemplateFormatVersion: "2010-09-09"',
+    'Resources:',
+    '  L:',
+    '    Type: AWS::Lambda::LayerVersion',
+    '    Properties:',
+    '      CompatibleRuntimes:',
+    '        - python3.8',
+    '        - nodejs20.x',
+  ]);
+  expect(run('template.yaml', t).filter(x => x.detector === 'cloudformation').map(x => [x.product, x.version, x.range.start.line])).toEqual([['aws-lambda', 'python3.8', 6], ['aws-lambda', 'nodejs20.x', 7]]);
+  expect(run('template.json', '{"name": "x", "Resources": {"a": {"Type": "Other"}}}')).toEqual([]);
+  expect(run('template.yaml', 'Resources:\n  K:\n    Type: AWS::EKS::Cluster\n    Properties:\n      Version: "1.20"\n').filter(x => x.detector === 'cloudformation')).toHaveLength(1);
+});
