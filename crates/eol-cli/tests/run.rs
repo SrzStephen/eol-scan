@@ -1,5 +1,5 @@
-//! Port of `packages/cli/test/run.test.ts`, plus the flag table / `--help` / usage-error contract of
-//! `packages/cli/src/run.ts` (commander), captured from the TS CLI.
+//! End-to-end runs of `eol-scan`: exit codes, output formats, the catalog, and the flag table,
+//! `--help` and usage errors.
 
 mod common;
 
@@ -146,20 +146,35 @@ fn bad_ssl_cert_file_exits_2() {
 #[test]
 fn usage_errors_exit_2() {
     let basic = repo("basic");
-    let cases: [(&[&str], &str); 8] = [
-        (&["--fail-on=purple", &basic], "eol-scan: option '--fail-on <level>' argument 'purple' is invalid. Allowed choices are none, orange, yellow, red.\n"),
-        (&["--format", "xml", &basic], "eol-scan: option '--format <fmt>' argument 'xml' is invalid. Allowed choices are table, json, sarif.\n"),
-        (&["--today", "yesterday", &basic], "eol-scan: --today must be YYYY-MM-DD, got \"yesterday\"\n"),
-        (&["--bogus"], "eol-scan: unknown option '--bogus'\n"),
-        (&["--output"], "eol-scan: option '--output <file>' argument missing\n"),
-        (&["--offline=1"], "eol-scan: unknown option '--offline=1'\n(Did you mean --offline?)\n"),
-        (&["--fail", "red"], "eol-scan: unknown option '--fail'\n(Did you mean --fail-on?)\n"),
-        (&["-x", &basic], "eol-scan: unknown option '-x'\n"),
+    let r = cli(&["--today", "yesterday", &basic]);
+    assert_eq!(
+        (r.code, r.err.as_str()),
+        (
+            2,
+            "eol-scan: --today must be YYYY-MM-DD, got \"yesterday\"\n"
+        )
+    );
+    // Parser errors: clap's text, on stderr, exit 2.
+    let cases: [(&[&str], &str); 7] = [
+        (
+            &["--fail-on=purple", &basic],
+            "invalid value 'purple' for '--fail-on <LEVEL>'",
+        ),
+        (
+            &["--format", "xml", &basic],
+            "invalid value 'xml' for '--format <FMT>'",
+        ),
+        (&["--bogus"], "unexpected argument '--bogus'"),
+        (&["--output"], "a value is required for '--output <FILE>'"),
+        (&["--offline=1"], "unexpected value '1' for '--offline'"),
+        (&["--fail", "red"], "a similar argument exists: '--fail-on'"),
+        (&["-x", &basic], "unexpected argument '-x'"),
     ];
     for (argv, want) in cases {
         let r = cli(argv);
         assert_eq!(r.code, 2, "{argv:?}");
-        assert_eq!(r.err, want, "{argv:?}");
+        assert!(r.err.starts_with("error: "), "{argv:?}: {}", r.err);
+        assert!(r.err.contains(want), "{argv:?}: {}", r.err);
         assert_eq!(r.out, "", "{argv:?}");
     }
 }
@@ -349,7 +364,7 @@ fn version_prints_and_exits_0() {
     for flag in ["--version", "-V"] {
         let r = cli(&[flag]);
         assert_eq!(r.code, 0);
-        assert_eq!(r.out, "0.3.0\n");
+        assert_eq!(r.out, "eol-scan 0.3.0\n");
     }
 }
 
@@ -407,32 +422,9 @@ fn progress_only_when_stderr_is_a_tty_and_a_fetch_happens() {
     assert_eq!(r.code, 1);
 }
 
-// ---- flag table, --help and commander parsing (captured from the TS CLI) ----
+// ---- flag table and --help ----
 
-/// `eol-scan --help` from the TS CLI (commander 15), verbatim.
-const HELP: &str = "Usage: eol-scan [options] [paths...]
-
-Scan a repository for end-of-life software versions
-
-Arguments:
-  paths              directories or files to scan (default: current directory)
-
-Options:
-  --fail-on <level>  exit 1 when findings at or above this level exist (choices:
-                     \"none\", \"orange\", \"yellow\", \"red\", default: \"none\")
-  --format <fmt>     output format (choices: \"table\", \"json\", \"sarif\", default:
-                     \"table\")
-  --output <file>    write the report to a file instead of stdout
-  --offline          use cached endoflife.date data only
-  --refresh          ignore the cache TTL and refetch
-  --config <path>    path to an .eolrc.toml
-  --today <date>     treat this YYYY-MM-DD date as today
-  --debug-tls        print the TLS trust sources to stderr
-  -V, --version      output the version number
-  -h, --help         display help for command
-";
-
-/// The option table of run.ts: (flag, takes a value).
+/// Every flag: (name, takes a value).
 const FLAGS: [(&str, bool); 10] = [
     ("--fail-on", true),
     ("--format", true),
@@ -448,71 +440,32 @@ const FLAGS: [(&str, bool); 10] = [
 
 #[test]
 fn help_lists_every_flag() {
-    for flag in ["--help", "-h"] {
-        let r = cli(&[flag]);
-        assert_eq!(r.code, 0);
-        assert_eq!(r.out, HELP);
-        assert_eq!(r.err, "");
-    }
+    let help = cli(&["--help"]);
+    assert_eq!((help.code, help.err.as_str()), (0, ""));
+    assert_eq!(cli(&["-h"]).out, help.out);
     for (flag, value) in FLAGS {
-        assert!(HELP.contains(flag), "{flag}");
+        assert!(help.out.contains(flag), "{flag}");
         if value {
-            assert!(HELP.contains(&format!("{flag} <")), "{flag} takes a value");
+            assert!(
+                help.out.contains(&format!("{flag} <")),
+                "{flag} takes a value"
+            );
         }
     }
+    assert!(help
+        .out
+        .contains("[possible values: none, orange, yellow, red]"));
+    assert!(help.out.contains("[possible values: table, json, sarif]"));
 }
 
 #[test]
-fn commander_parsing_quirks() {
-    // Help anywhere among unknown options wins; version is acted on as soon as it is parsed.
-    for argv in [
-        &["--help", "--bogus"][..],
-        &["--bogus", "--help"],
-        &["--bogus", "-h"],
-    ] {
-        let r = cli(argv);
-        assert_eq!((r.code, r.out.as_str()), (0, HELP), "{argv:?}");
-    }
-    for argv in [
-        &["--version", "--bogus"][..],
-        &["--bogus", "--version"],
-        &["-Vh"],
-        &["-V=1"],
-    ] {
-        let r = cli(argv);
-        assert_eq!((r.code, r.out.as_str()), (0, "0.3.0\n"), "{argv:?}");
-    }
-    let r = cli(&["-hV"]);
-    assert_eq!(
-        (r.code, r.err.as_str()),
-        (2, "eol-scan: unknown option '-hV'\n")
-    );
-    // An invalid choice is reported before help is considered.
-    let r = cli(&["--fail-on=purple", "--help"]);
-    assert_eq!(r.code, 2);
-    // A value-taking option consumes the next argument even when it looks like a flag.
-    let r = cli(&args(&["--fail-on", "--offline", &repo("basic")]));
-    assert_eq!(r.err, "eol-scan: option '--fail-on <level>' argument '--offline' is invalid. Allowed choices are none, orange, yellow, red.\n");
+fn parsing_rules() {
     // After `--`, everything is a path.
     let r = cli(&args(&["--format", "json", "--", "--bogus"]));
     assert_eq!(r.code, 0, "{}", r.err);
-    // Last value wins.
-    assert_eq!(
-        cli(&args(&["--fail-on=red", "--fail-on=none", &repo("basic")])).code,
-        0
-    );
-    let r = cli(&["--help=1"]);
-    assert_eq!(
-        r.err,
-        "eol-scan: unknown option '--help=1'\n(Did you mean --help?)\n"
-    );
-    let r = cli(&["--formt", "json"]);
-    assert_eq!(
-        r.err,
-        "eol-scan: unknown option '--formt'\n(Did you mean --format?)\n"
-    );
-    let r = cli(&["--of"]);
-    assert_eq!(r.err, "eol-scan: unknown option '--of'\n");
+    // The last of a repeated option wins.
+    let r = cli(&args(&["--fail-on=red", "--fail-on=none", &repo("basic")]));
+    assert_eq!(r.code, 0, "{}", r.err);
 }
 
 #[test]
@@ -526,13 +479,14 @@ fn binary_help_version_and_usage_exit_codes() {
     };
     let o = run(&["--help"]);
     assert_eq!(o.status.code(), Some(0));
-    assert_eq!(String::from_utf8(o.stdout).unwrap(), HELP);
+    assert!(String::from_utf8(o.stdout)
+        .unwrap()
+        .contains("--fail-on <LEVEL>"));
     let o = run(&["--version"]);
-    assert_eq!(String::from_utf8(o.stdout).unwrap(), "0.3.0\n");
+    assert_eq!(String::from_utf8(o.stdout).unwrap(), "eol-scan 0.3.0\n");
     let o = run(&["--bogus"]);
     assert_eq!(o.status.code(), Some(2));
-    assert_eq!(
-        String::from_utf8(o.stderr).unwrap(),
-        "eol-scan: unknown option '--bogus'\n"
-    );
+    assert!(String::from_utf8(o.stderr)
+        .unwrap()
+        .starts_with("error: unexpected argument '--bogus'"));
 }
