@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
 import { checkAliases } from '../../../scripts/check-aliases.mjs';
 import { DETECTOR_PRODUCTS } from '../src/detectors/index.js';
+import { tableProducts } from '../src/iac/resources.js';
 import aliases from '../src/aliases.json' with { type: 'json' };
 import type { RawCatalogFile } from '../src/types.js';
 
@@ -28,4 +29,9 @@ it('DETECTOR_PRODUCTS covers every catalog product id literal used in detector s
     for (const m of readFileSync(dir + f, 'utf8').matchAll(/(['"])([a-z][a-z0-9.-]*)\1/g)) if (names.has(m[2]!)) found.add(m[2]!);
   }
   expect([...found].filter((n) => !DETECTOR_PRODUCTS.includes(n))).toEqual([]);
+});
+
+it('every product the IaC resource table can produce is in DETECTOR_PRODUCTS and the fixture', () => {
+  const names = new Set(fixtureRaw.result.map((p) => p.name));
+  expect(tableProducts().filter((p) => !DETECTOR_PRODUCTS.includes(p) || !names.has(p))).toEqual([]);
 });

@@ -1,0 +1,60 @@
+{
+  "$comment": "Resource type -> version attribute -> endoflife.date product. Shared by every IaC format; each format only supplies (type, attribute getter). Normalisers are named in resources.ts.",
+  "terraform": {
+    "aws_eks_cluster": [{ "attr": "version", "product": "amazon-eks", "extended": { "attr": "upgrade_policy.support_type", "declined": ["STANDARD"], "enrolled": ["EXTENDED"] } }],
+    "aws_eks_node_group": [{ "attr": "version", "product": "amazon-eks" }],
+    "aws_db_instance": [{
+      "attr": "engine_version", "by": "engine",
+      "products": {
+        "postgres": ["amazon-rds-postgresql", "major"], "mysql": ["amazon-rds-mysql", "asIs"], "mariadb": ["amazon-rds-mariadb", "majorMinor"]
+      },
+      "extended": { "attr": "engine_lifecycle_support", "declined": ["open-source-rds-extended-support-disabled"], "enrolled": ["open-source-rds-extended-support"] }
+    }],
+    "aws_rds_cluster": [{
+      "attr": "engine_version", "by": "engine",
+      "products": {
+        "aurora-postgresql": ["amazon-aurora-postgresql", "major"], "aurora-mysql": ["amazon-aurora-mysql", "auroraMysql"],
+        "postgres": ["amazon-rds-postgresql", "major"], "mysql": ["amazon-rds-mysql", "asIs"]
+      },
+      "extended": { "attr": "engine_lifecycle_support", "declined": ["open-source-rds-extended-support-disabled"], "enrolled": ["open-source-rds-extended-support"] }
+    }],
+    "aws_rds_global_cluster": [{
+      "attr": "engine_version", "by": "engine",
+      "products": { "aurora-postgresql": ["amazon-aurora-postgresql", "major"], "aurora-mysql": ["amazon-aurora-mysql", "auroraMysql"] },
+      "extended": { "attr": "engine_lifecycle_support", "declined": ["open-source-rds-extended-support-disabled"], "enrolled": ["open-source-rds-extended-support"] }
+    }],
+    "aws_docdb_cluster": [{ "attr": "engine_version", "product": "amazon-documentdb", "normalise": "majorMinor" }],
+    "aws_neptune_cluster": [{ "attr": "engine_version", "product": "amazon-neptune" }],
+    "aws_elasticache_cluster": [{ "attr": "engine_version", "by": "engine", "products": { "redis": ["amazon-elasticache-redis", "major"] } }],
+    "aws_elasticache_replication_group": [{ "attr": "engine_version", "by": "engine", "byDefault": "redis", "products": { "redis": ["amazon-elasticache-redis", "major"] } }],
+    "aws_opensearch_domain": [{ "attr": "engine_version", "prefix": { "OpenSearch_": ["amazon-opensearch", "majorMinor"], "Elasticsearch_": ["amazon-elasticsearch", "majorMinor"] } }],
+    "aws_elasticsearch_domain": [{ "attr": "elasticsearch_version", "product": "amazon-elasticsearch", "normalise": "majorMinor" }],
+    "aws_mq_broker": [{ "attr": "engine_version", "by": "engine_type", "products": { "activemq": ["amazon-mq-activemq", "majorMinor"], "rabbitmq": ["amazon-mq-rabbitmq", "majorMinor"] } }],
+    "aws_msk_cluster": [{ "attr": "kafka_version", "product": "amazon-msk", "normalise": "majorMinor" }],
+    "aws_glue_job": [{ "attr": "glue_version", "product": "amazon-glue" }],
+    "aws_lambda_function": [{ "attr": "runtime", "product": "aws-lambda" }],
+    "aws_lambda_layer_version": [{ "attr": "compatible_runtimes", "list": true, "product": "aws-lambda" }],
+    "aws_elastic_beanstalk_environment": [{ "attr": "solution_stack_name", "special": "beanstalk" }],
+    "azurerm_kubernetes_cluster": [{
+      "attr": "kubernetes_version", "product": "azure-kubernetes-service", "normalise": "majorMinor",
+      "extended": { "attr": "support_plan", "enrolled": ["AKSLongTermSupport"], "default": "declined", "defaultReason": "support_plan is not AKSLongTermSupport" }
+    }],
+    "azurerm_kubernetes_cluster_node_pool": [{ "attr": "orchestrator_version", "product": "azure-kubernetes-service", "normalise": "majorMinor" }],
+    "azurerm_postgresql_flexible_server": [{ "attr": "version", "product": "azure-database-for-postgresql", "normalise": "major" }],
+    "azurerm_postgresql_server": [{ "attr": "version", "product": "azure-database-for-postgresql", "normalise": "major" }],
+    "azurerm_mysql_flexible_server": [{ "attr": "version", "product": "azure-database-for-mysql", "normalise": "majorMinor" }],
+    "azurerm_linux_web_app": "@appStack",
+    "azurerm_windows_web_app": "@appStack",
+    "azurerm_linux_function_app": "@appStack",
+    "azurerm_windows_function_app": "@appStack"
+  },
+  "shared": {
+    "appStack": [
+      { "attr": "site_config.application_stack.python_version", "product": "python", "normalise": "appStack" },
+      { "attr": "site_config.application_stack.node_version", "product": "nodejs", "normalise": "appStack" },
+      { "attr": "site_config.application_stack.dotnet_version", "product": "dotnet", "normalise": "appStack" },
+      { "attr": "site_config.application_stack.java_version", "product": "microsoft-build-of-openjdk", "normalise": "appStack" },
+      { "attr": "site_config.application_stack.php_version", "product": "php", "normalise": "appStack" }
+    ]
+  }
+}

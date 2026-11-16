@@ -8,4 +8,9 @@ export const DETECTOR_PRODUCTS: string[] = [
   'nodejs', 'python', 'ruby', 'go', 'rust', 'dotnet', 'dotnetfx', 'eclipse-temurin', 'amazon-corretto', 'azul-zulu',
   'debian', 'ubuntu', 'alpine-linux', 'terraform', 'aws-lambda', 'amazon-rds-postgresql', 'amazon-rds-mysql',
   'amazon-eks', 'github-actions-runner-images', 'php', 'gradle',
+  // IaC resource table (src/iac/resources.json)
+  'amazon-rds-mariadb', 'amazon-aurora-postgresql', 'amazon-aurora-mysql', 'amazon-documentdb', 'amazon-neptune',
+  'amazon-elasticache-redis', 'amazon-opensearch', 'amazon-elasticsearch', 'amazon-mq-activemq', 'amazon-mq-rabbitmq',
+  'amazon-msk', 'amazon-glue', 'amazon-linux', 'azure-kubernetes-service', 'azure-database-for-postgresql',
+  'azure-database-for-mysql', 'microsoft-build-of-openjdk',
 ];
