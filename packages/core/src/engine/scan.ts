@@ -1,11 +1,12 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Catalog } from '../catalog.js';
 import { classify } from '../classify.js';
 import { matchIgnore } from '../config/ignore.js';
 import type { Config } from '../config/defaults.js';
 import { allDetectors } from '../detectors/index.js';
-import type { Detector, Finding } from '../detectors/types.js';
+import { tfstateDetectors } from '../detectors/tfstate.js';
+import type { Detector, Finding, SourceFile } from '../detectors/types.js';
 import { formatMessage, latestSupported, unknownMessage } from '../messages.js';
 import { matchCycle } from '../matcher.js';
 import type { Ecosystem, ExtendedSupport, Range, Source, Tier } from '../types.js';
@@ -30,7 +31,9 @@ export interface InventoryItem {
 }
 export interface ScanError { file: string; message: string }
 export interface ScanResult { items: InventoryItem[]; errors: ScanError[] }
-export interface ScanOptions { root: string; files?: string[]; config: Config; catalog: Catalog; today: string; detectors?: Detector[] }
+export interface ScanOptions { root: string; files?: string[]; config: Config; catalog: Catalog; today: string; detectors?: Detector[];
+  /** Extra Terraform state / `terraform show -json` documents scanned in addition to the files (path is a display name). */
+  extraInputs?: SourceFile[] }
 
 function readText(root: string, rel: string): string | undefined {
   try { return readFileSync(join(root, rel), 'utf8'); } catch { return undefined; }
@@ -43,11 +46,15 @@ export async function scan(opts: ScanOptions): Promise<ScanResult> {
   const collected = await collectFiles(root, detectors, config, opts.files, errors);
 
   const textCache = new Map<string, string | undefined>();
+  for (const x of opts.extraInputs ?? []) { textCache.set(x.path, x.text); collected.push({ path: x.path, detectors: tfstateDetectors }); }
   const text = (rel: string): string | undefined => {
     if (!textCache.has(rel)) textCache.set(rel, readText(root, rel));
     return textCache.get(rel);
   };
-  const ctx = { readFile: text };
+  const ctx = {
+    readFile: text,
+    listDir: (rel: string): string[] => { try { return readdirSync(join(root, rel)); } catch { return []; } },
+  };
 
   let findings: Finding[] = [];
   for (const { path, detectors: ds } of collected) {

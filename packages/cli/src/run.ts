@@ -1,4 +1,4 @@
-import { existsSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { Command, CommanderError, Option } from 'commander';
@@ -16,7 +16,7 @@ export { formatTable, TIER_RANK } from './format/table.js';
 export { formatJson } from './format/json.js';
 export { formatSarif } from './format/sarif.js';
 
-export interface CliIo { stdout(s: string): void; stderr(s: string): void; isTTY: boolean; stderrIsTTY?: boolean; env: Record<string, string | undefined>; cwd: string; now(): Date }
+export interface CliIo { stdout(s: string): void; stderr(s: string): void; isTTY: boolean; stderrIsTTY?: boolean; env: Record<string, string | undefined>; cwd: string; now(): Date; readStdin?(): string }
 export interface CliDeps { loadCatalog?: typeof coreLoadCatalog }
 
 interface Options {
@@ -28,6 +28,7 @@ interface Options {
   config?: string;
   today?: string;
   debugTls?: boolean;
+  tfstate: string[];
 }
 
 class UsageError extends Error {}
@@ -65,6 +66,7 @@ function parseArgs(argv: string[], io: CliIo): Promise<{ paths: string[]; opts: 
     .option('--refresh', 'ignore the cache TTL and refetch')
     .option('--config <path>', 'path to an .eolrc.toml')
     .option('--today <date>', 'treat this YYYY-MM-DD date as today')
+    .option('--tfstate <file>', 'also scan a Terraform state or `terraform show -json` file (repeatable; - reads stdin)', (v: string, prev: string[]) => [...prev, v], [] as string[])
     .option('--debug-tls', 'print the TLS trust sources to stderr')
     .version(pkg.version)
     .exitOverride()
@@ -75,7 +77,7 @@ function parseArgs(argv: string[], io: CliIo): Promise<{ paths: string[]; opts: 
     });
   return new Promise((done) => {
     program.action((paths: string[], o: Record<string, unknown>) => {
-      done({ paths, opts: { failOn: o['failOn'], format: o['format'], output: o['output'], offline: o['offline'], refresh: o['refresh'], config: o['config'], today: o['today'], debugTls: o['debugTls'] } as Options });
+      done({ paths, opts: { failOn: o['failOn'], format: o['format'], output: o['output'], offline: o['offline'], refresh: o['refresh'], config: o['config'], today: o['today'], debugTls: o['debugTls'], tfstate: o['tfstate'] } as Options });
     });
     program.parseAsync(argv, { from: 'user' }).then(() => done({ exit: 0 }), (e: unknown) => {
       if (e instanceof CommanderError) done({ exit: e.exitCode === 0 ? 0 : 2 });
@@ -148,6 +150,16 @@ export async function runCli(argv: string[], io: CliIo, deps: CliDeps = {}): Pro
     if (loaded.warning) io.stderr(`eol-scan: warning: ${loaded.warning}\n`);
     const catalog = buildCatalog(loaded.raw);
 
+    const extraInputs: { path: string; text: string }[] = [];
+    for (const p of [...new Set(opts.tfstate)]) {
+      try {
+        if (p === '-') extraInputs.push({ path: '<stdin>', text: io.readStdin ? io.readStdin() : readFileSync(0, 'utf8') });
+        else extraInputs.push({ path: posix(p), text: readFileSync(resolve(io.cwd, p), 'utf8') });
+      } catch (e) {
+        throw new UsageError(`Could not read --tfstate ${p}: ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
+
     const result: ScanResult = { items: [], errors: [] };
     for (const [n, t] of targets.entries()) {
       const config = configs[n]!.config;
@@ -157,6 +169,12 @@ export async function runCli(argv: string[], io: CliIo, deps: CliDeps = {}): Pro
         .map((i): InventoryItem => (t.prefix === '' ? i : { ...i, file: withPrefix(t.prefix, i.file), anchorFile: withPrefix(t.prefix, i.anchorFile) }));
       result.items.push(...items);
       result.errors.push(...r.errors.map((e) => ({ ...e, file: withPrefix(t.prefix, e.file) })));
+    }
+    if (extraInputs.length > 0) {
+      const config = configs[0]!.config;
+      const r = await scan({ root: base, config, catalog, today, files: [], extraInputs });
+      result.items.push(...r.items.filter((i) => i.tier !== 'unknown' || config.unrecognised === 'hint'));
+      result.errors.push(...r.errors);
     }
     for (const e of result.errors) io.stderr(`eol-scan: warning: ${e.file}: ${e.message}\n`);
 

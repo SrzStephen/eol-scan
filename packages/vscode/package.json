@@ -87,6 +87,8 @@
     "workspaceContains:**/*.tf",
     "workspaceContains:**/*.tf.json",
     "workspaceContains:**/*.tofu",
+    "workspaceContains:**/*.tfstate",
+    "workspaceContains:**/*.tfstate.backup",
     "workspaceContains:**/serverless.{yml,yaml}",
     "workspaceContains:**/template.{yml,yaml}",
     "workspaceContains:**/*.template.{yml,yaml}",

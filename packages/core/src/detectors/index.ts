@@ -19,10 +19,11 @@ import { rubyLockfileDetectors } from './ruby-lockfile.js';
 import { phpLockfileDetectors } from './php-lockfile.js';
 import { nugetLockfileDetectors } from './nuget-lockfile.js';
 import { terraformDetectors } from './terraform.js';
+import { tfstateDetectors } from './tfstate.js';
 import { serverlessSamDetectors } from './serverless-sam.js';
 
 export * from './types.js';
 export { rangeAt, findOnLine } from './util/position.js';
 
-export const allDetectors: Detector[] = [...versionFileDetectors, ...dockerfileDetectors, ...yamlImageDetectors, ...devcontainerDetectors, ...gitlabCiDetectors, ...githubActionsDetectors, ...nodeManifestDetectors, ...pythonManifestDetectors, ...rubyManifestDetectors, ...phpManifestDetectors, ...dotnetProjectDetectors, ...mavenDetectors, ...gradleDetectors, ...jsLockfileDetectors, ...pythonLockfileDetectors, ...rubyLockfileDetectors, ...phpLockfileDetectors, ...nugetLockfileDetectors, ...terraformDetectors, ...serverlessSamDetectors];
+export const allDetectors: Detector[] = [...versionFileDetectors, ...dockerfileDetectors, ...yamlImageDetectors, ...devcontainerDetectors, ...gitlabCiDetectors, ...githubActionsDetectors, ...nodeManifestDetectors, ...pythonManifestDetectors, ...rubyManifestDetectors, ...phpManifestDetectors, ...dotnetProjectDetectors, ...mavenDetectors, ...gradleDetectors, ...jsLockfileDetectors, ...pythonLockfileDetectors, ...rubyLockfileDetectors, ...phpLockfileDetectors, ...nugetLockfileDetectors, ...terraformDetectors, ...tfstateDetectors, ...serverlessSamDetectors];
 export { DETECTOR_PRODUCTS } from './products.js';

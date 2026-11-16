@@ -1,0 +1,96 @@
+import picomatch from 'picomatch';
+import { describe, expect, it } from 'vitest';
+import { allDetectors } from '../../src/detectors/index.js';
+
+const run = (path: string, text: string) =>
+  allDetectors.filter(d => picomatch.isMatch(path, d.globs, { dot: true })).flatMap(d => d.detect({ path, text }, { readFile: () => undefined }));
+
+const state = (resources: unknown[]): string => JSON.stringify({ version: 4, terraform_version: '1.9.0', resources }, null, 2);
+
+describe('tfstate', () => {
+  it('v4 state: module resource with index maps through the shared table', () => {
+    const text = state([{
+      module: 'module.eks', mode: 'managed', type: 'aws_eks_cluster', name: 'this', provider: 'x',
+      instances: [{ index_key: 0, attributes: { version: '1.28', upgrade_policy: [{ support_type: 'STANDARD' }] } }],
+    }]);
+    const f = run('infra/terraform.tfstate', text);
+    expect(f).toHaveLength(1);
+    expect(f[0]).toMatchObject({
+      detector: 'tfstate', product: 'amazon-eks', version: '1.28', source: 'iac', file: 'infra/terraform.tfstate',
+      context: 'module.eks.aws_eks_cluster.this[0]', extendedSupport: 'declined',
+    });
+    expect(f[0]!.extendedSupportReason).toContain('upgrade_policy.support_type');
+    const line = text.split('\n')[f[0]!.range.start.line]!;
+    expect(line).toContain('"type": "aws_eks_cluster"');
+  });
+  it('ignores data sources and unknown types', () => {
+    expect(run('a.tfstate', state([
+      { mode: 'data', type: 'aws_eks_cluster', name: 'd', instances: [{ attributes: { version: '1.28' } }] },
+      { mode: 'managed', type: 'aws_s3_bucket', name: 'b', instances: [{ attributes: { version: '1' } }] },
+    ]))).toEqual([]);
+  });
+  it('rds engine discriminator and string index keys', () => {
+    const f = run('a.tfstate', state([{
+      mode: 'managed', type: 'aws_db_instance', name: 'db',
+      instances: [{ index_key: 'main', attributes: { engine: 'postgres', engine_version: '13.7', password: 'hunter2-secret' } }],
+    }]));
+    expect(f.map(x => [x.product, x.version, x.context])).toEqual([['amazon-rds-postgresql', '13', 'aws_db_instance.db["main"]']]);
+  });
+  it('*.tfstate.backup is detected', () => {
+    const text = state([{ mode: 'managed', type: 'aws_lambda_function', name: 'f', instances: [{ attributes: { runtime: 'nodejs16.x' } }] }]);
+    expect(run('terraform.tfstate.backup', text).map(f => f.product)).toEqual(['aws-lambda']);
+  });
+  it('terraform show -json state recurses child_modules', () => {
+    const text = JSON.stringify({
+      format_version: '1.0',
+      values: { root_module: {
+        resources: [{ address: 'aws_lambda_function.f', mode: 'managed', type: 'aws_lambda_function', name: 'f', values: { runtime: 'python3.8' } }],
+        child_modules: [{ address: 'module.eks', resources: [
+          { address: 'module.eks.aws_eks_cluster.this[0]', mode: 'managed', type: 'aws_eks_cluster', name: 'this', index: 0, values: { version: '1.29' } },
+        ], child_modules: [] }],
+      } },
+    }, null, 2);
+    const f = run('show.json', text.length ? text : '');
+    expect(f).toEqual([]); // not auto-detected by name
+    const d = allDetectors.find(x => x.id === 'tfstate')!;
+    const found = d.detect({ path: 'show.json', text }, { readFile: () => undefined });
+    expect(found.map(x => [x.product, x.version, x.context])).toEqual([
+      ['aws-lambda', 'python3.8', 'aws_lambda_function.f'], ['amazon-eks', '1.29', 'module.eks.aws_eks_cluster.this[0]']]);
+    expect(text.split('\n')[found[1]!.range.start.line]).toContain('"address": "module.eks.aws_eks_cluster.this[0]"');
+  });
+  it('terraform show -json plan reads planned_values', () => {
+    const text = JSON.stringify({ planned_values: { root_module: { resources: [
+      { address: 'azurerm_kubernetes_cluster.aks', mode: 'managed', type: 'azurerm_kubernetes_cluster', name: 'aks', values: { kubernetes_version: '1.27.3', support_plan: 'AKSLongTermSupport' } },
+    ] } } });
+    const d = allDetectors.find(x => x.id === 'tfstate')!;
+    const f = d.detect({ path: '<stdin>', text }, { readFile: () => undefined });
+    expect(f.map(x => [x.product, x.version, x.extendedSupport, x.range.start.line])).toEqual([['azure-kubernetes-service', '1.27', 'enrolled', 0]]);
+  });
+  it('opt-out defaults apply to state (AKS without support_plan is declined)', () => {
+    const f = run('a.tfstate', state([{ mode: 'managed', type: 'azurerm_kubernetes_cluster', name: 'a', instances: [{ attributes: { kubernetes_version: '1.27' } }] }]));
+    expect(f[0]!.extendedSupport).toBe('declined');
+  });
+  it('nested lists (app stack) and list attributes work', () => {
+    const f = run('a.tfstate', state([
+      { mode: 'managed', type: 'azurerm_linux_web_app', name: 'w', instances: [{ attributes: { site_config: [{ application_stack: [{ python_version: '3.8' }] }] } }] },
+      { mode: 'managed', type: 'aws_lambda_layer_version', name: 'l', instances: [{ attributes: { compatible_runtimes: ['python3.8', 'nodejs16.x'] } }] },
+    ]));
+    expect(f.map(x => [x.product, x.version])).toEqual([['python', '3.8'], ['aws-lambda', 'python3.8'], ['aws-lambda', 'nodejs16.x']]);
+  });
+  it('never leaks other attribute values (passwords) into the serialised result', () => {
+    const text = state([
+      { mode: 'managed', type: 'aws_db_instance', name: 'db', instances: [{ attributes: {
+        engine: 'mysql', engine_version: '5.7.44', password: 'hunter2-secret', username: 'admin-user', tags: { token: 'tok-abc123' } } }] },
+      { mode: 'managed', type: 'aws_eks_cluster', name: 'k', instances: [{ attributes: { version: '1.28', certificate_authority: [{ data: 'CERTDATA-xyz' }] } }] },
+    ]);
+    const f = run('terraform.tfstate', text);
+    expect(f.length).toBe(2);
+    const s = JSON.stringify(f);
+    for (const secret of ['hunter2-secret', 'admin-user', 'tok-abc123', 'CERTDATA-xyz']) expect(s).not.toContain(secret);
+  });
+  it('invalid JSON in a .tfstate throws; unrelated JSON yields nothing', () => {
+    expect(() => run('a.tfstate', '{ nope')).toThrow();
+    const d = allDetectors.find(x => x.id === 'tfstate')!;
+    expect(d.detect({ path: 'x.json', text: '{"a":1}' }, { readFile: () => undefined })).toEqual([]);
+  });
+});

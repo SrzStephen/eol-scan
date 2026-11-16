@@ -29,6 +29,35 @@ describe('runCli', () => {
     });
   });
 
+  describe('--tfstate', () => {
+    const stateText = JSON.stringify({ version: 4, resources: [
+      { module: 'module.eks', mode: 'managed', type: 'aws_eks_cluster', name: 'this', instances: [{ index_key: 0, attributes: { version: '1.33', password: 'hunter2-secret' } }] },
+    ] }, null, 2);
+    const empty = (): string => mkdtempSync(join(tmpdir(), 'eol-cli-tfstate-'));
+    it('reads a state file given by path (repeatable)', async () => {
+      const dir = empty();
+      writeFileSync(join(dir, 'prod.json'), stateText);
+      expect(await cli([...TODAY, '--fail-on=eoss', '--tfstate', join(dir, 'prod.json'), '--tfstate', join(dir, 'prod.json'), dir])).toBe(1);
+      expect(out()).toContain('amazon-eks');
+      expect(out()).not.toContain('hunter2-secret');
+    });
+    it('reads stdin with --tfstate -', async () => {
+      expect(await cli([...TODAY, '--format=json', '--tfstate', '-', empty()], { stdin: stateText })).toBe(0);
+      expect(out()).toContain('module.eks.aws_eks_cluster.this[0]');
+      expect(out()).not.toContain('hunter2-secret');
+    });
+    it('auto-detects *.tfstate in the scanned directory', async () => {
+      const dir = empty();
+      writeFileSync(join(dir, 'terraform.tfstate'), stateText);
+      await cli([...TODAY, '--format=json', dir]);
+      expect(out()).toContain('aws_eks_cluster.this[0]');
+    });
+    it('a missing file is a usage error', async () => {
+      expect(await cli([...TODAY, '--tfstate', '/nonexistent/x.tfstate', empty()])).toBe(2);
+      expect(err()).toContain('--tfstate');
+    });
+  });
+
   it('--fail-on=yellow ignores orange-only repo', async () => expect(await cli([...TODAY, '--fail-on=yellow', repo('orange-only')])).toBe(0));
   it('--fail-on=orange fails on orange-only repo', async () => expect(await cli([...TODAY, '--fail-on=orange', repo('orange-only')])).toBe(1));
 
