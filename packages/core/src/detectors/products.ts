@@ -7,5 +7,5 @@
 export const DETECTOR_PRODUCTS: string[] = [
   'nodejs', 'python', 'ruby', 'go', 'rust', 'dotnet', 'dotnetfx', 'eclipse-temurin', 'amazon-corretto', 'azul-zulu',
   'debian', 'ubuntu', 'alpine-linux', 'terraform', 'aws-lambda', 'amazon-rds-postgresql', 'amazon-rds-mysql',
-  'amazon-eks', 'github-actions-runner-images', 'php',
+  'amazon-eks', 'github-actions-runner-images', 'php', 'gradle',
 ];
