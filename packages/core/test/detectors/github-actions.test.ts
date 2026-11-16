@@ -78,3 +78,20 @@ it.each([
   const t = `jobs:\n  a:\n    steps:\n      - uses: actions/setup-java@v4\n        with:\n          distribution: ${dist}\n          java-version: 21\n`;
   expect(run('.github/workflows/j.yml', t)).toMatchObject([{ product, version: '21' }]);
 });
+
+it.each([
+  ['ubuntu-24.04-arm', 'ubuntu-24.04-arm64'],
+  ['windows-11-arm', 'windows-11-arm64'],
+  ['macos-14-xlarge', 'macos-14-arm64'],
+  ['macos-15-large', 'macos-15'],
+  ['macos-15-intel', 'macos-15'],
+  ['ubuntu-slim', 'ubuntu-slim'],
+  ['windows-2019', 'windows-2019'],
+])('runner label %s normalises to %s, rawVersion keeps the label', (label, version) => {
+  const found = run('.github/workflows/r.yml', `jobs:\n  a:\n    runs-on: ${label}\n`);
+  expect(found).toMatchObject([{ product: 'github-actions-runner-images', version, rawVersion: label }]);
+});
+
+it.each(['ubuntu-latest', 'macos-latest', 'windows-latest'])('%s is skipped', label => {
+  expect(run('.github/workflows/r.yml', `jobs:\n  a:\n    runs-on: ${label}\n`)).toEqual([]);
+});
