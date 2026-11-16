@@ -89,6 +89,7 @@
     "AWS::AmazonMQ::Broker": [{ "attr": "EngineVersion", "by": "EngineType", "products": { "activemq": ["amazon-mq-activemq", "majorMinor"], "rabbitmq": ["amazon-mq-rabbitmq", "majorMinor"] } }],
     "AWS::MSK::Cluster": [{ "attr": "KafkaVersion", "product": "amazon-msk", "normalise": "majorMinor" }],
     "AWS::Glue::Job": [{ "attr": "GlueVersion", "product": "amazon-glue" }],
+    "AWS::Lambda::Function": [{ "attr": "Runtime", "product": "aws-lambda" }],
     "AWS::Lambda::LayerVersion": [{ "attr": "CompatibleRuntimes", "list": true, "product": "aws-lambda" }],
     "AWS::ElasticBeanstalk::Environment": [{ "attr": "SolutionStackName", "special": "beanstalk" }]
   },

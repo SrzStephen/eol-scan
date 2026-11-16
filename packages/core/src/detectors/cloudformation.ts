@@ -4,8 +4,6 @@ import type { Detector, Finding, SourceFile } from './types.js';
 import { parseCfn } from './util/cfn.js';
 import { scalarRange } from './util/yaml.js';
 
-type Resolved = Value & { node: YAML.Node };
-
 function at(map: unknown, path: string): YAML.Node | undefined {
   let cur: unknown = map;
   for (const seg of path.split('.')) {
@@ -33,18 +31,18 @@ function scalarValue(file: SourceFile, node: YAML.Scalar): string | undefined {
 }
 
 /** Values at a node: scalars, `!Ref` to a parameter Default, and (for lists) each scalar item. */
-function valuesOf(file: SourceFile, params: YAML.Node | undefined, node: YAML.Node): Resolved[] {
+function valuesOf(file: SourceFile, params: YAML.Node | undefined, node: YAML.Node): Value[] {
   if (YAML.isSeq(node)) return node.items.flatMap((it) => (YAML.isNode(it) ? valuesOf(file, params, it) : []));
   const ref = refName(node);
   if (ref !== undefined) {
     const def = at(params, `${ref}.Default`);
     if (!def || !YAML.isScalar(def) || def.tag) return [];
     const text = scalarValue(file, def);
-    return text === undefined || !node.range ? [] : [{ text, range: rangeOfNode(file, node), file: file.path, via: `Parameters.${ref}`, node }];
+    return text === undefined || !node.range ? [] : [{ text, range: rangeOfNode(file, node), file: file.path, via: `Parameters.${ref}` }];
   }
   if (!YAML.isScalar(node) || node.tag) return [];
   const text = scalarValue(file, node);
-  return text === undefined ? [] : [{ text, range: scalarRange(file.text, node), file: file.path, node }];
+  return text === undefined ? [] : [{ text, range: scalarRange(file.text, node), file: file.path }];
 }
 
 function rangeOfNode(file: SourceFile, node: YAML.Node): Value['range'] {
@@ -72,13 +70,16 @@ export const cloudformationDetectors: Detector[] = [{
   examples: ['template.yaml', 'stack.template.yml', 'infra/template.json', 'stack.template.json', 'cloudformation.yaml', 'infra/cloudformation.json'],
   detect(file: SourceFile): Finding[] {
     let root: YAML.Node | null;
-    let params: YAML.Node | undefined;
     try {
-      const doc = parseCfn(file.text);
-      root = doc.contents;
-    } catch { return []; }
+      root = parseCfn(file.text).contents;
+    } catch (e) {
+      if (e instanceof YAML.YAMLParseError) return [];
+      throw e;
+    }
     if (!isTemplate(root)) return [];
-    params = at(root, 'Parameters');
+    const params = at(root, 'Parameters');
+    // The SAM detector already reports Lambda runtimes in YAML templates it recognises; it does not read JSON.
+    const samCovers = !/\.json$/i.test(file.path) && (root.has('AWSTemplateFormatVersion') || root.has('Transform'));
     const resources = root.get('Resources', true);
     if (!YAML.isMap(resources)) return [];
     const out: Finding[] = [];
@@ -88,11 +89,12 @@ export const cloudformationDetectors: Detector[] = [{
       if (!YAML.isMap(res)) continue;
       const type = res.get('Type');
       if (typeof type !== 'string' || !hasResource('cloudformation', type)) continue;
+      if (samCovers && type === 'AWS::Lambda::Function') continue;
       const props = res.get('Properties', true);
       const get = (path: string): Value | Value[] | undefined => {
         const node = at(props, path);
         if (!node) return undefined;
-        const vals = valuesOf(file, params, node).map(({ node: _n, ...v }) => v);
+        const vals = valuesOf(file, params, node);
         if (vals.length === 0) return undefined;
         return vals.length === 1 ? vals[0] : vals;
       };

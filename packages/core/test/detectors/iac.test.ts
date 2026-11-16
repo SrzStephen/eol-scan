@@ -153,3 +153,40 @@ it('cloudformation: Lambda LayerVersion CompatibleRuntimes (list), and non-templ
   expect(run('template.json', '{"name": "x", "Resources": {"a": {"Type": "Other"}}}')).toEqual([]);
   expect(run('template.yaml', 'Resources:\n  K:\n    Type: AWS::EKS::Cluster\n    Properties:\n      Version: "1.20"\n').filter(x => x.detector === 'cloudformation')).toHaveLength(1);
 });
+
+it('cloudformation: JSON template reports Lambda Function Runtime; YAML is reported once (sam only)', () => {
+  const j = JSON.stringify({ AWSTemplateFormatVersion: '2010-09-09', Resources: { F: { Type: 'AWS::Lambda::Function', Properties: { Runtime: 'python3.8' } } } }, null, 2);
+  const f = run('template.json', j);
+  expect(f.map(x => [x.detector, x.product, x.version])).toEqual([['cloudformation', 'aws-lambda', 'python3.8']]);
+  expect(j.split('\n')[f[0]!.range.start.line]).toContain('Runtime');
+  const y = cfn(['AWSTemplateFormatVersion: "2010-09-09"', 'Resources:', '  F:', '    Type: AWS::Lambda::Function', '    Properties:', '      Runtime: python3.8']);
+  expect(run('template.yaml', y).map(x => [x.detector, x.version])).toEqual([['sam', 'python3.8']]);
+});
+
+it('cloudformation: malformed input returns [] without throwing', () => {
+  expect(() => run('template.json', '{ "Resources": ')).not.toThrow();
+  expect(run('template.json', '{ "Resources": ').filter(x => x.detector === 'cloudformation')).toEqual([]);
+});
+
+it('cloudformation: Aurora MySQL cycle and !Ref to an unquoted numeric Default', () => {
+  const t = cfn([
+    'AWSTemplateFormatVersion: "2010-09-09"',
+    'Parameters:',
+    '  V:',
+    '    Type: String',
+    '    Default: 13.7',
+    'Resources:',
+    '  A:',
+    '    Type: AWS::RDS::DBCluster',
+    '    Properties:',
+    '      Engine: aurora-mysql',
+    '      EngineVersion: 8.0.mysql_aurora.3.05.2',
+    '  D:',
+    '    Type: AWS::RDS::DBInstance',
+    '    Properties:',
+    '      Engine: postgres',
+    '      EngineVersion: !Ref V',
+  ]);
+  const f = run('template.yaml', t).filter(x => x.detector === 'cloudformation');
+  expect(f.map(x => [x.product, x.version, x.rawVersion])).toEqual([['amazon-aurora-mysql', '3', '8.0.mysql_aurora.3.05.2'], ['amazon-rds-postgresql', '13', '13.7']]);
+});
