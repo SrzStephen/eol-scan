@@ -572,9 +572,9 @@ fn huge_files_yield_a_scan_error() {
 }
 
 /// A host that refuses an over-cap file before reading it (the WASM and native hosts stat first)
-/// reports `EFBIG`; the engine gives the same scan error as for a huge text.
+/// reports `TooLarge`; the engine gives the same scan error as for a huge text.
 #[test]
-fn host_efbig_is_the_too_large_scan_error() {
+fn host_too_large_is_the_too_large_scan_error() {
     use eol_core::host::{Headers, Host, HostError, Response, Timestamp};
     struct Efbig(MemoryHost);
     impl Host for Efbig {
@@ -583,9 +583,7 @@ fn host_efbig_is_the_too_large_scan_error() {
         }
         fn read_file(&self, path: &str) -> eol_core::host::Result<String> {
             if path.ends_with(".nvmrc") {
-                return Err(HostError::Io(format!(
-                    "EFBIG: file too large, open '{path}'"
-                )));
+                return Err(HostError::TooLarge { path: path.into() });
             }
             self.0.read_file(path)
         }

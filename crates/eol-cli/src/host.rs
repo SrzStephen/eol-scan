@@ -234,15 +234,12 @@ impl Host for NativeHost {
         })
     }
 
-    /// Refuses a regular file over `MAX_FILE_BYTES` with `EFBIG` before reading it (see
-    /// `Host::read_file`).
+    /// Refuses a regular file over `MAX_FILE_BYTES` before reading it (see `Host::read_file`).
     fn read_file(&self, path: &str) -> eol_core::host::Result<String> {
         let too_big = std::fs::metadata(path)
             .is_ok_and(|m| m.is_file() && m.len() > eol_core::engine::MAX_FILE_BYTES as u64);
         if too_big {
-            return Err(HostError::Io(format!(
-                "EFBIG: file too large, open '{path}'"
-            )));
+            return Err(HostError::TooLarge { path: path.into() });
         }
         read_text(std::path::Path::new(path)).map_err(HostError::Io)
     }
@@ -336,7 +333,7 @@ mod tests {
         let bp = big.to_string_lossy().into_owned();
         assert_eq!(
             h.read_file(&bp),
-            Err(HostError::Io(format!("EFBIG: file too large, open '{bp}'")))
+            Err(HostError::TooLarge { path: bp.clone() })
         );
     }
 

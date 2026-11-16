@@ -39,6 +39,8 @@ pub enum HostError {
     Net(NetError),
     /// A file could not be read or a directory could not be listed.
     Io(String),
+    /// [`Host::read_file`] refused a file over [`crate::engine::MAX_FILE_BYTES`] without reading it.
+    TooLarge { path: String },
 }
 
 impl std::fmt::Display for HostError {
@@ -46,6 +48,7 @@ impl std::fmt::Display for HostError {
         match self {
             HostError::Net(e) => e.fmt(f),
             HostError::Io(m) => f.write_str(m),
+            HostError::TooLarge { path } => write!(f, "EFBIG: file too large, open '{path}'"),
         }
     }
 }
@@ -66,8 +69,9 @@ pub type Result<T> = std::result::Result<T, HostError>;
 /// - `read_file(path)`: `path` is the scan root joined with a `/`-separated relative path
 ///   (`{root}/{rel}`, or just `rel` when the root is `""` or `"."`). The host decodes bytes as UTF-8,
 ///   replacing invalid sequences (as Node's `readFileSync(p, 'utf8')` does). A file larger than
-///   [`crate::engine::MAX_FILE_BYTES`] on disk should be refused, unread, with an error starting
-///   `EFBIG` (the scan reports it as too large), so a huge file never crosses into the engine.
+///   [`crate::engine::MAX_FILE_BYTES`] on disk should be refused, unread, with
+///   [`HostError::TooLarge`] (the scan reports it as too large), so a huge file never crosses into
+///   the engine.
 /// - `list_files(globs)`: every *file* matching at least one positive glob and none of the
 ///   `!`-prefixed ones. Globs use `globset` syntax with `*` not crossing `/` and dotfiles matched
 ///   (picomatch `{ dot: true }`). Each glob is prefixed with the scan root (glob-escaped with

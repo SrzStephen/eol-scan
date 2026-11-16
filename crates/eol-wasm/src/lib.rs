@@ -113,9 +113,15 @@ impl Host for WasmHost {
     }
 
     fn read_file(&self, path: &str) -> eol_core::host::Result<String> {
-        self.js
-            .read_file(path)
-            .map_err(|e| HostError::Io(js_error_text(&e)))
+        self.js.read_file(path).map_err(|e| {
+            let text = js_error_text(&e);
+            // The JS boundary carries only the error text (see `EolHost.readFile`).
+            if text.starts_with("EFBIG") {
+                HostError::TooLarge { path: path.into() }
+            } else {
+                HostError::Io(text)
+            }
+        })
     }
 
     fn list_files(&self, globs: &[String]) -> eol_core::host::Result<Vec<String>> {

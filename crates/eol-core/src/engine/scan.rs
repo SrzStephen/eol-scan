@@ -24,7 +24,8 @@ use crate::types::{ClassKind, Ecosystem, Range, Source, Tier};
 /// [`ScanError`] for them instead. TS has no cap; detectors have none either, so this bounds the
 /// work a single pathological file can cause. Generous: well above the 20 MB lockfiles the
 /// detectors are tested against. Hosts should refuse a file whose size on disk exceeds it with an
-/// `EFBIG…` error instead of reading it (a file that large always decodes to more UTF-8 bytes).
+/// [`HostError::TooLarge`] instead of reading it (a file that large always decodes to more UTF-8
+/// bytes).
 pub const MAX_FILE_BYTES: usize = 50 * 1024 * 1024;
 
 /// `{ cycle, eolFrom }` of the newest supported release.
@@ -192,7 +193,7 @@ impl Files<'_> {
         }
         let l = Rc::new(match self.host.read_file(&self.root.join(rel)) {
             // The host refused an over-cap file before reading it (see `Host::read_file`).
-            Err(HostError::Io(m)) if m.starts_with("EFBIG") => Loaded::TooLarge,
+            Err(HostError::TooLarge { .. }) => Loaded::TooLarge,
             Err(_) => Loaded::Unreadable,
             Ok(t) if t.contains('\0') => Loaded::Binary,
             Ok(t) if t.len() > MAX_FILE_BYTES => Loaded::TooLarge,
