@@ -429,6 +429,23 @@ pub fn openssl_code(
     })
 }
 
+/// macOS's verifier reports most failures as an opaque `Other("<description>: <OSStatus>")`.
+/// Recover the ones we have a code for from the trailing status.
+fn apple_status_error(ce: &CertificateError) -> Option<CertificateError> {
+    let CertificateError::Other(o) = ce else {
+        return None;
+    };
+    let text = o.0.to_string();
+    let status: i32 = text.rsplit(": ").next()?.trim().parse().ok()?;
+    match status {
+        -67818 => Some(CertificateError::Expired), // errSecCertificateExpired
+        -67819 => Some(CertificateError::NotValidYet), // errSecCertificateNotValidYet
+        -67843 => Some(CertificateError::UnknownIssuer), // errSecNotTrusted
+        -67808 => Some(CertificateError::UnknownIssuer), // errSecVerifyActionFailed (untrusted root)
+        _ => None,
+    }
+}
+
 /// A certificate failure tagged with its OpenSSL-style code (carried inside
 /// `CertificateError::Other` so it survives the trip through hyper and reqwest).
 #[derive(Debug)]
@@ -467,6 +484,7 @@ impl ServerCertVerifier for CodedVerifier {
                     return e;
                 };
                 let inter: Vec<&[u8]> = intermediates.iter().map(|c| c.as_ref()).collect();
+                let ce = &apple_status_error(ce).unwrap_or_else(|| ce.clone());
                 match openssl_code(ce, end_entity.as_ref(), &inter) {
                     Some(code) => rustls::Error::InvalidCertificate(CertificateError::Other(
                         OtherError(Arc::new(CertCode {
