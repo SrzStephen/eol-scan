@@ -35,17 +35,17 @@ const mix: Detector = {
   },
 };
 
-/** Blanks `#` comments (to end of line), ignoring a `#` inside a single- or double-quoted string. */
+/** Blanks `#` comments (to end of line), keeping every UTF-16 offset, ignoring a `#` inside a single- or double-quoted string. */
 function blankPsComments(text: string): string {
   let out = '';
   let quote = '';
   let comment = false;
   for (const ch of text) {
     if (ch === '\n') { quote = ''; comment = false; out += ch; continue; }
-    if (comment) { out += ch === '\r' ? ch : ' '; continue; }
+    if (comment) { out += ch === '\r' ? ch : ' '.repeat(ch.length); continue; }
     if (quote) { if (ch === quote) quote = ''; out += ch; continue; }
     if (ch === "'" || ch === '"') quote = ch;
-    else if (ch === '#') { comment = true; out += ' '; continue; }
+    else if (ch === '#') { comment = true; out += ' '.repeat(ch.length); continue; }
     out += ch;
   }
   return out;

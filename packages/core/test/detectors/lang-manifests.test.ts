@@ -69,3 +69,21 @@ it('*.psd1 keeps PowerShellVersion after a # inside a string on the same line', 
   expect(f).toEqual([expect.objectContaining({ version: '5.1' })]);
   expect(slice(t, f[0]!)).toBe('5.1');
 });
+it('*.psd1 offsets survive astral characters in a comment', () => {
+  const t = "# \u{1F680} note\nPowerShellVersion = '5.1'\n";
+  const f = run('m.psd1', t);
+  expect(f).toHaveLength(1);
+  expect(slice(t, f[0]!)).toBe('5.1');
+});
+it("*.psd1 handles '' escapes inside strings before the key", () => {
+  const t = "@{ Description = 'it''s # x'; PowerShellVersion = '5.1' }\n";
+  const f = run('m.psd1', t);
+  expect(f).toHaveLength(1);
+  expect(slice(t, f[0]!)).toBe('5.1');
+});
+it('*.psd1 here-string containing # does not break later detection', () => {
+  const t = "@{\n  Notes = @'\nuse # carefully \u{1F680}\n'@\n  PowerShellVersion = '7.2'\n}\n";
+  const f = run('m.psd1', t);
+  expect(f).toHaveLength(1);
+  expect(slice(t, f[0]!)).toBe('7.2');
+});
