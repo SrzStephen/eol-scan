@@ -100,4 +100,28 @@ describe('ansible', () => {
     expect(f[0]).toMatchObject({ product: 'ansible-core', version: '2.14', rawVersion: '>=2.14' });
     expect(f[0]!.range.start.line).toBe(1);
   });
+  const task = '- amazon.aws.rds_instance:\n    engine: postgres\n    engine_version: "{{ pg_version }}"\n';
+  it('group_vars/all directory form, .yaml variants, nearest ancestor wins', () => {
+    const p = 'ops/roles/db/tasks/main.yml';
+    expect(run(p, task, { 'ops/group_vars/all/db.yml': 'pg_version: "12"\n' }).map(f => f.version)).toEqual(['12']);
+    expect(run(p, task, { 'ops/group_vars/all/db.yaml': 'pg_version: "13"\n' }).map(f => f.version)).toEqual(['13']);
+    expect(run(p, task, { 'ops/group_vars/all.yaml': 'pg_version: "14"\n' }).map(f => f.version)).toEqual(['14']);
+    const both = { 'group_vars/all.yml': 'pg_version: "11"\n', 'ops/group_vars/all.yml': 'pg_version: "15"\n' };
+    expect(run(p, task, both).map(f => [f.version, f.file])).toEqual([['15', 'ops/group_vars/all.yml']]);
+  });
+  it('role vars/main.yml beats play vars', () => {
+    const play = '- hosts: all\n  vars:\n    pg_version: "10"\n  tasks:\n    - amazon.aws.rds_instance:\n        engine: postgres\n        engine_version: "{{ pg_version }}"\n';
+    expect(run('roles/db/tasks/main.yml', play, { 'roles/db/vars/main.yml': 'pg_version: "16"\n' }).map(f => f.version)).toEqual(['16']);
+  });
+  it('meta/runtime.yaml and compound requires_ansible', () => {
+    expect(run('meta/runtime.yaml', 'requires_ansible: ">=2.12,<2.16"\n').map(f => [f.product, f.version, f.rawVersion])).toEqual([['ansible-core', '2.12', '>=2.12,<2.16']]);
+  });
+  it('reads ansible.cfg once per directory per run', () => {
+    const reads: string[] = [];
+    const ctx = { readFile: (p: string) => { reads.push(p); return undefined; } };
+    const d = allDetectors.find(x => x.id === 'ansible')!;
+    d.detect({ path: 'ops/a.yml', text: '- hosts: a\n  tasks: []\n' }, ctx);
+    d.detect({ path: 'ops/b.yml', text: '- hosts: a\n  tasks: []\n' }, ctx);
+    expect(reads.filter(r => r.endsWith('ansible.cfg'))).toEqual(['ansible.cfg', 'ops/ansible.cfg']);
+  });
 });

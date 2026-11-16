@@ -82,10 +82,20 @@ function roleDirOf(path: string): string | undefined {
   return i >= 0 ? segs.slice(0, i + 2).join('/') : undefined;
 }
 
+/** Per scan run (the context object is created per run): directory -> has ansible.cfg. */
+const CFG = new WeakMap<DetectContext, Map<string, boolean>>();
+function hasCfg(ctx: DetectContext, d: string): boolean {
+  let m = CFG.get(ctx);
+  if (!m) CFG.set(ctx, (m = new Map()));
+  let v = m.get(d);
+  if (v === undefined) m.set(d, (v = ctx.readFile(join(d, 'ansible.cfg')) !== undefined));
+  return v;
+}
+
 function detect(file: SourceFile, ctx: DetectContext): Finding[] {
   if (RUNTIME.test(file.path)) return runtimeFinding(file);
   const conventional = CONVENTIONS(file.path);
-  if (!conventional && !ancestors(dirOf(file.path)).some((d) => ctx.readFile(join(d, 'ansible.cfg')) !== undefined)) return [];
+  if (!conventional && !ancestors(dirOf(file.path)).some((d) => hasCfg(ctx, d))) return [];
   let docs: YAML.Document.Parsed[];
   try { docs = parseYamlDoc(file.text); } catch { return []; }
   if (!conventional && !docs.some(isSniffable)) return [];
