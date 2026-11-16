@@ -137,6 +137,34 @@ describe('scan', () => {
       { file: 'a/y', product: 'python', version: '3.13', source: 'image', range: pos(2) }]);
     expect(r.items.map(i => [i.file, i.range.start.line])).toEqual([['a/y', 2], ['a/y', 9], ['b/x', 5]]);
   });
+  it('identical (file, range, product, version) findings are collapsed so ids are unique', async () => {
+    const r = await run([
+      { file: 'Dockerfile', product: 'nodejs', version: '16', source: 'image' },
+      { file: 'Dockerfile', product: 'nodejs', version: '16', source: 'image', context: 'other' },
+      { file: 'Dockerfile', product: 'nodejs', version: '18', source: 'image' }]);
+    expect(r.items.map(i => i.id)).toEqual(['Dockerfile:0:nodejs:16', 'Dockerfile:0:nodejs:18']);
+  });
+  it('readFile refuses paths outside the root', async () => {
+    const outer = mkdtempSync(join(tmpdir(), 'eol-outer-'));
+    const root = join(outer, 'root');
+    mkdirSync(root);
+    writeFileSync(join(outer, 'secret.txt'), 'x\n');
+    writeFileSync(join(root, 'probe.txt'), 'x\n');
+    const seen: (string | undefined)[] = [];
+    const d: Detector = { id: 'probe', globs: ['probe.txt'], examples: ['probe.txt'], detect: (_f, ctx) => {
+      seen.push(ctx.readFile('../secret.txt'), ctx.readFile(join(outer, 'secret.txt')), ctx.readFile('probe.txt'));
+      return [];
+    } };
+    await scan({ root, detectors: [d], config: DEFAULT_CONFIG, catalog: cat, today: T });
+    expect(seen).toEqual([undefined, undefined, 'x\n']);
+  });
+  it('gitlab includes outside the root become scan warnings', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'eol-gl-'));
+    writeFileSync(join(root, '.gitlab-ci.yml'), 'include:\n  - local: ../../x.yml\nj:\n  image: node:16\n');
+    const r = await scan({ root, config: DEFAULT_CONFIG, catalog: cat, today: T });
+    expect(r.errors).toEqual([{ file: '.gitlab-ci.yml', message: 'include ../../x.yml resolves outside the repository; not scanned' }]);
+    expect(r.items.map(i => i.name)).toEqual(['node']);
+  });
   it('anchor defaults to file and range', async () => {
     const r = await run([{ file: '.nvmrc', product: 'nodejs', version: '16', range: pos(3) }]);
     expect(r.items[0]!.anchorFile).toBe('.nvmrc');

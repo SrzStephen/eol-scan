@@ -5,6 +5,8 @@ export interface DetectContext {
   readFile(relPath: string): string | undefined;
   /** File names (not paths) directly inside a root-relative directory ('' is the root). */
   listDir?(relDir: string): string[];
+  /** Reports a non-fatal problem in `file` (a root-relative path) as a scan warning. */
+  warn?(file: string, message: string): void;
 }
 export interface Finding {
   detector: string; ecosystem: Ecosystem; name: string; product?: string;

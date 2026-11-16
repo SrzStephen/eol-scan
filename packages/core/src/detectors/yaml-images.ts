@@ -77,6 +77,8 @@ const yamlImages: Detector = {
   detect(file, ctx) {
     // Compose files are owned by the compose detector, wherever they live.
     if (/compose.*\.ya?ml$/.test(base(file.path))) return [];
+    // GitLab pipelines are owned by the gitlab-ci detector.
+    if (/^\.gitlab-ci\.ya?ml$/.test(base(file.path))) return [];
     if (inChartTemplates(file.path, ctx)) return [];
     const out: Finding[] = [];
     const prefix = `${base(file.path)} image`;

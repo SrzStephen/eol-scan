@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import type { Catalog } from '../catalog.js';
 import { classify } from '../classify.js';
 import { matchIgnore } from '../config/ignore.js';
@@ -35,7 +35,14 @@ export interface ScanOptions { root: string; files?: string[]; config: Config; c
   /** Extra Terraform state / `terraform show -json` documents scanned in addition to the files (path is a display name). */
   extraInputs?: SourceFile[] }
 
+/** True when `rel` resolves inside `root`. */
+function inside(root: string, rel: string): boolean {
+  const r = relative(resolve(root), resolve(root, rel));
+  return r !== '..' && !r.startsWith(`..${sep}`) && !isAbsolute(r);
+}
+
 function readText(root: string, rel: string): string | undefined {
+  if (!inside(root, rel)) return undefined;
   try { return readFileSync(join(root, rel), 'utf8'); } catch { return undefined; }
 }
 
@@ -51,9 +58,17 @@ export async function scan(opts: ScanOptions): Promise<ScanResult> {
     if (!textCache.has(rel)) textCache.set(rel, readText(root, rel));
     return textCache.get(rel);
   };
+  const warned = new Set<string>();
   const ctx = {
     readFile: text,
-    listDir: (rel: string): string[] => { try { return readdirSync(join(root, rel)); } catch { return []; } },
+    listDir: (rel: string): string[] => {
+      if (!inside(root, rel)) return [];
+      try { return readdirSync(join(root, rel)); } catch { return []; }
+    },
+    warn: (file: string, message: string): void => {
+      const k = `${file}\0${message}`;
+      if (!warned.has(k)) { warned.add(k); errors.push({ file, message }); }
+    },
   };
 
   let findings: Finding[] = [];
@@ -75,6 +90,15 @@ export async function scan(opts: ScanOptions): Promise<ScanResult> {
     return [product === undefined ? f : { ...f, product }];
   });
   findings = resolvePrecedence(findings);
+  // Identical findings (e.g. two detectors, or one image reached twice) would share an item id: keep the first.
+  const seen = new Set<string>();
+  findings = findings.filter((f) => {
+    const r = f.range;
+    const k = [f.file, r.start.line, r.start.character, r.end.line, r.end.character, f.product ?? `${f.ecosystem}:${f.name}`, f.version ?? f.rawVersion].join('\0');
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
 
   const items = findings.map((f): InventoryItem => {
     const anchorFile = f.anchor?.file ?? f.file;
