@@ -10,7 +10,7 @@ use common::fixture_catalog;
 use eol_core::catalog::Catalog;
 use eol_core::config::{default_config, parse_config, Config};
 use eol_core::detectors::{
-    all_detectors, matches_path, DetectContext, DetectError, DetectResult, Detector, Finding,
+    all_detectors, default_registry, DetectContext, DetectError, DetectResult, Detector, Finding,
     NoContext, SourceFile,
 };
 use eol_core::engine::{
@@ -624,9 +624,8 @@ fn direct(path: &str, text: &str) -> Vec<Finding> {
         path: path.into(),
         text: text.into(),
     };
-    all_detectors()
-        .iter()
-        .filter(|d| matches_path(d.as_ref(), path))
+    default_registry()
+        .matching(path)
         .flat_map(|d| d.detect(&file, &NoContext).unwrap())
         .collect()
 }

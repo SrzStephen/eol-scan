@@ -394,14 +394,12 @@ mod tests {
 
     #[test]
     fn globs() {
-        use crate::detectors::{all_detectors, matches_path};
-        let all = all_detectors();
-        let d = all.iter().find(|d| d.id() == "github-actions").unwrap();
+        use crate::detectors::testutil::matches;
         for p in [".github/workflows/ci.yml", "sub/.github/workflows/r.yaml"] {
-            assert!(matches_path(d.as_ref(), p), "{p}");
+            assert!(matches("github-actions", p), "{p}");
         }
-        assert!(!matches_path(d.as_ref(), ".github/workflows/sub/ci.yml"));
-        assert!(!matches_path(d.as_ref(), ".github/dependabot.yml"));
+        assert!(!matches("github-actions", ".github/workflows/sub/ci.yml"));
+        assert!(!matches("github-actions", ".github/dependabot.yml"));
     }
 
     #[test]

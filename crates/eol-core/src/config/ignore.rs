@@ -1,8 +1,7 @@
 //! Port of `config/ignore.ts`. Globs follow picomatch `{ dot: true }` for the common cases.
 
-use globset::GlobBuilder;
-
 use super::IgnoreRule;
+use crate::glob::PathMatcher;
 
 pub struct IgnoreKey<'a> {
     pub product: Option<&'a str>,
@@ -20,25 +19,15 @@ pub struct MatchedRule {
 fn glob_matches(pattern: &str, path: &str) -> bool {
     let pattern = pattern.replace('\\', "/");
     let pattern = pattern.strip_prefix("./").unwrap_or(&pattern);
-    let build = |p: &str| {
-        GlobBuilder::new(p)
-            .literal_separator(true)
-            .build()
-            .map(|g| g.compile_matcher())
-    };
-    let Ok(m) = build(pattern) else {
-        return false;
-    };
-    if m.is_match(path) {
-        return true;
-    }
     // picomatch: `dir/**` also matches `dir` itself.
-    if let Some(dir) = pattern.strip_suffix("/**") {
-        if let Ok(m) = build(dir) {
-            return m.is_match(path);
-        }
-    }
-    false
+    let dir_itself = pattern.strip_suffix("/**");
+    PathMatcher::new(
+        &[Some(pattern), dir_itself]
+            .into_iter()
+            .flatten()
+            .collect::<Vec<_>>(),
+    )
+    .is_match(path)
 }
 
 pub fn match_ignore(

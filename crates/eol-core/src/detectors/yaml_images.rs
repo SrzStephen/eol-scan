@@ -201,8 +201,8 @@ pub fn detectors() -> Vec<Box<dyn Detector>> {
 
 #[cfg(test)]
 mod tests {
+    use crate::detectors::testutil::matches;
     use crate::detectors::testutil::*;
-    use crate::detectors::{all_detectors, matches_path};
 
     fn summary(f: &[crate::detectors::Finding]) -> Vec<(String, Option<String>, u32)> {
         f.iter()
@@ -341,17 +341,15 @@ mod tests {
 
     #[test]
     fn yaml_images_globs() {
-        let all = all_detectors();
-        let d = all.iter().find(|d| d.id() == "yaml-images").unwrap();
         for p in [
             "values.yaml",
             "a/values-prod.yml",
             "k8s/x.yaml",
             "charts/app/templates/d.yml",
         ] {
-            assert!(matches_path(d.as_ref(), p), "{p}");
+            assert!(matches("yaml-images", p), "{p}");
         }
-        assert!(!matches_path(d.as_ref(), "src/config.yml"));
+        assert!(!matches("yaml-images", "src/config.yml"));
     }
 
     #[test]

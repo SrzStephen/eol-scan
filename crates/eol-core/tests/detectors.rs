@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use eol_core::detectors::{all_detectors, matches_path, DetectContext, SourceFile};
+use eol_core::detectors::{all_detectors, default_registry, DetectContext, SourceFile};
 use serde_json::Value;
 
 struct Dir(PathBuf);
@@ -82,7 +82,7 @@ fn check_repo(repo: &str) {
             path: path.clone(),
             text,
         };
-        for d in all.iter().filter(|d| matches_path(d.as_ref(), &path)) {
+        for d in default_registry().matching(&path) {
             for f in d.detect(&file, &ctx).unwrap() {
                 let r = f.range;
                 // The engine resolves `product`; items always carry `name` as the finding name.

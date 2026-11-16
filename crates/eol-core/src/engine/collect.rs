@@ -6,7 +6,8 @@ use std::collections::HashSet;
 
 use super::{js_cmp, ScanError};
 use crate::config::{Config, DEFAULT_EXCLUDES};
-use crate::detectors::{PathMatcher, Registry};
+use crate::detectors::Registry;
+use crate::glob::PathMatcher;
 use crate::host::{self_and_ancestors, Host};
 
 /// A file to scan and the indices (into [`Registry::detectors`]) of the detectors that handle it.

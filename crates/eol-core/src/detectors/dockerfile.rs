@@ -170,8 +170,8 @@ pub fn detectors() -> Vec<Box<dyn Detector>> {
 
 #[cfg(test)]
 mod tests {
+    use crate::detectors::testutil::matches;
     use crate::detectors::testutil::*;
-    use crate::detectors::{all_detectors, matches_path};
 
     #[test]
     fn multi_stage_stage_names_scratch_and_platform() {
@@ -254,8 +254,6 @@ mod tests {
 
     #[test]
     fn dockerfile_and_containerfile_globs() {
-        let all = all_detectors();
-        let d = all.iter().find(|x| x.id() == "dockerfile").unwrap();
         for p in [
             "Dockerfile",
             "a/b/Dockerfile",
@@ -264,10 +262,10 @@ mod tests {
             "Containerfile",
             "Containerfile.dev",
         ] {
-            assert!(matches_path(d.as_ref(), p), "{p}");
+            assert!(matches("dockerfile", p), "{p}");
         }
         for p in ["README.md", "src/index.ts", "image.png"] {
-            assert!(!matches_path(d.as_ref(), p), "{p}");
+            assert!(!matches("dockerfile", p), "{p}");
         }
     }
 

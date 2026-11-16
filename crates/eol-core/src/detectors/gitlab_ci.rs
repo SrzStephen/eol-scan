@@ -323,18 +323,16 @@ mod tests {
 
     #[test]
     fn globs() {
-        use crate::detectors::{all_detectors, matches_path};
-        let all = all_detectors();
-        let d = all.iter().find(|d| d.id() == "gitlab-ci").unwrap();
+        use crate::detectors::testutil::matches;
         for p in [
             ".gitlab-ci.yml",
             "sub/.gitlab-ci.yaml",
             ".gitlab/ci/build.yml",
             ".gitlab/ci/a/b.yaml",
         ] {
-            assert!(matches_path(d.as_ref(), p), "{p}");
+            assert!(matches("gitlab-ci", p), "{p}");
         }
-        assert!(!matches_path(d.as_ref(), "ci/build.yml"));
+        assert!(!matches("gitlab-ci", "ci/build.yml"));
     }
 
     #[test]

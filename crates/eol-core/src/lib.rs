@@ -7,6 +7,7 @@ pub mod config;
 pub mod dates;
 pub mod detectors;
 pub mod engine;
+pub mod glob;
 pub mod host;
 pub mod matcher;
 pub mod messages;

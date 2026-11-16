@@ -3,8 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use globset::{GlobBuilder, GlobMatcher, GlobSet, GlobSetBuilder};
-
+use crate::glob::PathMatcher;
 use crate::net_error::NetError;
 
 /// HTTP headers as `(name, value)` pairs, in order.
@@ -86,31 +85,18 @@ pub trait Host {
     fn now(&self) -> Timestamp;
 }
 
-/// Compile one glob with the engine's semantics (`*` stops at `/`); `None` when invalid.
-pub(crate) fn glob(pattern: &str) -> Option<GlobMatcher> {
-    GlobBuilder::new(pattern)
-        .literal_separator(true)
-        .build()
-        .ok()
-        .map(|g| g.compile_matcher())
-}
-
 /// How a filesystem host answers [`Host::list_files`]: which directories to walk, which to prune
 /// and which files to report. Shared by the native CLI host and the WASM host so both walk alike.
 pub struct ListPlan {
-    pos: GlobSet,
-    neg: GlobSet,
+    pos: PathMatcher,
+    neg: PathMatcher,
     /// Literal base directories of the positive globs (`{root}/`), none inside another.
     pub bases: Vec<String>,
 }
 
 impl ListPlan {
     pub fn new(globs: &[String]) -> ListPlan {
-        let (neg, pos): (Vec<&str>, Vec<&str>) = globs
-            .iter()
-            .map(String::as_str)
-            .partition(|g| g.starts_with('!'));
-        let neg: Vec<&str> = neg.iter().map(|g| &g[1..]).collect();
+        let (pos, neg) = split_negated(globs);
         let mut bases: Vec<String> = pos.iter().map(|g| literal_base(g)).collect();
         bases.sort();
         bases.dedup();
@@ -121,21 +107,30 @@ impl ListPlan {
             .cloned()
             .collect();
         ListPlan {
-            pos: glob_set(&pos),
-            neg: glob_set(&neg),
+            pos: PathMatcher::new(&pos),
+            neg: PathMatcher::new(&neg),
             bases: outer,
         }
     }
 
     /// A directory (`{base}rel`) whose subtree is excluded.
     pub fn prune_dir(&self, path: &str) -> bool {
-        self.neg.is_match(path) || self.neg.is_match(format!("{path}/"))
+        self.neg.is_match(path) || self.neg.is_match(&format!("{path}/"))
     }
 
     /// A file (`{base}rel`) to report.
     pub fn wants_file(&self, path: &str) -> bool {
         self.pos.is_match(path) && !self.neg.is_match(path)
     }
+}
+
+/// `(positive globs, negated globs without their `!`)`.
+fn split_negated(globs: &[String]) -> (Vec<&str>, Vec<&str>) {
+    let (neg, pos): (Vec<&str>, Vec<&str>) = globs
+        .iter()
+        .map(String::as_str)
+        .partition(|g| g.starts_with('!'));
+    (pos, neg.iter().map(|g| &g[1..]).collect())
 }
 
 /// The literal directory prefix of a glob the engine built (`{escaped root}/pattern`): everything
@@ -162,16 +157,6 @@ pub fn literal_base(glob: &str) -> String {
         Some(j) => out[..=j].to_string(),
         None => String::new(),
     }
-}
-
-fn glob_set(globs: &[&str]) -> GlobSet {
-    let mut b = GlobSetBuilder::new();
-    for g in globs {
-        if let Ok(g) = GlobBuilder::new(g).literal_separator(true).build() {
-            b.add(g);
-        }
-    }
-    b.build().unwrap_or_else(|_| GlobSet::empty())
 }
 
 /// `path` and each of its ancestor directories (`a/b/c` -> `a/b/c`, `a/b`, `a`).
@@ -237,19 +222,13 @@ impl Host for MemoryHost {
     }
 
     fn list_files(&self, globs: &[String]) -> Result<Vec<String>> {
-        let mut pos = Vec::new();
-        let mut neg = Vec::new();
-        for g in globs {
-            match g.strip_prefix('!') {
-                Some(n) => neg.extend(glob(n)),
-                None => pos.extend(glob(g)),
-            }
-        }
+        let (pos, neg) = split_negated(globs);
+        let (pos, neg) = (PathMatcher::new(&pos), PathMatcher::new(&neg));
         Ok(self
             .files
             .keys()
-            .filter(|p| pos.iter().any(|m| m.is_match(p.as_str())))
-            .filter(|p| !self_and_ancestors(p).any(|a| neg.iter().any(|m| m.is_match(a))))
+            .filter(|p| pos.is_match(p))
+            .filter(|p| !self_and_ancestors(p).any(|a| neg.is_match(a)))
             .cloned()
             .collect())
     }

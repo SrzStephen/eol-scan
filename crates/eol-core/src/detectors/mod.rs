@@ -4,7 +4,7 @@
 
 use std::sync::OnceLock;
 
-use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
+use crate::glob::PathMatcher;
 
 pub mod devcontainer;
 pub mod dockerfile;
@@ -68,31 +68,6 @@ pub fn all_detectors() -> Vec<Box<dyn Detector>> {
     all
 }
 
-/// A compiled path matcher for a glob list (picomatch `{ dot: true }` semantics: `*` does not
-/// cross `/`, dotfiles match). Invalid globs never match.
-#[derive(Debug, Clone)]
-pub struct PathMatcher(GlobSet);
-
-impl PathMatcher {
-    pub fn new<S: AsRef<str>>(globs: &[S]) -> PathMatcher {
-        let mut b = GlobSetBuilder::new();
-        for g in globs {
-            if let Ok(g) = GlobBuilder::new(g.as_ref()).literal_separator(true).build() {
-                b.add(g);
-            }
-        }
-        PathMatcher(b.build().unwrap_or_else(|_| GlobSet::empty()))
-    }
-
-    pub fn is_match(&self, path: &str) -> bool {
-        self.0.is_match(path)
-    }
-
-    pub fn is_empty(&self) -> bool {
-        self.0.is_empty()
-    }
-}
-
 /// Detectors with their path globs compiled once.
 pub struct Registry {
     detectors: Vec<Box<dyn Detector>>,
@@ -119,27 +94,21 @@ impl Registry {
     pub fn matches(&self, i: usize, path: &str) -> bool {
         self.matchers[i].is_match(path)
     }
+
+    /// The detectors whose globs match `path`, in registry order.
+    pub fn matching<'a>(&'a self, path: &'a str) -> impl Iterator<Item = &'a dyn Detector> + 'a {
+        self.detectors
+            .iter()
+            .zip(&self.matchers)
+            .filter(move |(_, m)| m.is_match(path))
+            .map(|(d, _)| d.as_ref())
+    }
 }
 
 /// [`all_detectors`] with compiled globs, built on first use.
 pub fn default_registry() -> &'static Registry {
     static R: OnceLock<Registry> = OnceLock::new();
     R.get_or_init(|| Registry::new(all_detectors()))
-}
-
-/// Whether `path` matches one of the detector's globs (see [`PathMatcher`]). Uses the
-/// [`default_registry`]'s compiled matcher when `detector` is a registry detector (same id and the
-/// same glob list), otherwise compiles the globs for this call.
-pub fn matches_path(detector: &dyn Detector, path: &str) -> bool {
-    let reg = default_registry();
-    let globs = detector.globs();
-    let cached = reg.detectors.iter().position(|d| {
-        d.id() == detector.id() && std::ptr::eq(d.globs() as *const [&str], globs as *const [&str])
-    });
-    match cached {
-        Some(i) => reg.matches(i, path),
-        None => PathMatcher::new(globs).is_match(path),
-    }
 }
 
 #[cfg(test)]
@@ -182,12 +151,15 @@ pub(crate) mod testutil {
             text: text.into(),
         };
         let mut out = Vec::new();
-        for d in all_detectors() {
-            if matches_path(d.as_ref(), path) {
-                out.extend(d.detect(&file, ctx)?);
-            }
+        for d in default_registry().matching(path) {
+            out.extend(d.detect(&file, ctx)?);
         }
         Ok(out)
+    }
+
+    /// Whether the registry detector `id` matches `path`.
+    pub fn matches(id: &str, path: &str) -> bool {
+        default_registry().matching(path).any(|d| d.id() == id)
     }
 
     pub fn run(path: &str, text: &str) -> Vec<Finding> {
@@ -210,13 +182,13 @@ mod tests {
 
     #[test]
     fn examples_match_their_own_globs_and_ids_are_unique() {
-        let all = all_detectors();
+        let reg = default_registry();
         let mut seen = std::collections::HashSet::new();
-        for d in &all {
+        for (i, d) in reg.detectors().iter().enumerate() {
             assert!(seen.insert(d.id().to_string()), "duplicate id {}", d.id());
             assert!(!d.examples().is_empty(), "{} has no examples", d.id());
             for e in d.examples() {
-                assert!(matches_path(d.as_ref(), e), "{} example {e}", d.id());
+                assert!(reg.matches(i, e), "{} example {e}", d.id());
             }
         }
     }
