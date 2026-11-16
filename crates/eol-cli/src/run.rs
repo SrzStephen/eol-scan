@@ -13,7 +13,7 @@ use eol_core::types::Tier;
 
 use crate::args::{parse, FailOn, Format, Parsed};
 use crate::cache::{
-    default_cache_dir, load_catalog, CatalogLoad, CatalogUnavailableError, LoadCatalogOptions,
+    default_cache_dir, load_catalog, CatalogLoad, CatalogUnavailable, LoadCatalogOptions,
 };
 use crate::format::{
     format_json, format_sarif, format_table, tier_rank, CatalogMeta, SarifOptions, Severities,
@@ -36,7 +36,7 @@ pub struct CliIo<'a> {
 }
 
 pub type LoadCatalogFn<'a> =
-    dyn Fn(&LoadCatalogOptions) -> Result<CatalogLoad, CatalogUnavailableError> + 'a;
+    dyn Fn(&LoadCatalogOptions) -> Result<CatalogLoad, CatalogUnavailable> + 'a;
 
 /// TS `CliDeps`.
 #[derive(Default)]

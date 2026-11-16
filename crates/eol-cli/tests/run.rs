@@ -6,7 +6,7 @@ mod common;
 use std::process::Command;
 
 use common::*;
-use eol_cli::cache::{CatalogLoad, CatalogUnavailableError};
+use eol_cli::cache::{CatalogLoad, CatalogUnavailable};
 
 const TODAY: [&str; 2] = ["--today", "2026-10-19"];
 
@@ -95,7 +95,7 @@ fn catalog_unavailable_exits_2_with_hint() {
         CliOptions {
             env: env(&[("EOL_SCAN_CACHE_DIR", "/tmp/eol-cache-x")]),
             load_catalog: Some(Some(Box::new(|_| {
-                Err(CatalogUnavailableError(
+                Err(CatalogUnavailable(
                     "No cached endoflife.date data is available and offline mode is on.".into(),
                 ))
             }))),

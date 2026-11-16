@@ -4,7 +4,7 @@ use std::cell::RefCell;
 use std::path::Path;
 
 use eol_cli::cache::{
-    default_cache_dir, load_catalog, CatalogLoad, CatalogUnavailableError, LoadCatalogOptions,
+    default_cache_dir, load_catalog, CatalogLoad, CatalogUnavailable, LoadCatalogOptions,
 };
 use eol_core::host::{Headers, HostError, Response, Timestamp};
 use eol_core::net_error::NetError;
@@ -59,7 +59,7 @@ fn load(
     calls: &Calls,
     reply: &dyn Fn() -> eol_core::host::Result<Response>,
     o: Opts,
-) -> Result<CatalogLoad, CatalogUnavailableError> {
+) -> Result<CatalogLoad, CatalogUnavailable> {
     load_with_dir(Some(dir), calls, reply, o)
 }
 
@@ -68,7 +68,7 @@ fn load_with_dir(
     calls: &Calls,
     reply: &dyn Fn() -> eol_core::host::Result<Response>,
     o: Opts,
-) -> Result<CatalogLoad, CatalogUnavailableError> {
+) -> Result<CatalogLoad, CatalogUnavailable> {
     let fetch = |url: &str, h: &Headers| {
         calls.borrow_mut().push((url.to_string(), h.clone()));
         reply()

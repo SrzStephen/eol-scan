@@ -4,7 +4,7 @@
 // workerData: { cacheDir: string } (the catalog cache directory).
 import { parentPort, workerData } from 'node:worker_threads';
 import { max_file_bytes, Server } from 'eol-wasm';
-import { createCatalogLoader } from './catalog-loader.js';
+import { createCatalogIo } from './catalog-io.js';
 import { createNodeHost } from './wasm-host.js';
 import { FATAL_NOTIFICATION } from './fatal.js';
 
@@ -25,7 +25,7 @@ process.on('uncaughtException', fatal);
 process.on('unhandledRejection', fatal);
 
 const server = new Server(
-  createNodeHost(createCatalogLoader({ cacheDir, env: process.env }), max_file_bytes()),
+  createNodeHost(createCatalogIo({ cacheDir, env: process.env }), max_file_bytes()),
   (json) => port.postMessage(json),
 );
 

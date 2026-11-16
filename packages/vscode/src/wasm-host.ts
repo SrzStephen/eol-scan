@@ -3,7 +3,8 @@
 // `ENOENT`/`ENOTDIR`/`EISDIR` prefixes of `Error.message` to probe for files and directories.
 import * as fs from 'node:fs';
 import { join } from 'node:path';
-import type { CatalogRequest, CatalogResult, EolHost } from 'eol-wasm';
+import type { EolHost } from 'eol-wasm';
+import type { CatalogIo } from './catalog-io.js';
 import { todayIso } from './today.js';
 
 /** `readDir` entry kinds, after following symlinks (like walkdir with `follow_links`). */
@@ -37,8 +38,9 @@ export function readTextFile(path: string, maxBytes: number): string {
 }
 
 /** `maxBytes` is the engine's `MAX_FILE_BYTES` (`max_file_bytes()` from the WASM module). */
-export function createNodeHost(loadCatalog: (req: CatalogRequest) => Promise<CatalogResult>, maxBytes: number): EolHost {
+export function createNodeHost(catalog: CatalogIo, maxBytes: number): EolHost {
   return {
+    ...catalog,
     readFile: (path) => readTextFile(path, maxBytes),
     readDir: (dir) => {
       const out: string[] = [];
@@ -52,7 +54,6 @@ export function createNodeHost(loadCatalog: (req: CatalogRequest) => Promise<Cat
     writeFile: (path, text) => fs.writeFileSync(path, text),
     now: () => Date.now(),
     today: () => todayIso(),
-    loadCatalog,
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   };
 }

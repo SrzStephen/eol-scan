@@ -88,6 +88,7 @@ The CLI and the extension's language server were rewritten in Rust. JSON, SARIF 
 - **TOML errors:** syntax errors in `.eolrc.toml` keep the same `file:line:column: Invalid TOML document:` prefix and position, but the message after it comes from the Rust TOML parser and is worded differently.
 - **`ignore.file` globs:** matched with [globset](https://docs.rs/globset): `*`, `**`, `?`, `[...]` and `{a,b}` work as before, but extglobs such as `+(a|b)` and `!`-negation are not supported, and an invalid glob never matches.
 - **Extension cache:** the VS Code extension keeps its endoflife.date cache in its own global storage rather than sharing the CLI cache directory (`EOL_SCAN_CACHE_DIR` still overrides both).
+- **Extension trust-store errors:** an unreadable `SSL_CERT_FILE` is reported only when the extension needs to fetch. A fresh or offline cache is served without reading the trust store.
 - **Distribution:** the npm package and its `eol-lsp` command are no longer updated. Install the CLI from the release binaries or with Cargo as shown above. The extension's `eol.serverPath` setting is gone, because the language server is built in.
 
 ## Building from source

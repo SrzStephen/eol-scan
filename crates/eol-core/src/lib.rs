@@ -1,6 +1,7 @@
 //! Pure-logic core of eol-scan. No I/O; compiles natively and for wasm32.
 
 pub mod catalog;
+pub mod catalog_cache;
 pub mod classify;
 pub mod config;
 pub mod dates;

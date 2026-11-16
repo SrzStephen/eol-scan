@@ -18,9 +18,9 @@ pub mod walk;
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use eol_core::catalog_cache::{start, Cached, Step, CATALOG_FILE, META_FILE};
 use eol_core::host::{Headers, Host, HostError, Response, Timestamp};
 use eol_core::net_error::NetError;
-use eol_core::types::RawCatalogFile;
 use eol_lsp::{
     message_from_json, message_to_json, CatalogLoad, CatalogRequest, Flow, LocalFuture, Output,
     ServerDeps, Spawner, DEFAULT_CATALOG_CHECK_MS, DEFAULT_DEBOUNCE_MS,
@@ -50,9 +50,12 @@ export interface EolHost {
   now(): number;
   /** Local calendar date, `YYYY-MM-DD`. */
   today(): string;
-  /** Rejects with a user-facing message when no catalog is available. */
-  loadCatalog(request: { ttlHours: number; apiBaseUrl: string; offline: boolean; refresh: boolean }):
-    Promise<{ raw: string; fetchedAt: string; stale: boolean; warning?: string }>;
+  /** A file of the catalog cache directory (`catalog.json`, `meta.json`); `undefined` when missing or unreadable. */
+  readCache(name: string): string | undefined;
+  /** Replace a file of the catalog cache directory, creating the directory. Best-effort: may throw. */
+  writeCache(name: string, text: string): void;
+  /** HTTP GET. Resolves for any status; rejects with a user-facing message when there is no response. */
+  fetch(url: string, headers: [string, string][]): Promise<{ status: number; headers: [string, string][]; body: string }>;
   sleep(ms: number): Promise<void>;
 }
 "#;
@@ -75,8 +78,12 @@ extern "C" {
     fn now(this: &JsHost) -> f64;
     #[wasm_bindgen(method)]
     fn today(this: &JsHost) -> String;
-    #[wasm_bindgen(method, catch, js_name = loadCatalog)]
-    fn load_catalog(this: &JsHost, request: &JsValue) -> Result<Promise, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = readCache)]
+    fn read_cache(this: &JsHost, name: &str) -> Result<Option<String>, JsValue>;
+    #[wasm_bindgen(method, catch, js_name = writeCache)]
+    fn write_cache(this: &JsHost, name: &str, text: &str) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch, js_name = fetch)]
+    fn fetch(this: &JsHost, url: &str, headers: &JsValue) -> Result<Promise, JsValue>;
     #[wasm_bindgen(method, catch)]
     fn sleep(this: &JsHost, ms: f64) -> Result<Promise, JsValue>;
 }
@@ -99,7 +106,7 @@ struct WasmHost {
 }
 
 impl Host for WasmHost {
-    /// Catalog loading is host-side (`loadCatalog`); the engine never fetches on this path.
+    /// The engine never fetches; catalog loads use the host's async `fetch` (see [`load_catalog`]).
     fn fetch(&self, _url: &str, _headers: &Headers) -> eol_core::host::Result<Response> {
         Err(HostError::Net(NetError {
             message: "fetch unavailable in wasm host".into(),
@@ -147,48 +154,69 @@ impl DirFs for WasmHost {
 
 // ---------------------------------------------------------------- catalog
 
-fn request_object(req: &CatalogRequest) -> JsValue {
-    let o = js_sys::Object::new();
-    let set = |k: &str, v: JsValue| {
-        let _ = Reflect::set(&o, &JsValue::from_str(k), &v);
-    };
-    set("ttlHours", JsValue::from_f64(req.ttl_hours));
-    set("apiBaseUrl", JsValue::from_str(&req.api_base_url));
-    set("offline", JsValue::from_bool(req.offline));
-    set("refresh", JsValue::from_bool(req.refresh));
-    o.into()
-}
-
 fn get(o: &JsValue, k: &str) -> JsValue {
     Reflect::get(o, &JsValue::from_str(k)).unwrap_or(JsValue::UNDEFINED)
 }
 
-/// `{raw, fetchedAt, stale, warning?}` from the host into a [`CatalogLoad`].
-fn catalog_load(v: &JsValue) -> Result<CatalogLoad, String> {
-    let raw = get(v, "raw")
-        .as_string()
-        .ok_or("loadCatalog resolved without a raw catalog")?;
-    let raw: RawCatalogFile = serde_json::from_str(&raw)
-        .map_err(|e| format!("Could not load endoflife.date data: {e}"))?;
-    let fetched_at = get(v, "fetchedAt")
-        .as_string()
-        .ok_or("loadCatalog resolved without fetchedAt")?;
-    Ok(CatalogLoad {
-        raw,
-        fetched_at,
-        stale: get(v, "stale").as_bool().unwrap_or(false),
-        warning: get(v, "warning").as_string(),
-    })
+/// `[name, value]` pairs as a JS array of two-element arrays.
+fn pairs_to_js(pairs: &Headers) -> JsValue {
+    pairs
+        .iter()
+        .map(|(k, v)| js_sys::Array::of2(&JsValue::from_str(k), &JsValue::from_str(v)))
+        .collect::<js_sys::Array>()
+        .into()
 }
 
-async fn load_catalog(js: Rc<JsHost>, req: CatalogRequest) -> Result<CatalogLoad, String> {
+fn pairs_from_js(v: &JsValue) -> Headers {
+    if !js_sys::Array::is_array(v) {
+        return vec![];
+    }
+    js_sys::Array::from(v)
+        .iter()
+        .filter_map(|p| {
+            let p = js_sys::Array::from(&p);
+            Some((p.get(0).as_string()?, p.get(1).as_string()?))
+        })
+        .collect()
+}
+
+/// `{status, headers, body}` from the host's `fetch`; `Err` is its rejection text.
+async fn fetch(js: &JsHost, url: &str, headers: &Headers) -> Result<Response, String> {
     let promise = js
-        .load_catalog(&request_object(&req))
+        .fetch(url, &pairs_to_js(headers))
         .map_err(|e| js_error_text(&e))?;
     let v = JsFuture::from(promise)
         .await
         .map_err(|e| js_error_text(&e))?;
-    catalog_load(&v)
+    Ok(Response {
+        status: get(&v, "status").as_f64().unwrap_or(0.0) as u16,
+        headers: pairs_from_js(&get(&v, "headers")),
+        body: get(&v, "body").as_string().unwrap_or_default(),
+    })
+}
+
+/// Load the catalog through the host's cache directory (see [`eol_core::catalog_cache`]).
+async fn load_catalog(js: Rc<JsHost>, req: CatalogRequest) -> Result<CatalogLoad, String> {
+    let read = |name: &str| js.read_cache(name).ok().flatten();
+    let cached = Cached::parse(
+        read(META_FILE).as_deref(),
+        read(CATALOG_FILE).as_deref(),
+        &req.api_base_url,
+    );
+    let now = || Timestamp(js.now() as i64);
+    let pending = match start(&req, cached, now()) {
+        Step::Done(r) => return r.map_err(|e| e.0),
+        Step::Fetch(p) => p,
+    };
+    let res = fetch(&js, &pending.url, &pending.headers).await;
+    let fetched = pending.finish(res, now());
+    for (name, text) in &fetched.writes {
+        // Best-effort: stop at the first failed write.
+        if js.write_cache(name, text).is_err() {
+            break;
+        }
+    }
+    fetched.load.map_err(|e| e.0)
 }
 
 async fn sleep(js: Rc<JsHost>, ms: u64) {

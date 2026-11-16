@@ -16,9 +16,9 @@ use std::rc::Rc;
 use std::task::{Context, Poll, Waker};
 
 use eol_core::catalog::Catalog;
+pub use eol_core::catalog_cache::{CatalogLoad, CatalogRequest};
 use eol_core::config::default_config;
 use eol_core::host::Host;
-use eol_core::types::RawCatalogFile;
 use lsp_server::{Message, Notification, Request, RequestId, Response, ResponseError};
 use serde_json::{json, Value};
 
@@ -47,32 +47,6 @@ pub const DEFAULT_DEBOUNCE_MS: u64 = 300;
 /// TS `catalogCheckMs ?? 3_600_000`.
 pub const DEFAULT_CATALOG_CHECK_MS: u64 = 3_600_000;
 
-/// What the server asks the host's catalog loader for (TS `loadCatalog` options; the cache
-/// directory, fetch, CA bundle and clock are the host's business).
-#[derive(Debug, Clone, PartialEq)]
-pub struct CatalogRequest {
-    /// From the first workspace folder's config (`cache_ttl_hours`).
-    pub ttl_hours: f64,
-    /// From the first workspace folder's config (`api_base_url`).
-    pub api_base_url: String,
-    /// `DisplaySettings.offline`.
-    pub offline: bool,
-    /// Bypass the TTL (`eol.server.refresh`).
-    pub refresh: bool,
-}
-
-/// A loaded catalog (TS `CatalogLoad`). Cache, TTL and stale-if-error live in the host.
-#[derive(Debug, Clone, PartialEq)]
-pub struct CatalogLoad {
-    pub raw: RawCatalogFile,
-    /// ISO timestamp of the fetch; a change triggers a rebuild and rescan.
-    pub fetched_at: String,
-    /// Served from an expired cache because the refresh failed.
-    pub stale: bool,
-    /// A friendly note surfaced as `eol/inventory` `catalog.warning`.
-    pub warning: Option<String>,
-}
-
 /// Async catalog loader; `Err` is the user-facing reason no catalog is available.
 pub type LoadCatalogFn = Rc<dyn Fn(CatalogRequest) -> LocalFuture<Result<CatalogLoad, String>>>;
 /// Resolves after the given number of milliseconds.
@@ -84,7 +58,7 @@ pub type WriteFileFn = Rc<dyn Fn(&str, &str) -> Result<(), String>>;
 
 /// Host services the server needs beyond the synchronous [`Host`].
 pub struct ServerDeps {
-    /// `Err` is the user-facing reason no catalog is available (TS `CatalogUnavailableError`).
+    /// `Err` is the user-facing reason no catalog is available (TS `CatalogUnavailable`).
     pub load_catalog: LoadCatalogFn,
     /// Resolves after `ms` milliseconds (debounce and catalog-check timers).
     pub sleep: SleepFn,

@@ -59,11 +59,11 @@ test('publishes diagnostics for a fixture workspace and answers eol/inventory', 
   const diag = await s.next((m) => m.out?.method === 'textDocument/publishDiagnostics' && m.out.params.uri === 'file:///ws/basic/.nvmrc');
   assert.equal(diag.out.params.diagnostics[0].code, 'EOL001');
   assert.equal(diag.out.params.diagnostics[0].severity, 1);
-  const req = await s.next((m) => m.catalogRequest);
-  assert.deepEqual(req.catalogRequest, { ttlHours: 48, apiBaseUrl: 'https://endoflife.date/api/v1', offline: true, refresh: false });
+  await s.next((m) => m.cacheRead === 'meta.json');
   await s.notification('eol/inventoryChanged');
   const inv = (await s.request('eol/inventory')).result;
   assert.deepEqual(inv.catalog, { fetchedAt: '2026-10-19T00:00:00.000Z', stale: false });
+  assert.ok(!s.inbox.some((m) => m.fetch), 'a fresh cache is served without fetching');
   assert.equal(inv.folders[0].uri, 'file:///ws/basic');
   assert.ok(inv.folders[0].items.some((i) => i.file === '.nvmrc' && i.tier === 'red'), JSON.stringify(inv.folders[0].items));
   await s.stop();
@@ -76,12 +76,14 @@ test('a stale catalog still yields diagnostics and reports stale: true with the 
   const inv = (await s.request('eol/inventory')).result;
   assert.equal(inv.catalog.stale, true);
   assert.equal(inv.catalog.fetchedAt, '2026-01-01T00:00:00.000Z');
-  assert.match(inv.catalog.warning, /291 days old/);
+  assert.equal(inv.catalog.warning, 'endoflife.date data is 291 days old (refresh failed: getaddrinfo ENOTFOUND endoflife.date)');
+  const fetched = s.inbox.find((m) => m.fetch);
+  assert.deepEqual(fetched.fetch, ['https://endoflife.date/api/v1/products/full', [['If-None-Match', '"e1"']]]);
   assert.ok(inv.folders[0].items.length > 0);
   await s.stop();
 });
 
-test('a rejected loadCatalog becomes a showMessage error and catalog.error', async () => {
+test('no catalog at all becomes a showMessage error and catalog.error', async () => {
   const s = start({ files: BASIC, catalog: 'fail' });
   await initialize(s, { offline: true });
   const shown = await s.notification('window/showMessage');

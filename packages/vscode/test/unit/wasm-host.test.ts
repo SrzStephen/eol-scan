@@ -43,7 +43,8 @@ describe('readTextFile', () => {
   });
 
   it('is what the host object uses for readFile', () => {
-    const host = createNodeHost(async () => { throw new Error('unused'); }, 4);
+    const unused = () => { throw new Error('unused'); };
+    const host = createNodeHost({ readCache: unused, writeCache: unused, fetch: unused }, 4);
     writeFileSync(join(dir, 'five'), '12345');
     expect(() => host.readFile(join(dir, 'five'))).toThrow(/^EFBIG/);
     writeFileSync(join(dir, 'four'), '1234');

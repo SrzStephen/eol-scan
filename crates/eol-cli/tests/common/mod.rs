@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use eol_cli::cache::{CatalogLoad, CatalogUnavailableError, LoadCatalogOptions};
+use eol_cli::cache::{CatalogLoad, CatalogUnavailable, LoadCatalogOptions};
 use eol_cli::run::{run_cli, CliDeps, CliIo};
 use eol_core::engine::{IgnoredBy, InventoryItem, ScanResult};
 use eol_core::host::Timestamp;
@@ -52,7 +52,7 @@ pub fn local_noon_2026_10_19() -> Timestamp {
     )
 }
 
-pub type LoadFn = Box<dyn Fn(&LoadCatalogOptions) -> Result<CatalogLoad, CatalogUnavailableError>>;
+pub type LoadFn = Box<dyn Fn(&LoadCatalogOptions) -> Result<CatalogLoad, CatalogUnavailable>>;
 
 pub struct CliOptions {
     pub cwd: Option<PathBuf>,

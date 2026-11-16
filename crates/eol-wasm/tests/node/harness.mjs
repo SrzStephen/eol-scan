@@ -5,6 +5,7 @@
 // workerData: { files: {path: text}, unreadable: [path], huge: [path], catalog: 'ok' | 'stale' | 'fail', today }
 // Parent -> worker: {lsp: <JSON-RPC object>} | {panic: message}
 // Worker -> parent: {out: <JSON-RPC object>} | {crash, where} | {exit: code} | {wrote: [path, text]}
+//   | {cacheRead: name} | {fetch: [url, headers]}
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { parentPort, workerData } from 'node:worker_threads';
@@ -17,7 +18,14 @@ const files = new Map(Object.entries(workerData.files ?? {}));
 const unreadable = new Set(workerData.unreadable ?? []);
 // Files over the engine's size cap: refused unread, as wasm-host.ts readTextFile does.
 const huge = new Set(workerData.huge ?? []);
-const isDir = (p) => [...files.keys()].some((f) => f.startsWith(`${p.replace(/\/$/, '')}/`));
+// The catalog cache directory: 'ok' is fresh at now(), 'stale' is from 2026-01-01, 'fail' is empty.
+// The network is always down.
+const cachedAt = { ok: '2026-10-19T00:00:00.000Z', stale: '2026-01-01T00:00:00.000Z' }[workerData.catalog];
+const cache = new Map(cachedAt === undefined ? [] : [
+  ['catalog.json', catalogText],
+  ['meta.json', JSON.stringify({ etag: '"e1"', fetchedAt: cachedAt, schemaVersion: '1.2.1', apiBaseUrl: 'https://endoflife.date/api/v1' })],
+]);
+const isDir =(p) => [...files.keys()].some((f) => f.startsWith(`${p.replace(/\/$/, '')}/`));
 const nodeError = (code, desc, syscall, p) => new Error(syscall === 'read' ? `${code}: ${desc}, read` : `${code}: ${desc}, ${syscall} '${p}'`);
 
 const host = {
@@ -47,14 +55,17 @@ const host = {
   },
   now: () => Date.parse('2026-10-19T12:00:00Z'),
   today: () => workerData.today ?? '2026-10-19',
-  async loadCatalog(req) {
-    parentPort.postMessage({ catalogRequest: req });
+  readCache(name) {
+    parentPort.postMessage({ cacheRead: name });
+    return cache.get(name);
+  },
+  writeCache(name, text) {
+    cache.set(name, text);
+  },
+  async fetch(url, headers) {
+    parentPort.postMessage({ fetch: [url, headers] });
     await new Promise((r) => setTimeout(r, 5));
-    if (workerData.catalog === 'fail') throw new Error('No cached endoflife.date data is available and offline mode is on.');
-    if (workerData.catalog === 'stale') {
-      return { raw: catalogText, fetchedAt: '2026-01-01T00:00:00.000Z', stale: true, warning: 'endoflife.date data is 291 days old (refresh failed: getaddrinfo ENOTFOUND endoflife.date)' };
-    }
-    return { raw: catalogText, fetchedAt: '2026-10-19T00:00:00.000Z', stale: false };
+    throw new Error('getaddrinfo ENOTFOUND endoflife.date');
   },
   sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
 };

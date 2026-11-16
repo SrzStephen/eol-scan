@@ -12,12 +12,15 @@ declare module 'eol-wasm' {
     now(): number;
     /** Local calendar date, `YYYY-MM-DD`. */
     today(): string;
-    /** Rejects with a user-facing message when no catalog is available. */
-    loadCatalog(request: CatalogRequest): Promise<CatalogResult>;
+    /** A file of the catalog cache directory (`catalog.json`, `meta.json`); `undefined` when missing or unreadable. */
+    readCache(name: string): string | undefined;
+    /** Replace a file of the catalog cache directory, creating the directory. Best-effort: may throw. */
+    writeCache(name: string, text: string): void;
+    /** HTTP GET. Resolves for any status; rejects with a user-facing message when there is no response. */
+    fetch(url: string, headers: [string, string][]): Promise<FetchResult>;
     sleep(ms: number): Promise<void>;
   }
-  export interface CatalogRequest { ttlHours: number; apiBaseUrl: string; offline: boolean; refresh: boolean }
-  export interface CatalogResult { raw: string; fetchedAt: string; stale: boolean; warning?: string }
+  export interface FetchResult { status: number; headers: [string, string][]; body: string }
 
   /** The engine's per-file size cap in bytes (`MAX_FILE_BYTES`). */
   export function max_file_bytes(): number;
