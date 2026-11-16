@@ -1,0 +1,738 @@
+//! A transport-agnostic LSP server.
+//!
+//! [`Server::handle`] takes one incoming message at a time (`&self`, interior `RefCell` state) and
+//! emits outgoing messages through the [`Output`] callback. Work that waits (catalog loads, timers,
+//! client requests) runs as `async` tasks handed to the [`Spawner`]: `wasm_bindgen_futures::spawn_local`
+//! under WASM, the small executor in [`crate::native`] natively. No `RefCell` borrow is held across
+//! an `.await` or while calling the output callback, and state is re-read after every await (a
+//! message may have been handled meanwhile). Scanning is synchronous (the [`Host`] is), so a
+//! folder's rescan never interleaves with another one.
+
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::future::Future;
+use std::pin::Pin;
+use std::rc::Rc;
+
+use eol_core::catalog::Catalog;
+pub use eol_core::catalog_cache::{CatalogLoad, CatalogRequest};
+use eol_core::config::default_config;
+use eol_core::host::Host;
+use futures_channel::oneshot;
+use lsp_server::{ErrorCode, Message, Notification, Request, RequestId, Response, ResponseError};
+use serde_json::{json, Value};
+
+use crate::code_actions::code_actions_for;
+use crate::commands::execute_add_ignore;
+use crate::diagnostics::UriMap;
+use crate::protocol::{
+    commands, message_type, params, AddIgnoreArgs, CatalogInfo, DisplaySettings, FolderInventory,
+    InventoryPayload, SeverityOverride, INVENTORY_CHANGED, INVENTORY_REQUEST,
+};
+use crate::uri::file_uri_to_path;
+use crate::workspace::{
+    clear_folder, folder_diagnostics, new_folder, reload_config, scan_folder, watcher_globs,
+    FolderState,
+};
+
+/// A boxed, non-`Send` future (everything here is single-threaded).
+pub type LocalFuture<T> = Pin<Box<dyn Future<Output = T>>>;
+/// Sends one outgoing message. An `Err` (closed transport, ...) is logged and otherwise ignored.
+pub type Output = Rc<dyn Fn(Message) -> Result<(), String>>;
+/// Runs a background task to completion (`spawn_local`).
+pub type Spawner = Rc<dyn Fn(LocalFuture<()>)>;
+
+/// TS `debounceMs ?? 300`.
+pub const DEFAULT_DEBOUNCE_MS: u64 = 300;
+/// TS `catalogCheckMs ?? 3_600_000`.
+pub const DEFAULT_CATALOG_CHECK_MS: u64 = 3_600_000;
+
+/// Async catalog loader; `Err` is the user-facing reason no catalog is available.
+pub type LoadCatalogFn = Rc<dyn Fn(CatalogRequest) -> LocalFuture<Result<CatalogLoad, String>>>;
+/// Resolves after the given number of milliseconds.
+pub type SleepFn = Rc<dyn Fn(u64) -> LocalFuture<()>>;
+/// Today's local calendar date, `YYYY-MM-DD`.
+pub type TodayFn = Rc<dyn Fn() -> String>;
+/// Writes a whole file (`path`, `text`); `Err` is the error text.
+pub type WriteFileFn = Rc<dyn Fn(&str, &str) -> Result<(), String>>;
+
+/// Host services the server needs beyond the synchronous [`Host`].
+pub struct ServerDeps {
+    /// `Err` is the user-facing reason no catalog is available (TS `CatalogUnavailable`).
+    pub load_catalog: LoadCatalogFn,
+    /// Resolves after `ms` milliseconds (debounce and catalog-check timers).
+    pub sleep: SleepFn,
+    /// Today's *local* calendar date, `YYYY-MM-DD` (TS `todayIso(now())`).
+    pub today: TodayFn,
+    /// Writes a whole file (`eol.server.addIgnore`). `Err` is the error text.
+    pub write_file: WriteFileFn,
+    pub debounce_ms: u64,
+    pub catalog_check_ms: u64,
+}
+
+/// What the transport should do after [`Server::handle`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Flow {
+    Continue,
+    /// The client sent `exit`: stop reading and end the process/worker (exit code 0 if
+    /// [`Server::shutdown_requested`], else 1, per the LSP spec).
+    Exit,
+}
+
+#[derive(Default)]
+struct State {
+    folders: Vec<FolderState>,
+    display: DisplaySettings,
+    catalog: Option<Rc<Catalog>>,
+    info: CatalogInfo,
+    last_error: Option<String>,
+    watch_dynamic: bool,
+    /// The `shutdown` request was received (exit code 0 vs 1).
+    shutdown: bool,
+    /// The `exit` notification was received.
+    exited: bool,
+    next_id: i32,
+    /// Server-to-client requests awaiting the client's response.
+    pending: HashMap<RequestId, oneshot::Sender<Response>>,
+}
+
+impl State {
+    /// Timers do no more work after `shutdown` or `exit` (TS `stop()` on both).
+    fn stopped(&self) -> bool {
+        self.shutdown || self.exited
+    }
+}
+
+struct Inner {
+    host: Rc<dyn Host>,
+    deps: ServerDeps,
+    out: Output,
+    spawn: Spawner,
+    st: RefCell<State>,
+}
+
+/// The eol-scan language server. Cheap to clone (shared state).
+#[derive(Clone)]
+pub struct Server {
+    inner: Rc<Inner>,
+}
+
+fn error(code: ErrorCode, message: impl Into<String>) -> ResponseError {
+    ResponseError {
+        code: code as i32,
+        message: message.into(),
+        data: None,
+    }
+}
+
+fn internal_error(method: &str, message: &str) -> ResponseError {
+    // vscode-jsonrpc's wording for a handler that threw a plain Error.
+    error(
+        ErrorCode::InternalError,
+        format!("Request {method} failed with message: {message}"),
+    )
+}
+
+fn invalid_params(message: &str) -> ResponseError {
+    error(ErrorCode::InvalidParams, message)
+}
+
+impl Server {
+    pub fn new(host: Rc<dyn Host>, deps: ServerDeps, out: Output, spawn: Spawner) -> Server {
+        Server {
+            inner: Rc::new(Inner {
+                host,
+                deps,
+                out,
+                spawn,
+                st: RefCell::new(State::default()),
+            }),
+        }
+    }
+
+    /// Whether the `shutdown` request was received (an `exit` alone does not count).
+    pub fn shutdown_requested(&self) -> bool {
+        self.inner.st.borrow().shutdown
+    }
+
+    /// Handle one incoming message.
+    pub fn handle(&self, msg: Message) -> Flow {
+        let i = &self.inner;
+        match msg {
+            Message::Request(r) => i.on_request(r),
+            Message::Notification(n) => {
+                if n.method == "exit" {
+                    i.st.borrow_mut().exited = true;
+                    return Flow::Exit;
+                }
+                i.on_notification(n);
+            }
+            Message::Response(r) => {
+                let waiting = i.st.borrow_mut().pending.remove(&r.id);
+                if let Some(tx) = waiting {
+                    let _ = tx.send(r);
+                }
+            }
+        }
+        Flow::Continue
+    }
+}
+
+impl Inner {
+    fn spawn(self: &Rc<Self>, f: impl Future<Output = ()> + 'static) {
+        (self.spawn)(Box::pin(f));
+    }
+
+    fn send(&self, m: Message) -> Result<(), String> {
+        (self.out)(m)
+    }
+
+    /// `connection.console.error/warn` (window/logMessage).
+    fn log(&self, typ: u8, message: &str) {
+        let _ = self.send(Message::Notification(Notification::new(
+            "window/logMessage".into(),
+            json!({ "type": typ, "message": message }),
+        )));
+    }
+
+    /// Notifications are fire-and-forget; a failed write is logged, never propagated.
+    fn notify(&self, method: &str, params: Value) {
+        if let Err(e) = self.send(Message::Notification(Notification::new(
+            method.into(),
+            params,
+        ))) {
+            self.log(
+                message_type::ERROR,
+                &format!("eol-scan: notification {method} failed: {e}"),
+            );
+        }
+    }
+
+    /// Publish every entry; one failed send does not stop the others.
+    fn publish(&self, map: UriMap) {
+        for (uri, diagnostics) in map {
+            let n = Notification::new(
+                "textDocument/publishDiagnostics".into(),
+                json!({ "uri": uri, "diagnostics": diagnostics }),
+            );
+            if let Err(e) = self.send(Message::Notification(n)) {
+                self.log(
+                    message_type::ERROR,
+                    &format!("eol-scan: publishing diagnostics for {uri} failed: {e}"),
+                );
+            }
+        }
+    }
+
+    fn respond(&self, id: RequestId, r: Result<Value, ResponseError>) {
+        let resp = match r {
+            Ok(v) => Response::new_ok(id, v),
+            Err(e) => Response {
+                id,
+                result: None,
+                error: Some(e),
+            },
+        };
+        let _ = self.send(Message::Response(resp));
+    }
+
+    /// Send a server-to-client request; resolves with the client's response, or an internal error
+    /// when the request could not be sent or the server stopped waiting for it.
+    fn request(&self, method: &str, params: Value) -> impl Future<Output = Response> + 'static {
+        let (tx, rx) = oneshot::channel();
+        let id = {
+            let mut st = self.st.borrow_mut();
+            st.next_id += 1;
+            RequestId::from(format!("eol-scan/{}", st.next_id))
+        };
+        self.st.borrow_mut().pending.insert(id.clone(), tx);
+        let sent = self.send(Message::Request(Request::new(
+            id.clone(),
+            method.into(),
+            params,
+        )));
+        if sent.is_err() {
+            self.st.borrow_mut().pending.remove(&id);
+        }
+        async move {
+            let failed = |message: String| Response {
+                id: id.clone(),
+                result: None,
+                error: Some(error(ErrorCode::InternalError, message)),
+            };
+            match sent {
+                Err(e) => failed(e),
+                Ok(()) => rx
+                    .await
+                    .unwrap_or_else(|_| failed("no response from the client".into())),
+            }
+        }
+    }
+
+    fn folder_uris(&self) -> Vec<String> {
+        self.st
+            .borrow()
+            .folders
+            .iter()
+            .map(|f| f.uri.clone())
+            .collect()
+    }
+
+    fn add_folder(st: &mut State, uri: &str, name: &str) {
+        if !st.folders.iter().any(|f| f.uri == uri) {
+            st.folders.push(new_folder(uri, name));
+        }
+    }
+
+    // ---- catalog ----
+
+    /// Returns true when the catalog changed in a way that needs a rescan.
+    async fn load_cat(self: &Rc<Self>, refresh: bool) -> bool {
+        let req = {
+            let st = self.st.borrow();
+            let first = st
+                .folders
+                .first()
+                .map(|f| f.config.clone())
+                .unwrap_or_else(default_config);
+            CatalogRequest {
+                ttl_hours: first.cache_ttl_hours,
+                api_base_url: first.api_base_url,
+                offline: st.display.offline == Some(true),
+                refresh,
+            }
+        };
+        let loaded = (self.deps.load_catalog)(req).await;
+        match loaded {
+            Ok(l) => {
+                let mut st = self.st.borrow_mut();
+                // Re-read after the await: another load may have finished meanwhile.
+                let changed =
+                    st.catalog.is_none() || st.info.fetched_at.as_ref() != Some(&l.fetched_at);
+                if changed {
+                    st.catalog = Some(Rc::new(Catalog::build(l.raw)));
+                }
+                st.info = CatalogInfo {
+                    fetched_at: Some(l.fetched_at),
+                    stale: l.stale,
+                    error: None,
+                    warning: l.warning,
+                };
+                st.last_error = None;
+                changed
+            }
+            Err(message) => {
+                let show = {
+                    let mut st = self.st.borrow_mut();
+                    let show = if st.catalog.is_none() {
+                        st.info = CatalogInfo {
+                            stale: false,
+                            error: Some(message.clone()),
+                            ..CatalogInfo::default()
+                        };
+                        st.last_error.as_ref() != Some(&message)
+                    } else {
+                        // Keep serving the catalog we have; record why the refresh failed.
+                        st.info.warning = Some(message.clone());
+                        false
+                    };
+                    st.last_error = Some(message.clone());
+                    show
+                };
+                if show {
+                    self.notify(
+                        "window/showMessage",
+                        json!({ "type": message_type::ERROR, "message": format!("eol-scan: {message}") }),
+                    );
+                }
+                false
+            }
+        }
+    }
+
+    async fn check_catalog(self: &Rc<Self>) {
+        {
+            let st = self.st.borrow();
+            if st.catalog.is_none() && st.folders.is_empty() {
+                return;
+            }
+        }
+        if self.load_cat(false).await {
+            self.refresh(&self.folder_uris());
+        }
+    }
+
+    // ---- scanning ----
+
+    /// Reload config, scan (when a catalog is loaded) and publish one folder.
+    fn rescan(&self, uri: &str) {
+        let map = {
+            let mut guard = self.st.borrow_mut();
+            let st = &mut *guard;
+            let catalog = st.catalog.clone();
+            let over: Option<SeverityOverride> = st.display.severity;
+            let Some(f) = st.folders.iter_mut().find(|f| f.uri == uri) else {
+                return;
+            };
+            reload_config(f, &*self.host);
+            match &catalog {
+                Some(c) => scan_folder(f, &*self.host, c, &(self.deps.today)()),
+                None => {
+                    f.items = vec![];
+                    f.errors = vec![];
+                }
+            }
+            folder_diagnostics(f, over.as_ref())
+        };
+        self.publish(map);
+    }
+
+    fn refresh(&self, uris: &[String]) {
+        for u in uris {
+            self.rescan(u);
+        }
+        self.notify(INVENTORY_CHANGED, Value::Null);
+    }
+
+    fn schedule(self: &Rc<Self>, uri: &str) {
+        let gen = {
+            let mut st = self.st.borrow_mut();
+            let Some(f) = st.folders.iter_mut().find(|f| f.uri == uri) else {
+                return;
+            };
+            f.debounce_gen += 1;
+            f.debounce_gen
+        };
+        let me = self.clone();
+        let uri = uri.to_string();
+        self.spawn(async move {
+            (me.deps.sleep)(me.deps.debounce_ms).await;
+            let current = {
+                let st = me.st.borrow();
+                !st.stopped()
+                    && st
+                        .folders
+                        .iter()
+                        .any(|f| f.uri == uri && f.debounce_gen == gen)
+            };
+            if current {
+                me.refresh(&[uri]);
+            }
+        });
+    }
+
+    fn publish_all(&self) {
+        let maps: Vec<UriMap> = {
+            let mut guard = self.st.borrow_mut();
+            let st = &mut *guard;
+            let over = st.display.severity;
+            st.folders
+                .iter_mut()
+                .map(|f| folder_diagnostics(f, over.as_ref()))
+                .collect()
+        };
+        for m in maps {
+            self.publish(m);
+        }
+    }
+
+    // ---- lifecycle ----
+
+    fn initialize(&self, params: &Value) -> Value {
+        let mut st = self.st.borrow_mut();
+        st.display =
+            DisplaySettings::from_json(params.get("initializationOptions").unwrap_or(&Value::Null));
+        st.watch_dynamic = params
+            .pointer("/capabilities/workspace/didChangeWatchedFiles/dynamicRegistration")
+            == Some(&Value::Bool(true));
+        let p: params::Initialize = params::parse(params).unwrap_or_default();
+        match (p.workspace_folders.filter(|f| !f.is_empty()), p.root_uri) {
+            (Some(folders), _) => {
+                for f in folders {
+                    Self::add_folder(&mut st, &f.uri, &f.name);
+                }
+            }
+            (None, Some(root)) => {
+                let name = root.rsplit('/').next().unwrap_or("root");
+                Self::add_folder(&mut st, &root, name);
+            }
+            (None, None) => {}
+        }
+        json!({ "capabilities": {
+            "textDocumentSync": 0,
+            "codeActionProvider": true,
+            "executeCommandProvider": { "commands": commands::ALL },
+            "workspace": { "workspaceFolders": { "supported": true, "changeNotifications": true } },
+        } })
+    }
+
+    async fn initialized(self: Rc<Self>) {
+        let watch = self.st.borrow().watch_dynamic;
+        if watch {
+            let watchers: Vec<Value> = watcher_globs()
+                .into_iter()
+                .map(|g| json!({ "globPattern": g }))
+                .collect();
+            let resp = self
+                .request(
+                    "client/registerCapability",
+                    json!({ "registrations": [{
+                        "id": "eol-scan/watched-files",
+                        "method": "workspace/didChangeWatchedFiles",
+                        "registerOptions": { "watchers": watchers },
+                    }] }),
+                )
+                .await;
+            if let Some(e) = resp.error {
+                self.log(
+                    message_type::WARNING,
+                    &format!("Could not register file watchers: {}", e.message),
+                );
+            }
+        }
+        {
+            let mut st = self.st.borrow_mut();
+            for f in st.folders.iter_mut() {
+                reload_config(f, &*self.host);
+            }
+        }
+        self.load_cat(false).await;
+        self.refresh(&self.folder_uris());
+        loop {
+            (self.deps.sleep)(self.deps.catalog_check_ms).await;
+            if self.st.borrow().stopped() {
+                break;
+            }
+            self.check_catalog().await;
+        }
+    }
+
+    // ---- handlers ----
+
+    fn on_request(self: &Rc<Self>, r: Request) {
+        let Request { id, method, params } = r;
+        let result = match method.as_str() {
+            "initialize" => Ok(self.initialize(&params)),
+            "shutdown" => {
+                self.st.borrow_mut().shutdown = true;
+                Ok(Value::Null)
+            }
+            INVENTORY_REQUEST => Ok(self.inventory()),
+            "textDocument/codeAction" => Ok(self.code_actions(&params)),
+            "workspace/executeCommand" => {
+                let me = self.clone();
+                self.spawn(async move {
+                    let r = me.execute_command(&params).await;
+                    me.respond(id, r);
+                });
+                return;
+            }
+            _ => Err(error(
+                ErrorCode::MethodNotFound,
+                format!("Unhandled method {method}"),
+            )),
+        };
+        self.respond(id, result);
+    }
+
+    fn inventory(&self) -> Value {
+        let st = self.st.borrow();
+        let payload = InventoryPayload {
+            folders: st
+                .folders
+                .iter()
+                .map(|f| FolderInventory {
+                    uri: f.uri.clone(),
+                    name: f.name.clone(),
+                    config_path: f.config_path.clone(),
+                    items: f.items.clone(),
+                    errors: f.errors.clone(),
+                })
+                .collect(),
+            catalog: st.info.clone(),
+        };
+        serde_json::to_value(payload).expect("inventory serialises")
+    }
+
+    fn code_actions(&self, params: &Value) -> Value {
+        let diagnostics = params
+            .pointer("/context/diagnostics")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default();
+        if diagnostics.is_empty() {
+            return json!([]);
+        }
+        let uri = params
+            .pointer("/textDocument/uri")
+            .and_then(Value::as_str)
+            .unwrap_or("");
+        // Indentation falls back to none when the file cannot be read.
+        let text = self
+            .host
+            .read_file(&file_uri_to_path(uri))
+            .unwrap_or_default();
+        Value::Array(code_actions_for(&diagnostics, uri, &text))
+    }
+
+    async fn execute_command(self: &Rc<Self>, params: &Value) -> Result<Value, ResponseError> {
+        let p: Option<params::ExecuteCommand> = params::parse(params);
+        let (command, arg0) = match &p {
+            Some(p) => (p.command.as_str(), p.arguments.first()),
+            None => ("", None),
+        };
+        match command {
+            commands::REFRESH => {
+                self.load_cat(true).await;
+                self.refresh(&self.folder_uris());
+                Ok(Value::Null)
+            }
+            commands::RESCAN => {
+                self.refresh(&self.folder_uris());
+                Ok(Value::Null)
+            }
+            commands::ADD_IGNORE => {
+                let args = arg0
+                    .and_then(params::parse::<AddIgnoreArgs>)
+                    .filter(|a| !a.folder_uri.is_empty())
+                    .ok_or_else(|| {
+                        invalid_params("eol.server.addIgnore requires a folderUri argument")
+                    })?;
+                self.add_ignore(&args).map(Value::from)
+            }
+            commands::OPEN_URL => {
+                let url = arg0
+                    .and_then(Value::as_str)
+                    .ok_or_else(|| invalid_params("eol.server.openUrl requires a URL argument"))?;
+                let resp = self
+                    .request(
+                        "window/showDocument",
+                        json!({ "uri": url, "external": true }),
+                    )
+                    .await;
+                match resp.error {
+                    Some(e) => Err(e),
+                    None => Ok(Value::Null),
+                }
+            }
+            other => Err(error(
+                ErrorCode::MethodNotFound,
+                format!("Unknown command: {other}"),
+            )),
+        }
+    }
+
+    /// Append the ignore rule, then rescan the folder it belongs to; returns the config path.
+    fn add_ignore(&self, args: &AddIgnoreArgs) -> Result<String, ResponseError> {
+        let path = execute_add_ignore(args, &*self.host, &*self.deps.write_file)
+            .map_err(|e| internal_error("workspace/executeCommand", &e))?;
+        let target = {
+            let st = self.st.borrow();
+            let want = trim_trailing_slashes_uri(&args.folder_uri);
+            st.folders
+                .iter()
+                .find(|f| f.uri == args.folder_uri)
+                .or_else(|| {
+                    st.folders
+                        .iter()
+                        .find(|f| trim_trailing_slashes_uri(&f.uri) == want)
+                })
+                .map(|f| f.uri.clone())
+        };
+        if let Some(u) = target {
+            self.refresh(&[u]);
+        }
+        Ok(path)
+    }
+
+    fn on_notification(self: &Rc<Self>, n: Notification) {
+        let p = &n.params;
+        match n.method.as_str() {
+            "initialized" => {
+                let me = self.clone();
+                self.spawn(me.initialized());
+            }
+            "workspace/didChangeWatchedFiles" => {
+                self.did_change_watched_files(params::parse(p).unwrap_or_default())
+            }
+            "workspace/didChangeConfiguration" => self.did_change_configuration(p),
+            "workspace/didChangeWorkspaceFolders" => {
+                self.did_change_workspace_folders(params::parse(p).unwrap_or_default())
+            }
+            _ => {}
+        }
+    }
+
+    /// One debounce timer per affected folder, however many changes the batch holds.
+    fn did_change_watched_files(self: &Rc<Self>, p: params::DidChangeWatchedFiles) {
+        for folder in self.folder_uris() {
+            let prefix = format!("{}/", folder.trim_end_matches('/'));
+            if p.changes.iter().any(|c| c.uri.starts_with(&prefix)) {
+                self.schedule(&folder);
+            }
+        }
+    }
+
+    /// Settings under `eol`: a key that is present replaces (or, for `severity`, merges into)
+    /// the current value; an absent key leaves it alone.
+    fn did_change_configuration(&self, p: &Value) {
+        let Some(eol) = p.pointer("/settings/eol").filter(|s| s.is_object()) else {
+            return;
+        };
+        {
+            let mut st = self.st.borrow_mut();
+            let new = DisplaySettings::from_json(eol);
+            if eol.get("offline").is_some() {
+                st.display.offline = new.offline;
+            }
+            match (eol.get("severity"), new.severity) {
+                (Some(_), Some(s)) => {
+                    let mut merged = st.display.severity.unwrap_or_default();
+                    merged.red = s.red.or(merged.red);
+                    merged.yellow = s.yellow.or(merged.yellow);
+                    merged.orange = s.orange.or(merged.orange);
+                    st.display.severity = Some(merged);
+                }
+                (Some(_), None) => st.display.severity = None,
+                (None, _) => {}
+            }
+        }
+        self.publish_all();
+    }
+
+    fn did_change_workspace_folders(&self, p: params::DidChangeWorkspaceFolders) {
+        for removed in p.event.removed {
+            let cleared = {
+                let mut st = self.st.borrow_mut();
+                st.folders
+                    .iter()
+                    .position(|f| f.uri == removed.uri)
+                    .map(|i| {
+                        let mut f = st.folders.remove(i);
+                        f.debounce_gen += 1;
+                        clear_folder(&mut f)
+                    })
+            };
+            if let Some(map) = cleared {
+                self.publish(map);
+            }
+        }
+        let added: Vec<String> = {
+            let mut st = self.st.borrow_mut();
+            p.event
+                .added
+                .into_iter()
+                .map(|f| {
+                    Self::add_folder(&mut st, &f.uri, &f.name);
+                    f.uri
+                })
+                .collect()
+        };
+        self.refresh(&added);
+    }
+}
+
+/// Folder URIs compare without trailing slashes.
+fn trim_trailing_slashes_uri(u: &str) -> &str {
+    u.trim_end_matches('/')
+}

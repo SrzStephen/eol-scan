@@ -50,8 +50,9 @@ Flags runtimes, tools and container images in your workspace that are past end o
 | `eol.decorations.gutter` / `overviewRuler` / `inlineText` | `true` | Toggle each decoration |
 | `eol.tree.groupBy` | `status` | `status`, `file` or `product` |
 | `eol.offline` | `false` | Never fetch data from endoflife.date |
-| `eol.serverPath` | empty | Custom language server module (machine scope) |
 | `eol.trace.server` | `off` | Trace client/server messages |
+
+`eol.serverPath` has been removed: the language server is now built in (Rust compiled to WebAssembly, running in a worker thread) and cannot be replaced. Delete the setting if you had set it; it is ignored.
 
 Colours can be changed through `workbench.colorCustomizations` (`eol.redColor`, `eol.orangeColor`, `eol.yellowColor`).
 
@@ -61,7 +62,7 @@ Put a `.eolrc.toml` at the repository root to change tiers, thresholds, includes
 
 ## Network
 
-The extension downloads lifecycle data from `https://endoflife.date/api/v1` and caches it. Set `eol.offline` to stop all requests. No workspace contents are sent anywhere.
+The extension downloads lifecycle data from `https://endoflife.date/api/v1` and caches it in the extension's global storage (or in `EOL_SCAN_CACHE_DIR` when that variable is set). Set `eol.offline` to stop all requests. No workspace contents are sent anywhere.
 
 ## License
 

@@ -1,0 +1,10976 @@
+{
+ "crates/eol-core/tests/data/yaml/corpus/block-blanks.yml": {
+  "scalars": [
+   {
+    "style": "PLAIN",
+    "source": "clip",
+    "type": "string",
+    "tag": null,
+    "s": [
+     1,
+     0
+    ],
+    "e": [
+     1,
+     4
+    ]
+   },
+   {
+    "style": "BLOCK_LITERAL",
+    "source": "x\n",
+    "type": "string",
+    "tag": null,
+    "s": [
+     1,
+     6
+    ],
+    "e": [
+     3,
+     0
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "strip",
+    "type": "string",
+    "tag": null,
+    "s": [
+     5,
+     0
+    ],
+    "e": [
+     5,
+     5
+    ]
+   },
+   {
+    "style": "BLOCK_FOLDED",
+    "source": "y",
+    "type": "string",
+    "tag": null,
+    "s": [
+     5,
+     7
+    ],
+    "e": [
+     7,
+     0
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "keep",
+    "type": "string",
+    "tag": null,
+    "s": [
+     9,
+     0
+    ],
+    "e": [
+     9,
+     4
+    ]
+   },
+   {
+    "style": "BLOCK_LITERAL",
+    "source": "z\n\n\n",
+    "type": "string",
+    "tag": null,
+    "s": [
+     9,
+     6
+    ],
+    "e": [
+     13,
+     0
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "nested",
+    "type": "string",
+    "tag": null,
+    "s": [
+     13,
+     0
+    ],
+    "e": [
+     13,
+     6
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "inner",
+    "type": "string",
+    "tag": null,
+    "s": [
+     14,
+     2
+    ],
+    "e": [
+     14,
+     7
+    ]
+   },
+   {
+    "style": "BLOCK_LITERAL",
+    "source": "a\n\nb\n",
+    "type": "string",
+    "tag": null,
+    "s": [
+     14,
+     9
+    ],
+    "e": [
+     18,
+     0
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "sibling",
+    "type": "string",
+    "tag": null,
+    "s": [
+     19,
+     2
+    ],
+    "e": [
+     19,
+     9
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "v",
+    "type": "string",
+    "tag": null,
+    "s": [
+     19,
+     11
+    ],
+    "e": [
+     19,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "eof-clip",
+    "type": "string",
+    "tag": null,
+    "s": [
+     20,
+     0
+    ],
+    "e": [
+     20,
+     8
+    ]
+   },
+   {
+    "style": "BLOCK_LITERAL",
+    "source": "last\n",
+    "type": "string",
+    "tag": null,
+    "s": [
+     20,
+     10
+    ],
+    "e": [
+     22,
+     0
+    ]
+   }
+  ]
+ },
+ "crates/eol-core/tests/data/yaml/corpus/block-blanks.yml#crlf": {
+  "scalars": [
+   {
+    "style": "PLAIN",
+    "source": "clip",
+    "type": "string",
+    "tag": null,
+    "s": [
+     1,
+     0
+    ],
+    "e": [
+     1,
+     4
+    ]
+   },
+   {
+    "style": "BLOCK_LITERAL",
+    "source": "x\n",
+    "type": "string",
+    "tag": null,
+    "s": [
+     1,
+     6
+    ],
+    "e": [
+     3,
+     0
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "strip",
+    "type": "string",
+    "tag": null,
+    "s": [
+     5,
+     0
+    ],
+    "e": [
+     5,
+     5
+    ]
+   },
+   {
+    "style": "BLOCK_FOLDED",
+    "source": "y",
+    "type": "string",
+    "tag": null,
+    "s": [
+     5,
+     7
+    ],
+    "e": [
+     7,
+     0
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "keep",
+    "type": "string",
+    "tag": null,
+    "s": [
+     9,
+     0
+    ],
+    "e": [
+     9,
+     4
+    ]
+   },
+   {
+    "style": "BLOCK_LITERAL",
+    "source": "z\n\n\n",
+    "type": "string",
+    "tag": null,
+    "s": [
+     9,
+     6
+    ],
+    "e": [
+     13,
+     0
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "nested",
+    "type": "string",
+    "tag": null,
+    "s": [
+     13,
+     0
+    ],
+    "e": [
+     13,
+     6
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "inner",
+    "type": "string",
+    "tag": null,
+    "s": [
+     14,
+     2
+    ],
+    "e": [
+     14,
+     7
+    ]
+   },
+   {
+    "style": "BLOCK_LITERAL",
+    "source": "a\n\nb\n",
+    "type": "string",
+    "tag": null,
+    "s": [
+     14,
+     9
+    ],
+    "e": [
+     18,
+     0
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "sibling",
+    "type": "string",
+    "tag": null,
+    "s": [
+     19,
+     2
+    ],
+    "e": [
+     19,
+     9
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "v",
+    "type": "string",
+    "tag": null,
+    "s": [
+     19,
+     11
+    ],
+    "e": [
+     19,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "eof-clip",
+    "type": "string",
+    "tag": null,
+    "s": [
+     20,
+     0
+    ],
+    "e": [
+     20,
+     8
+    ]
+   },
+   {
+    "style": "BLOCK_LITERAL",
+    "source": "last\n",
+    "type": "string",
+    "tag": null,
+    "s": [
+     20,
+     10
+    ],
+    "e": [
+     22,
+     0
+    ]
+   }
+  ]
+ },
+ "crates/eol-core/tests/data/yaml/corpus/compose.yaml": {
+  "scalars": [
+   {
+    "style": "PLAIN",
+    "source": "services",
+    "type": "string",
+    "tag": null,
+    "s": [
+     1,
+     0
+    ],
+    "e": [
+     1,
+     8
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "café",
+    "type": "string",
+    "tag": null,
+    "s": [
+     2,
+     2
+    ],
+    "e": [
+     2,
+     6
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "image",
+    "type": "string",
+    "tag": null,
+    "s": [
+     3,
+     4
+    ],
+    "e": [
+     3,
+     9
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "postgres:13",
+    "type": "string",
+    "tag": null,
+    "s": [
+     3,
+     11
+    ],
+    "e": [
+     3,
+     22
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "environment",
+    "type": "string",
+    "tag": null,
+    "s": [
+     4,
+     4
+    ],
+    "e": [
+     4,
+     15
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "GREETING",
+    "type": "string",
+    "tag": null,
+    "s": [
+     5,
+     6
+    ],
+    "e": [
+     5,
+     14
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "héllo wörld",
+    "type": "string",
+    "tag": null,
+    "s": [
+     5,
+     17
+    ],
+    "e": [
+     5,
+     28
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "CJK",
+    "type": "string",
+    "tag": null,
+    "s": [
+     6,
+     6
+    ],
+    "e": [
+     6,
+     9
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "中文字符",
+    "type": "string",
+    "tag": null,
+    "s": [
+     6,
+     11
+    ],
+    "e": [
+     6,
+     15
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "ROCKET",
+    "type": "string",
+    "tag": null,
+    "s": [
+     7,
+     6
+    ],
+    "e": [
+     7,
+     12
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "🚀 launch",
+    "type": "string",
+    "tag": null,
+    "s": [
+     7,
+     15
+    ],
+    "e": [
+     7,
+     24
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "web🚀",
+    "type": "string",
+    "tag": null,
+    "s": [
+     8,
+     3
+    ],
+    "e": [
+     8,
+     8
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "image",
+    "type": "string",
+    "tag": null,
+    "s": [
+     9,
+     4
+    ],
+    "e": [
+     9,
+     9
+    ]
+   },
+   {
+    "style": "QUOTE_SINGLE",
+    "source": "nginx:1.21",
+    "type": "string",
+    "tag": null,
+    "s": [
+     9,
+     12
+    ],
+    "e": [
+     9,
+     22
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "api",
+    "type": "string",
+    "tag": null,
+    "s": [
+     10,
+     2
+    ],
+    "e": [
+     10,
+     5
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "image",
+    "type": "string",
+    "tag": null,
+    "s": [
+     11,
+     4
+    ],
+    "e": [
+     11,
+     9
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "${REGISTRY:-docker.io}/library/node:${NODE_TAG:-16}",
+    "type": "string",
+    "tag": null,
+    "s": [
+     11,
+     11
+    ],
+    "e": [
+     11,
+     62
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "labels",
+    "type": "string",
+    "tag": null,
+    "s": [
+     12,
+     4
+    ],
+    "e": [
+     12,
+     10
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "emoji",
+    "type": "string",
+    "tag": null,
+    "s": [
+     13,
+     6
+    ],
+    "e": [
+     13,
+     11
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "😀😀 then node:14",
+    "type": "string",
+    "tag": null,
+    "s": [
+     13,
+     13
+    ],
+    "e": [
+     13,
+     30
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "mixed",
+    "type": "string",
+    "tag": null,
+    "s": [
+     14,
+     6
+    ],
+    "e": [
+     14,
+     11
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "k",
+    "type": "string",
+    "tag": null,
+    "s": [
+     14,
+     15
+    ],
+    "e": [
+     14,
+     16
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "🎉",
+    "type": "string",
+    "tag": null,
+    "s": [
+     14,
+     19
+    ],
+    "e": [
+     14,
+     21
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "v",
+    "type": "string",
+    "tag": null,
+    "s": [
+     14,
+     24
+    ],
+    "e": [
+     14,
+     25
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "nginx:1.19",
+    "type": "string",
+    "tag": null,
+    "s": [
+     14,
+     27
+    ],
+    "e": [
+     14,
+     37
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "✓ok",
+    "type": "string",
+    "tag": null,
+    "s": [
+     15,
+     2
+    ],
+    "e": [
+     15,
+     5
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "image",
+    "type": "string",
+    "tag": null,
+    "s": [
+     15,
+     8
+    ],
+    "e": [
+     15,
+     13
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "redis:6",
+    "type": "string",
+    "tag": null,
+    "s": [
+     15,
+     16
+    ],
+    "e": [
+     15,
+     23
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "x-list",
+    "type": "string",
+    "tag": null,
+    "s": [
+     16,
+     0
+    ],
+    "e": [
+     16,
+     6
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "😀",
+    "type": "string",
+    "tag": null,
+    "s": [
+     16,
+     9
+    ],
+    "e": [
+     16,
+     11
+    ]
+   },
+   {
+    "style": "QUOTE_SINGLE",
+    "source": "ü",
+    "type": "string",
+    "tag": null,
+    "s": [
+     16,
+     14
+    ],
+    "e": [
+     16,
+     15
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "𝄞clef",
+    "type": "string",
+    "tag": null,
+    "s": [
+     16,
+     19
+    ],
+    "e": [
+     16,
+     25
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "plain𝄞",
+    "type": "string",
+    "tag": null,
+    "s": [
+     16,
+     28
+    ],
+    "e": [
+     16,
+     35
+    ]
+   }
+  ]
+ },
+ "crates/eol-core/tests/data/yaml/corpus/compose.yaml#crlf": {
+  "scalars": [
+   {
+    "style": "PLAIN",
+    "source": "services",
+    "type": "string",
+    "tag": null,
+    "s": [
+     1,
+     0
+    ],
+    "e": [
+     1,
+     8
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "café",
+    "type": "string",
+    "tag": null,
+    "s": [
+     2,
+     2
+    ],
+    "e": [
+     2,
+     6
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "image",
+    "type": "string",
+    "tag": null,
+    "s": [
+     3,
+     4
+    ],
+    "e": [
+     3,
+     9
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "postgres:13",
+    "type": "string",
+    "tag": null,
+    "s": [
+     3,
+     11
+    ],
+    "e": [
+     3,
+     22
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "environment",
+    "type": "string",
+    "tag": null,
+    "s": [
+     4,
+     4
+    ],
+    "e": [
+     4,
+     15
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "GREETING",
+    "type": "string",
+    "tag": null,
+    "s": [
+     5,
+     6
+    ],
+    "e": [
+     5,
+     14
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "héllo wörld",
+    "type": "string",
+    "tag": null,
+    "s": [
+     5,
+     17
+    ],
+    "e": [
+     5,
+     28
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "CJK",
+    "type": "string",
+    "tag": null,
+    "s": [
+     6,
+     6
+    ],
+    "e": [
+     6,
+     9
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "中文字符",
+    "type": "string",
+    "tag": null,
+    "s": [
+     6,
+     11
+    ],
+    "e": [
+     6,
+     15
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "ROCKET",
+    "type": "string",
+    "tag": null,
+    "s": [
+     7,
+     6
+    ],
+    "e": [
+     7,
+     12
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "🚀 launch",
+    "type": "string",
+    "tag": null,
+    "s": [
+     7,
+     15
+    ],
+    "e": [
+     7,
+     24
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "web🚀",
+    "type": "string",
+    "tag": null,
+    "s": [
+     8,
+     3
+    ],
+    "e": [
+     8,
+     8
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "image",
+    "type": "string",
+    "tag": null,
+    "s": [
+     9,
+     4
+    ],
+    "e": [
+     9,
+     9
+    ]
+   },
+   {
+    "style": "QUOTE_SINGLE",
+    "source": "nginx:1.21",
+    "type": "string",
+    "tag": null,
+    "s": [
+     9,
+     12
+    ],
+    "e": [
+     9,
+     22
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "api",
+    "type": "string",
+    "tag": null,
+    "s": [
+     10,
+     2
+    ],
+    "e": [
+     10,
+     5
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "image",
+    "type": "string",
+    "tag": null,
+    "s": [
+     11,
+     4
+    ],
+    "e": [
+     11,
+     9
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "${REGISTRY:-docker.io}/library/node:${NODE_TAG:-16}",
+    "type": "string",
+    "tag": null,
+    "s": [
+     11,
+     11
+    ],
+    "e": [
+     11,
+     62
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "labels",
+    "type": "string",
+    "tag": null,
+    "s": [
+     12,
+     4
+    ],
+    "e": [
+     12,
+     10
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "emoji",
+    "type": "string",
+    "tag": null,
+    "s": [
+     13,
+     6
+    ],
+    "e": [
+     13,
+     11
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "😀😀 then node:14",
+    "type": "string",
+    "tag": null,
+    "s": [
+     13,
+     13
+    ],
+    "e": [
+     13,
+     30
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "mixed",
+    "type": "string",
+    "tag": null,
+    "s": [
+     14,
+     6
+    ],
+    "e": [
+     14,
+     11
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "k",
+    "type": "string",
+    "tag": null,
+    "s": [
+     14,
+     15
+    ],
+    "e": [
+     14,
+     16
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "🎉",
+    "type": "string",
+    "tag": null,
+    "s": [
+     14,
+     19
+    ],
+    "e": [
+     14,
+     21
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "v",
+    "type": "string",
+    "tag": null,
+    "s": [
+     14,
+     24
+    ],
+    "e": [
+     14,
+     25
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "nginx:1.19",
+    "type": "string",
+    "tag": null,
+    "s": [
+     14,
+     27
+    ],
+    "e": [
+     14,
+     37
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "✓ok",
+    "type": "string",
+    "tag": null,
+    "s": [
+     15,
+     2
+    ],
+    "e": [
+     15,
+     5
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "image",
+    "type": "string",
+    "tag": null,
+    "s": [
+     15,
+     8
+    ],
+    "e": [
+     15,
+     13
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "redis:6",
+    "type": "string",
+    "tag": null,
+    "s": [
+     15,
+     16
+    ],
+    "e": [
+     15,
+     23
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "x-list",
+    "type": "string",
+    "tag": null,
+    "s": [
+     16,
+     0
+    ],
+    "e": [
+     16,
+     6
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "😀",
+    "type": "string",
+    "tag": null,
+    "s": [
+     16,
+     9
+    ],
+    "e": [
+     16,
+     11
+    ]
+   },
+   {
+    "style": "QUOTE_SINGLE",
+    "source": "ü",
+    "type": "string",
+    "tag": null,
+    "s": [
+     16,
+     14
+    ],
+    "e": [
+     16,
+     15
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "𝄞clef",
+    "type": "string",
+    "tag": null,
+    "s": [
+     16,
+     19
+    ],
+    "e": [
+     16,
+     25
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "plain𝄞",
+    "type": "string",
+    "tag": null,
+    "s": [
+     16,
+     28
+    ],
+    "e": [
+     16,
+     35
+    ]
+   }
+  ]
+ },
+ "crates/eol-core/tests/data/yaml/corpus/edge.yml": {
+  "scalars": [
+   {
+    "style": "PLAIN",
+    "source": "dq-escapes",
+    "type": "string",
+    "tag": null,
+    "s": [
+     1,
+     0
+    ],
+    "e": [
+     1,
+     10
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "a\"b é \t tab \\ end",
+    "type": "string",
+    "tag": null,
+    "s": [
+     1,
+     13
+    ],
+    "e": [
+     1,
+     33
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "sq-escape",
+    "type": "string",
+    "tag": null,
+    "s": [
+     2,
+     0
+    ],
+    "e": [
+     2,
+     9
+    ]
+   },
+   {
+    "style": "QUOTE_SINGLE",
+    "source": "it's ok",
+    "type": "string",
+    "tag": null,
+    "s": [
+     2,
+     12
+    ],
+    "e": [
+     2,
+     20
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "dq-empty",
+    "type": "string",
+    "tag": null,
+    "s": [
+     3,
+     0
+    ],
+    "e": [
+     3,
+     8
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "",
+    "type": "string",
+    "tag": null,
+    "s": [
+     3,
+     11
+    ],
+    "e": [
+     3,
+     11
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "sq-empty",
+    "type": "string",
+    "tag": null,
+    "s": [
+     4,
+     0
+    ],
+    "e": [
+     4,
+     8
+    ]
+   },
+   {
+    "style": "QUOTE_SINGLE",
+    "source": "",
+    "type": "string",
+    "tag": null,
+    "s": [
+     4,
+     11
+    ],
+    "e": [
+     4,
+     11
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "quoted key",
+    "type": "string",
+    "tag": null,
+    "s": [
+     5,
+     1
+    ],
+    "e": [
+     5,
+     11
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "value",
+    "type": "string",
+    "tag": null,
+    "s": [
+     5,
+     14
+    ],
+    "e": [
+     5,
+     19
+    ]
+   },
+   {
+    "style": "QUOTE_SINGLE",
+    "source": "single key",
+    "type": "string",
+    "tag": null,
+    "s": [
+     6,
+     1
+    ],
+    "e": [
+     6,
+     11
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "value",
+    "type": "string",
+    "tag": null,
+    "s": [
+     6,
+     14
+    ],
+    "e": [
+     6,
+     19
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "tagged-str",
+    "type": "string",
+    "tag": null,
+    "s": [
+     7,
+     0
+    ],
+    "e": [
+     7,
+     10
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "3.10",
+    "type": "string",
+    "tag": "tag:yaml.org,2002:str",
+    "s": [
+     7,
+     18
+    ],
+    "e": [
+     7,
+     22
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "custom-tag",
+    "type": "string",
+    "tag": null,
+    "s": [
+     8,
+     0
+    ],
+    "e": [
+     8,
+     10
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "MyParam",
+    "type": "string",
+    "tag": "!Ref",
+    "s": [
+     8,
+     17
+    ],
+    "e": [
+     8,
+     24
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "number",
+    "type": "string",
+    "tag": null,
+    "s": [
+     9,
+     0
+    ],
+    "e": [
+     9,
+     6
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "3.10",
+    "type": "number",
+    "tag": null,
+    "s": [
+     9,
+     8
+    ],
+    "e": [
+     9,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "int",
+    "type": "string",
+    "tag": null,
+    "s": [
+     10,
+     0
+    ],
+    "e": [
+     10,
+     3
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "42",
+    "type": "number",
+    "tag": null,
+    "s": [
+     10,
+     5
+    ],
+    "e": [
+     10,
+     7
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "nulls",
+    "type": "string",
+    "tag": null,
+    "s": [
+     11,
+     0
+    ],
+    "e": [
+     11,
+     5
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "null",
+    "type": "null",
+    "tag": null,
+    "s": [
+     11,
+     8
+    ],
+    "e": [
+     11,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "~",
+    "type": "null",
+    "tag": null,
+    "s": [
+     11,
+     14
+    ],
+    "e": [
+     11,
+     15
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "Null",
+    "type": "null",
+    "tag": null,
+    "s": [
+     11,
+     17
+    ],
+    "e": [
+     11,
+     21
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "bools",
+    "type": "string",
+    "tag": null,
+    "s": [
+     12,
+     0
+    ],
+    "e": [
+     12,
+     5
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "true",
+    "type": "boolean",
+    "tag": null,
+    "s": [
+     12,
+     8
+    ],
+    "e": [
+     12,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "false",
+    "type": "boolean",
+    "tag": null,
+    "s": [
+     12,
+     14
+    ],
+    "e": [
+     12,
+     19
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "empty-value",
+    "type": "string",
+    "tag": null,
+    "s": [
+     13,
+     0
+    ],
+    "e": [
+     13,
+     11
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "",
+    "type": "null",
+    "tag": null,
+    "s": [
+     13,
+     12
+    ],
+    "e": [
+     13,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "empty-in-flow",
+    "type": "string",
+    "tag": null,
+    "s": [
+     14,
+     0
+    ],
+    "e": [
+     14,
+     13
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "a",
+    "type": "string",
+    "tag": null,
+    "s": [
+     14,
+     16
+    ],
+    "e": [
+     14,
+     17
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "",
+    "type": "null",
+    "tag": null,
+    "s": [
+     14,
+     19
+    ],
+    "e": [
+     14,
+     19
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "b",
+    "type": "string",
+    "tag": null,
+    "s": [
+     14,
+     21
+    ],
+    "e": [
+     14,
+     22
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "x",
+    "type": "string",
+    "tag": null,
+    "s": [
+     14,
+     24
+    ],
+    "e": [
+     14,
+     25
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "trailing-tab",
+    "type": "string",
+    "tag": null,
+    "s": [
+     15,
+     0
+    ],
+    "e": [
+     15,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "value",
+    "type": "string",
+    "tag": null,
+    "s": [
+     15,
+     14
+    ],
+    "e": [
+     15,
+     19
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "trailing-spaces",
+    "type": "string",
+    "tag": null,
+    "s": [
+     16,
+     0
+    ],
+    "e": [
+     16,
+     15
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "value",
+    "type": "string",
+    "tag": null,
+    "s": [
+     16,
+     17
+    ],
+    "e": [
+     16,
+     22
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "colon-in-value",
+    "type": "string",
+    "tag": null,
+    "s": [
+     17,
+     0
+    ],
+    "e": [
+     17,
+     14
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "a:b:c",
+    "type": "string",
+    "tag": null,
+    "s": [
+     17,
+     16
+    ],
+    "e": [
+     17,
+     21
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "hash-in-value",
+    "type": "string",
+    "tag": null,
+    "s": [
+     18,
+     0
+    ],
+    "e": [
+     18,
+     13
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "a#b",
+    "type": "string",
+    "tag": null,
+    "s": [
+     18,
+     15
+    ],
+    "e": [
+     18,
+     18
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "url",
+    "type": "string",
+    "tag": null,
+    "s": [
+     19,
+     0
+    ],
+    "e": [
+     19,
+     3
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "http://example.com:8080/path?q=1#frag",
+    "type": "string",
+    "tag": null,
+    "s": [
+     19,
+     5
+    ],
+    "e": [
+     19,
+     42
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "multi-line-plain",
+    "type": "string",
+    "tag": null,
+    "s": [
+     20,
+     0
+    ],
+    "e": [
+     20,
+     16
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "this is a folded plain scalar",
+    "type": "string",
+    "tag": null,
+    "s": [
+     20,
+     18
+    ],
+    "e": [
+     22,
+     8
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "multi-line-dq",
+    "type": "string",
+    "tag": null,
+    "s": [
+     23,
+     0
+    ],
+    "e": [
+     23,
+     13
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "first second third",
+    "type": "string",
+    "tag": null,
+    "s": [
+     23,
+     16
+    ],
+    "e": [
+     25,
+     7
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "multi-line-sq",
+    "type": "string",
+    "tag": null,
+    "s": [
+     26,
+     0
+    ],
+    "e": [
+     26,
+     13
+    ]
+   },
+   {
+    "style": "QUOTE_SINGLE",
+    "source": "one two",
+    "type": "string",
+    "tag": null,
+    "s": [
+     26,
+     16
+    ],
+    "e": [
+     27,
+     5
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "literal",
+    "type": "string",
+    "tag": null,
+    "s": [
+     28,
+     0
+    ],
+    "e": [
+     28,
+     7
+    ]
+   },
+   {
+    "style": "BLOCK_LITERAL",
+    "source": "line one\n  indented\nline three\n",
+    "type": "string",
+    "tag": null,
+    "s": [
+     28,
+     9
+    ],
+    "e": [
+     32,
+     0
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "literal-strip",
+    "type": "string",
+    "tag": null,
+    "s": [
+     32,
+     0
+    ],
+    "e": [
+     32,
+     13
+    ]
+   },
+   {
+    "style": "BLOCK_LITERAL",
+    "source": "stripped",
+    "type": "string",
+    "tag": null,
+    "s": [
+     32,
+     15
+    ],
+    "e": [
+     34,
+     0
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "literal-keep",
+    "type": "string",
+    "tag": null,
+    "s": [
+     34,
+     0
+    ],
+    "e": [
+     34,
+     12
+    ]
+   },
+   {
+    "style": "BLOCK_LITERAL",
+    "source": "kept\n\n",
+    "type": "string",
+    "tag": null,
+    "s": [
+     34,
+     14
+    ],
+    "e": [
+     37,
+     0
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "folded",
+    "type": "string",
+    "tag": null,
+    "s": [
+     37,
+     0
+    ],
+    "e": [
+     37,
+     6
+    ]
+   },
+   {
+    "style": "BLOCK_FOLDED",
+    "source": "folded text\n",
+    "type": "string",
+    "tag": null,
+    "s": [
+     37,
+     8
+    ],
+    "e": [
+     40,
+     0
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "indent-indicator",
+    "type": "string",
+    "tag": null,
+    "s": [
+     40,
+     0
+    ],
+    "e": [
+     40,
+     16
+    ]
+   },
+   {
+    "style": "BLOCK_LITERAL",
+    "source": "  two extra\n",
+    "type": "string",
+    "tag": null,
+    "s": [
+     40,
+     18
+    ],
+    "e": [
+     42,
+     0
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "explicit key",
+    "type": "string",
+    "tag": null,
+    "s": [
+     42,
+     2
+    ],
+    "e": [
+     42,
+     14
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "explicit value",
+    "type": "string",
+    "tag": null,
+    "s": [
+     43,
+     2
+    ],
+    "e": [
+     43,
+     16
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "complex",
+    "type": "string",
+    "tag": null,
+    "s": [
+     44,
+     3
+    ],
+    "e": [
+     44,
+     10
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "key",
+    "type": "string",
+    "tag": null,
+    "s": [
+     44,
+     12
+    ],
+    "e": [
+     44,
+     15
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "v",
+    "type": "string",
+    "tag": null,
+    "s": [
+     45,
+     2
+    ],
+    "e": [
+     45,
+     3
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "seq-of-seq",
+    "type": "string",
+    "tag": null,
+    "s": [
+     46,
+     0
+    ],
+    "e": [
+     46,
+     10
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "a",
+    "type": "string",
+    "tag": null,
+    "s": [
+     47,
+     4
+    ],
+    "e": [
+     47,
+     5
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "b",
+    "type": "string",
+    "tag": null,
+    "s": [
+     48,
+     4
+    ],
+    "e": [
+     48,
+     5
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "c",
+    "type": "string",
+    "tag": null,
+    "s": [
+     49,
+     3
+    ],
+    "e": [
+     49,
+     4
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "d",
+    "type": "string",
+    "tag": null,
+    "s": [
+     49,
+     7
+    ],
+    "e": [
+     49,
+     8
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "nested-flow",
+    "type": "string",
+    "tag": null,
+    "s": [
+     50,
+     0
+    ],
+    "e": [
+     50,
+     11
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "outer",
+    "type": "string",
+    "tag": null,
+    "s": [
+     50,
+     14
+    ],
+    "e": [
+     50,
+     19
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "inner",
+    "type": "string",
+    "tag": null,
+    "s": [
+     50,
+     22
+    ],
+    "e": [
+     50,
+     27
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "1",
+    "type": "number",
+    "tag": null,
+    "s": [
+     50,
+     30
+    ],
+    "e": [
+     50,
+     31
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "two",
+    "type": "string",
+    "tag": null,
+    "s": [
+     50,
+     34
+    ],
+    "e": [
+     50,
+     37
+    ]
+   },
+   {
+    "style": "QUOTE_SINGLE",
+    "source": "three",
+    "type": "string",
+    "tag": null,
+    "s": [
+     50,
+     41
+    ],
+    "e": [
+     50,
+     46
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "after",
+    "type": "string",
+    "tag": null,
+    "s": [
+     50,
+     51
+    ],
+    "e": [
+     50,
+     56
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "z",
+    "type": "string",
+    "tag": null,
+    "s": [
+     50,
+     58
+    ],
+    "e": [
+     50,
+     59
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "anchor-tag",
+    "type": "string",
+    "tag": null,
+    "s": [
+     51,
+     0
+    ],
+    "e": [
+     51,
+     10
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "anchored",
+    "type": "string",
+    "tag": "tag:yaml.org,2002:str",
+    "s": [
+     51,
+     21
+    ],
+    "e": [
+     51,
+     29
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "alias-ref",
+    "type": "string",
+    "tag": null,
+    "s": [
+     52,
+     0
+    ],
+    "e": [
+     52,
+     9
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "long",
+    "type": "string",
+    "tag": null,
+    "s": [
+     53,
+     0
+    ],
+    "e": [
+     53,
+     4
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "type": "string",
+    "tag": null,
+    "s": [
+     53,
+     6
+    ],
+    "e": [
+     53,
+     104
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "last",
+    "type": "string",
+    "tag": null,
+    "s": [
+     54,
+     0
+    ],
+    "e": [
+     54,
+     4
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "end",
+    "type": "string",
+    "tag": null,
+    "s": [
+     54,
+     6
+    ],
+    "e": [
+     54,
+     9
+    ]
+   }
+  ]
+ },
+ "crates/eol-core/tests/data/yaml/corpus/edge.yml#crlf": {
+  "scalars": [
+   {
+    "style": "PLAIN",
+    "source": "dq-escapes",
+    "type": "string",
+    "tag": null,
+    "s": [
+     1,
+     0
+    ],
+    "e": [
+     1,
+     10
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "a\"b é \t tab \\ end",
+    "type": "string",
+    "tag": null,
+    "s": [
+     1,
+     13
+    ],
+    "e": [
+     1,
+     33
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "sq-escape",
+    "type": "string",
+    "tag": null,
+    "s": [
+     2,
+     0
+    ],
+    "e": [
+     2,
+     9
+    ]
+   },
+   {
+    "style": "QUOTE_SINGLE",
+    "source": "it's ok",
+    "type": "string",
+    "tag": null,
+    "s": [
+     2,
+     12
+    ],
+    "e": [
+     2,
+     20
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "dq-empty",
+    "type": "string",
+    "tag": null,
+    "s": [
+     3,
+     0
+    ],
+    "e": [
+     3,
+     8
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "",
+    "type": "string",
+    "tag": null,
+    "s": [
+     3,
+     11
+    ],
+    "e": [
+     3,
+     11
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "sq-empty",
+    "type": "string",
+    "tag": null,
+    "s": [
+     4,
+     0
+    ],
+    "e": [
+     4,
+     8
+    ]
+   },
+   {
+    "style": "QUOTE_SINGLE",
+    "source": "",
+    "type": "string",
+    "tag": null,
+    "s": [
+     4,
+     11
+    ],
+    "e": [
+     4,
+     11
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "quoted key",
+    "type": "string",
+    "tag": null,
+    "s": [
+     5,
+     1
+    ],
+    "e": [
+     5,
+     11
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "value",
+    "type": "string",
+    "tag": null,
+    "s": [
+     5,
+     14
+    ],
+    "e": [
+     5,
+     19
+    ]
+   },
+   {
+    "style": "QUOTE_SINGLE",
+    "source": "single key",
+    "type": "string",
+    "tag": null,
+    "s": [
+     6,
+     1
+    ],
+    "e": [
+     6,
+     11
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "value",
+    "type": "string",
+    "tag": null,
+    "s": [
+     6,
+     14
+    ],
+    "e": [
+     6,
+     19
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "tagged-str",
+    "type": "string",
+    "tag": null,
+    "s": [
+     7,
+     0
+    ],
+    "e": [
+     7,
+     10
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "3.10",
+    "type": "string",
+    "tag": "tag:yaml.org,2002:str",
+    "s": [
+     7,
+     18
+    ],
+    "e": [
+     7,
+     22
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "custom-tag",
+    "type": "string",
+    "tag": null,
+    "s": [
+     8,
+     0
+    ],
+    "e": [
+     8,
+     10
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "MyParam",
+    "type": "string",
+    "tag": "!Ref",
+    "s": [
+     8,
+     17
+    ],
+    "e": [
+     8,
+     24
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "number",
+    "type": "string",
+    "tag": null,
+    "s": [
+     9,
+     0
+    ],
+    "e": [
+     9,
+     6
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "3.10",
+    "type": "number",
+    "tag": null,
+    "s": [
+     9,
+     8
+    ],
+    "e": [
+     9,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "int",
+    "type": "string",
+    "tag": null,
+    "s": [
+     10,
+     0
+    ],
+    "e": [
+     10,
+     3
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "42",
+    "type": "number",
+    "tag": null,
+    "s": [
+     10,
+     5
+    ],
+    "e": [
+     10,
+     7
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "nulls",
+    "type": "string",
+    "tag": null,
+    "s": [
+     11,
+     0
+    ],
+    "e": [
+     11,
+     5
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "null",
+    "type": "null",
+    "tag": null,
+    "s": [
+     11,
+     8
+    ],
+    "e": [
+     11,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "~",
+    "type": "null",
+    "tag": null,
+    "s": [
+     11,
+     14
+    ],
+    "e": [
+     11,
+     15
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "Null",
+    "type": "null",
+    "tag": null,
+    "s": [
+     11,
+     17
+    ],
+    "e": [
+     11,
+     21
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "bools",
+    "type": "string",
+    "tag": null,
+    "s": [
+     12,
+     0
+    ],
+    "e": [
+     12,
+     5
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "true",
+    "type": "boolean",
+    "tag": null,
+    "s": [
+     12,
+     8
+    ],
+    "e": [
+     12,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "false",
+    "type": "boolean",
+    "tag": null,
+    "s": [
+     12,
+     14
+    ],
+    "e": [
+     12,
+     19
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "empty-value",
+    "type": "string",
+    "tag": null,
+    "s": [
+     13,
+     0
+    ],
+    "e": [
+     13,
+     11
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "",
+    "type": "null",
+    "tag": null,
+    "s": [
+     13,
+     12
+    ],
+    "e": [
+     13,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "empty-in-flow",
+    "type": "string",
+    "tag": null,
+    "s": [
+     14,
+     0
+    ],
+    "e": [
+     14,
+     13
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "a",
+    "type": "string",
+    "tag": null,
+    "s": [
+     14,
+     16
+    ],
+    "e": [
+     14,
+     17
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "",
+    "type": "null",
+    "tag": null,
+    "s": [
+     14,
+     19
+    ],
+    "e": [
+     14,
+     19
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "b",
+    "type": "string",
+    "tag": null,
+    "s": [
+     14,
+     21
+    ],
+    "e": [
+     14,
+     22
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "x",
+    "type": "string",
+    "tag": null,
+    "s": [
+     14,
+     24
+    ],
+    "e": [
+     14,
+     25
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "trailing-tab",
+    "type": "string",
+    "tag": null,
+    "s": [
+     15,
+     0
+    ],
+    "e": [
+     15,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "value",
+    "type": "string",
+    "tag": null,
+    "s": [
+     15,
+     14
+    ],
+    "e": [
+     15,
+     19
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "trailing-spaces",
+    "type": "string",
+    "tag": null,
+    "s": [
+     16,
+     0
+    ],
+    "e": [
+     16,
+     15
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "value",
+    "type": "string",
+    "tag": null,
+    "s": [
+     16,
+     17
+    ],
+    "e": [
+     16,
+     22
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "colon-in-value",
+    "type": "string",
+    "tag": null,
+    "s": [
+     17,
+     0
+    ],
+    "e": [
+     17,
+     14
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "a:b:c",
+    "type": "string",
+    "tag": null,
+    "s": [
+     17,
+     16
+    ],
+    "e": [
+     17,
+     21
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "hash-in-value",
+    "type": "string",
+    "tag": null,
+    "s": [
+     18,
+     0
+    ],
+    "e": [
+     18,
+     13
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "a#b",
+    "type": "string",
+    "tag": null,
+    "s": [
+     18,
+     15
+    ],
+    "e": [
+     18,
+     18
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "url",
+    "type": "string",
+    "tag": null,
+    "s": [
+     19,
+     0
+    ],
+    "e": [
+     19,
+     3
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "http://example.com:8080/path?q=1#frag",
+    "type": "string",
+    "tag": null,
+    "s": [
+     19,
+     5
+    ],
+    "e": [
+     19,
+     42
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "multi-line-plain",
+    "type": "string",
+    "tag": null,
+    "s": [
+     20,
+     0
+    ],
+    "e": [
+     20,
+     16
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "this is a folded plain scalar",
+    "type": "string",
+    "tag": null,
+    "s": [
+     20,
+     18
+    ],
+    "e": [
+     22,
+     8
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "multi-line-dq",
+    "type": "string",
+    "tag": null,
+    "s": [
+     23,
+     0
+    ],
+    "e": [
+     23,
+     13
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "first second third",
+    "type": "string",
+    "tag": null,
+    "s": [
+     23,
+     16
+    ],
+    "e": [
+     25,
+     7
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "multi-line-sq",
+    "type": "string",
+    "tag": null,
+    "s": [
+     26,
+     0
+    ],
+    "e": [
+     26,
+     13
+    ]
+   },
+   {
+    "style": "QUOTE_SINGLE",
+    "source": "one two",
+    "type": "string",
+    "tag": null,
+    "s": [
+     26,
+     16
+    ],
+    "e": [
+     27,
+     5
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "literal",
+    "type": "string",
+    "tag": null,
+    "s": [
+     28,
+     0
+    ],
+    "e": [
+     28,
+     7
+    ]
+   },
+   {
+    "style": "BLOCK_LITERAL",
+    "source": "line one\n  indented\nline three\n",
+    "type": "string",
+    "tag": null,
+    "s": [
+     28,
+     9
+    ],
+    "e": [
+     32,
+     0
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "literal-strip",
+    "type": "string",
+    "tag": null,
+    "s": [
+     32,
+     0
+    ],
+    "e": [
+     32,
+     13
+    ]
+   },
+   {
+    "style": "BLOCK_LITERAL",
+    "source": "stripped",
+    "type": "string",
+    "tag": null,
+    "s": [
+     32,
+     15
+    ],
+    "e": [
+     34,
+     0
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "literal-keep",
+    "type": "string",
+    "tag": null,
+    "s": [
+     34,
+     0
+    ],
+    "e": [
+     34,
+     12
+    ]
+   },
+   {
+    "style": "BLOCK_LITERAL",
+    "source": "kept\n\n",
+    "type": "string",
+    "tag": null,
+    "s": [
+     34,
+     14
+    ],
+    "e": [
+     37,
+     0
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "folded",
+    "type": "string",
+    "tag": null,
+    "s": [
+     37,
+     0
+    ],
+    "e": [
+     37,
+     6
+    ]
+   },
+   {
+    "style": "BLOCK_FOLDED",
+    "source": "folded text\n",
+    "type": "string",
+    "tag": null,
+    "s": [
+     37,
+     8
+    ],
+    "e": [
+     40,
+     0
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "indent-indicator",
+    "type": "string",
+    "tag": null,
+    "s": [
+     40,
+     0
+    ],
+    "e": [
+     40,
+     16
+    ]
+   },
+   {
+    "style": "BLOCK_LITERAL",
+    "source": "  two extra\n",
+    "type": "string",
+    "tag": null,
+    "s": [
+     40,
+     18
+    ],
+    "e": [
+     42,
+     0
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "explicit key",
+    "type": "string",
+    "tag": null,
+    "s": [
+     42,
+     2
+    ],
+    "e": [
+     42,
+     14
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "explicit value",
+    "type": "string",
+    "tag": null,
+    "s": [
+     43,
+     2
+    ],
+    "e": [
+     43,
+     16
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "complex",
+    "type": "string",
+    "tag": null,
+    "s": [
+     44,
+     3
+    ],
+    "e": [
+     44,
+     10
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "key",
+    "type": "string",
+    "tag": null,
+    "s": [
+     44,
+     12
+    ],
+    "e": [
+     44,
+     15
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "v",
+    "type": "string",
+    "tag": null,
+    "s": [
+     45,
+     2
+    ],
+    "e": [
+     45,
+     3
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "seq-of-seq",
+    "type": "string",
+    "tag": null,
+    "s": [
+     46,
+     0
+    ],
+    "e": [
+     46,
+     10
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "a",
+    "type": "string",
+    "tag": null,
+    "s": [
+     47,
+     4
+    ],
+    "e": [
+     47,
+     5
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "b",
+    "type": "string",
+    "tag": null,
+    "s": [
+     48,
+     4
+    ],
+    "e": [
+     48,
+     5
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "c",
+    "type": "string",
+    "tag": null,
+    "s": [
+     49,
+     3
+    ],
+    "e": [
+     49,
+     4
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "d",
+    "type": "string",
+    "tag": null,
+    "s": [
+     49,
+     7
+    ],
+    "e": [
+     49,
+     8
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "nested-flow",
+    "type": "string",
+    "tag": null,
+    "s": [
+     50,
+     0
+    ],
+    "e": [
+     50,
+     11
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "outer",
+    "type": "string",
+    "tag": null,
+    "s": [
+     50,
+     14
+    ],
+    "e": [
+     50,
+     19
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "inner",
+    "type": "string",
+    "tag": null,
+    "s": [
+     50,
+     22
+    ],
+    "e": [
+     50,
+     27
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "1",
+    "type": "number",
+    "tag": null,
+    "s": [
+     50,
+     30
+    ],
+    "e": [
+     50,
+     31
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "two",
+    "type": "string",
+    "tag": null,
+    "s": [
+     50,
+     34
+    ],
+    "e": [
+     50,
+     37
+    ]
+   },
+   {
+    "style": "QUOTE_SINGLE",
+    "source": "three",
+    "type": "string",
+    "tag": null,
+    "s": [
+     50,
+     41
+    ],
+    "e": [
+     50,
+     46
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "after",
+    "type": "string",
+    "tag": null,
+    "s": [
+     50,
+     51
+    ],
+    "e": [
+     50,
+     56
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "z",
+    "type": "string",
+    "tag": null,
+    "s": [
+     50,
+     58
+    ],
+    "e": [
+     50,
+     59
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "anchor-tag",
+    "type": "string",
+    "tag": null,
+    "s": [
+     51,
+     0
+    ],
+    "e": [
+     51,
+     10
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "anchored",
+    "type": "string",
+    "tag": "tag:yaml.org,2002:str",
+    "s": [
+     51,
+     21
+    ],
+    "e": [
+     51,
+     29
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "alias-ref",
+    "type": "string",
+    "tag": null,
+    "s": [
+     52,
+     0
+    ],
+    "e": [
+     52,
+     9
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "long",
+    "type": "string",
+    "tag": null,
+    "s": [
+     53,
+     0
+    ],
+    "e": [
+     53,
+     4
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "type": "string",
+    "tag": null,
+    "s": [
+     53,
+     6
+    ],
+    "e": [
+     53,
+     104
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "last",
+    "type": "string",
+    "tag": null,
+    "s": [
+     54,
+     0
+    ],
+    "e": [
+     54,
+     4
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "end",
+    "type": "string",
+    "tag": null,
+    "s": [
+     54,
+     6
+    ],
+    "e": [
+     54,
+     9
+    ]
+   }
+  ]
+ },
+ "crates/eol-core/tests/data/yaml/corpus/gha.yml": {
+  "scalars": [
+   {
+    "style": "PLAIN",
+    "source": "name",
+    "type": "string",
+    "tag": null,
+    "s": [
+     1,
+     0
+    ],
+    "e": [
+     1,
+     4
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "CI",
+    "type": "string",
+    "tag": null,
+    "s": [
+     1,
+     6
+    ],
+    "e": [
+     1,
+     8
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "on",
+    "type": "string",
+    "tag": null,
+    "s": [
+     2,
+     0
+    ],
+    "e": [
+     2,
+     2
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "push",
+    "type": "string",
+    "tag": null,
+    "s": [
+     3,
+     2
+    ],
+    "e": [
+     3,
+     6
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "branches",
+    "type": "string",
+    "tag": null,
+    "s": [
+     4,
+     4
+    ],
+    "e": [
+     4,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "main",
+    "type": "string",
+    "tag": null,
+    "s": [
+     4,
+     16
+    ],
+    "e": [
+     4,
+     20
+    ]
+   },
+   {
+    "style": "QUOTE_SINGLE",
+    "source": "release/**",
+    "type": "string",
+    "tag": null,
+    "s": [
+     4,
+     23
+    ],
+    "e": [
+     4,
+     33
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "pull_request",
+    "type": "string",
+    "tag": null,
+    "s": [
+     5,
+     2
+    ],
+    "e": [
+     5,
+     14
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "env",
+    "type": "string",
+    "tag": null,
+    "s": [
+     6,
+     0
+    ],
+    "e": [
+     6,
+     3
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "NODE_OPTIONS",
+    "type": "string",
+    "tag": null,
+    "s": [
+     7,
+     2
+    ],
+    "e": [
+     7,
+     14
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "--max-old-space-size=4096",
+    "type": "string",
+    "tag": null,
+    "s": [
+     7,
+     17
+    ],
+    "e": [
+     7,
+     42
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "jobs",
+    "type": "string",
+    "tag": null,
+    "s": [
+     8,
+     0
+    ],
+    "e": [
+     8,
+     4
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "test",
+    "type": "string",
+    "tag": null,
+    "s": [
+     9,
+     2
+    ],
+    "e": [
+     9,
+     6
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "runs-on",
+    "type": "string",
+    "tag": null,
+    "s": [
+     10,
+     4
+    ],
+    "e": [
+     10,
+     11
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "ubuntu-20.04",
+    "type": "string",
+    "tag": null,
+    "s": [
+     10,
+     13
+    ],
+    "e": [
+     10,
+     25
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "strategy",
+    "type": "string",
+    "tag": null,
+    "s": [
+     11,
+     4
+    ],
+    "e": [
+     11,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "fail-fast",
+    "type": "string",
+    "tag": null,
+    "s": [
+     12,
+     6
+    ],
+    "e": [
+     12,
+     15
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "false",
+    "type": "boolean",
+    "tag": null,
+    "s": [
+     12,
+     17
+    ],
+    "e": [
+     12,
+     22
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "matrix",
+    "type": "string",
+    "tag": null,
+    "s": [
+     13,
+     6
+    ],
+    "e": [
+     13,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "node",
+    "type": "string",
+    "tag": null,
+    "s": [
+     14,
+     8
+    ],
+    "e": [
+     14,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "16",
+    "type": "number",
+    "tag": null,
+    "s": [
+     14,
+     15
+    ],
+    "e": [
+     14,
+     17
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "20",
+    "type": "number",
+    "tag": null,
+    "s": [
+     14,
+     19
+    ],
+    "e": [
+     14,
+     21
+    ]
+   },
+   {
+    "style": "QUOTE_SINGLE",
+    "source": "22.x",
+    "type": "string",
+    "tag": null,
+    "s": [
+     14,
+     24
+    ],
+    "e": [
+     14,
+     28
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "python",
+    "type": "string",
+    "tag": null,
+    "s": [
+     15,
+     8
+    ],
+    "e": [
+     15,
+     14
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "3.8",
+    "type": "string",
+    "tag": null,
+    "s": [
+     15,
+     19
+    ],
+    "e": [
+     15,
+     22
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "3.10",
+    "type": "number",
+    "tag": null,
+    "s": [
+     15,
+     25
+    ],
+    "e": [
+     15,
+     29
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "3.12",
+    "type": "number",
+    "tag": null,
+    "s": [
+     15,
+     32
+    ],
+    "e": [
+     15,
+     36
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "os",
+    "type": "string",
+    "tag": null,
+    "s": [
+     16,
+     8
+    ],
+    "e": [
+     16,
+     10
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "ubuntu-22.04",
+    "type": "string",
+    "tag": null,
+    "s": [
+     16,
+     13
+    ],
+    "e": [
+     16,
+     25
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "windows-2019",
+    "type": "string",
+    "tag": null,
+    "s": [
+     16,
+     27
+    ],
+    "e": [
+     16,
+     39
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "macos-13",
+    "type": "string",
+    "tag": null,
+    "s": [
+     16,
+     41
+    ],
+    "e": [
+     16,
+     49
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "include",
+    "type": "string",
+    "tag": null,
+    "s": [
+     17,
+     8
+    ],
+    "e": [
+     17,
+     15
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "node",
+    "type": "string",
+    "tag": null,
+    "s": [
+     18,
+     12
+    ],
+    "e": [
+     18,
+     16
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "18",
+    "type": "number",
+    "tag": null,
+    "s": [
+     18,
+     18
+    ],
+    "e": [
+     18,
+     20
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "os",
+    "type": "string",
+    "tag": null,
+    "s": [
+     19,
+     12
+    ],
+    "e": [
+     19,
+     14
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "ubuntu-24.04",
+    "type": "string",
+    "tag": null,
+    "s": [
+     19,
+     16
+    ],
+    "e": [
+     19,
+     28
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "exclude",
+    "type": "string",
+    "tag": null,
+    "s": [
+     20,
+     8
+    ],
+    "e": [
+     20,
+     15
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "node",
+    "type": "string",
+    "tag": null,
+    "s": [
+     21,
+     12
+    ],
+    "e": [
+     21,
+     16
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "16",
+    "type": "number",
+    "tag": null,
+    "s": [
+     21,
+     18
+    ],
+    "e": [
+     21,
+     20
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "os",
+    "type": "string",
+    "tag": null,
+    "s": [
+     22,
+     12
+    ],
+    "e": [
+     22,
+     14
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "windows-2019",
+    "type": "string",
+    "tag": null,
+    "s": [
+     22,
+     16
+    ],
+    "e": [
+     22,
+     28
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "steps",
+    "type": "string",
+    "tag": null,
+    "s": [
+     23,
+     4
+    ],
+    "e": [
+     23,
+     9
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "uses",
+    "type": "string",
+    "tag": null,
+    "s": [
+     24,
+     8
+    ],
+    "e": [
+     24,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "actions/checkout@v4",
+    "type": "string",
+    "tag": null,
+    "s": [
+     24,
+     14
+    ],
+    "e": [
+     24,
+     33
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "uses",
+    "type": "string",
+    "tag": null,
+    "s": [
+     25,
+     8
+    ],
+    "e": [
+     25,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "actions/setup-node@v4",
+    "type": "string",
+    "tag": null,
+    "s": [
+     25,
+     14
+    ],
+    "e": [
+     25,
+     35
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "with",
+    "type": "string",
+    "tag": null,
+    "s": [
+     26,
+     8
+    ],
+    "e": [
+     26,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "node-version",
+    "type": "string",
+    "tag": null,
+    "s": [
+     27,
+     10
+    ],
+    "e": [
+     27,
+     22
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "${{ matrix.node }}",
+    "type": "string",
+    "tag": null,
+    "s": [
+     27,
+     24
+    ],
+    "e": [
+     27,
+     42
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "uses",
+    "type": "string",
+    "tag": null,
+    "s": [
+     28,
+     8
+    ],
+    "e": [
+     28,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "actions/setup-python@v5",
+    "type": "string",
+    "tag": null,
+    "s": [
+     28,
+     14
+    ],
+    "e": [
+     28,
+     37
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "with",
+    "type": "string",
+    "tag": null,
+    "s": [
+     29,
+     8
+    ],
+    "e": [
+     29,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "python-version",
+    "type": "string",
+    "tag": null,
+    "s": [
+     30,
+     10
+    ],
+    "e": [
+     30,
+     24
+    ]
+   },
+   {
+    "style": "QUOTE_SINGLE",
+    "source": "3.8",
+    "type": "string",
+    "tag": null,
+    "s": [
+     30,
+     27
+    ],
+    "e": [
+     30,
+     30
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "uses",
+    "type": "string",
+    "tag": null,
+    "s": [
+     31,
+     8
+    ],
+    "e": [
+     31,
+     12
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "actions/setup-go@v5",
+    "type": "string",
+    "tag": null,
+    "s": [
+     31,
+     15
+    ],
+    "e": [
+     31,
+     34
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "with",
+    "type": "string",
+    "tag": null,
+    "s": [
+     32,
+     8
+    ],
+    "e": [
+     32,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "go-version",
+    "type": "string",
+    "tag": null,
+    "s": [
+     32,
+     16
+    ],
+    "e": [
+     32,
+     26
+    ]
+   },
+   {
+    "style": "QUOTE_SINGLE",
+    "source": "1.21",
+    "type": "string",
+    "tag": null,
+    "s": [
+     32,
+     29
+    ],
+    "e": [
+     32,
+     33
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "cache",
+    "type": "string",
+    "tag": null,
+    "s": [
+     32,
+     36
+    ],
+    "e": [
+     32,
+     41
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "true",
+    "type": "boolean",
+    "tag": null,
+    "s": [
+     32,
+     43
+    ],
+    "e": [
+     32,
+     47
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "name",
+    "type": "string",
+    "tag": null,
+    "s": [
+     33,
+     8
+    ],
+    "e": [
+     33,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "Run a multi-line script",
+    "type": "string",
+    "tag": null,
+    "s": [
+     33,
+     14
+    ],
+    "e": [
+     33,
+     37
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "run",
+    "type": "string",
+    "tag": null,
+    "s": [
+     34,
+     8
+    ],
+    "e": [
+     34,
+     11
+    ]
+   },
+   {
+    "style": "BLOCK_LITERAL",
+    "source": "echo hello\nnpm test\n",
+    "type": "string",
+    "tag": null,
+    "s": [
+     34,
+     13
+    ],
+    "e": [
+     37,
+     0
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "name",
+    "type": "string",
+    "tag": null,
+    "s": [
+     37,
+     8
+    ],
+    "e": [
+     37,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "folded",
+    "type": "string",
+    "tag": null,
+    "s": [
+     37,
+     14
+    ],
+    "e": [
+     37,
+     20
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "run",
+    "type": "string",
+    "tag": null,
+    "s": [
+     38,
+     8
+    ],
+    "e": [
+     38,
+     11
+    ]
+   },
+   {
+    "style": "BLOCK_FOLDED",
+    "source": "echo one two",
+    "type": "string",
+    "tag": null,
+    "s": [
+     38,
+     13
+    ],
+    "e": [
+     41,
+     0
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "build",
+    "type": "string",
+    "tag": null,
+    "s": [
+     41,
+     2
+    ],
+    "e": [
+     41,
+     7
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "runs-on",
+    "type": "string",
+    "tag": null,
+    "s": [
+     42,
+     4
+    ],
+    "e": [
+     42,
+     11
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "${{ matrix.os }}",
+    "type": "string",
+    "tag": null,
+    "s": [
+     42,
+     13
+    ],
+    "e": [
+     42,
+     29
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "other",
+    "type": "string",
+    "tag": null,
+    "s": [
+     43,
+     2
+    ],
+    "e": [
+     43,
+     7
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "runs-on",
+    "type": "string",
+    "tag": null,
+    "s": [
+     44,
+     4
+    ],
+    "e": [
+     44,
+     11
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "self-hosted",
+    "type": "string",
+    "tag": null,
+    "s": [
+     44,
+     14
+    ],
+    "e": [
+     44,
+     25
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "linux",
+    "type": "string",
+    "tag": null,
+    "s": [
+     44,
+     27
+    ],
+    "e": [
+     44,
+     32
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "latest",
+    "type": "string",
+    "tag": null,
+    "s": [
+     45,
+     2
+    ],
+    "e": [
+     45,
+     8
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "runs-on",
+    "type": "string",
+    "tag": null,
+    "s": [
+     46,
+     4
+    ],
+    "e": [
+     46,
+     11
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "ubuntu-latest",
+    "type": "string",
+    "tag": null,
+    "s": [
+     46,
+     13
+    ],
+    "e": [
+     46,
+     26
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "java",
+    "type": "string",
+    "tag": null,
+    "s": [
+     47,
+     2
+    ],
+    "e": [
+     47,
+     6
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "runs-on",
+    "type": "string",
+    "tag": null,
+    "s": [
+     48,
+     4
+    ],
+    "e": [
+     48,
+     11
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "ubuntu-24.04",
+    "type": "string",
+    "tag": null,
+    "s": [
+     48,
+     13
+    ],
+    "e": [
+     48,
+     25
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "steps",
+    "type": "string",
+    "tag": null,
+    "s": [
+     49,
+     4
+    ],
+    "e": [
+     49,
+     9
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "uses",
+    "type": "string",
+    "tag": null,
+    "s": [
+     50,
+     8
+    ],
+    "e": [
+     50,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "actions/setup-java@v4",
+    "type": "string",
+    "tag": null,
+    "s": [
+     50,
+     14
+    ],
+    "e": [
+     50,
+     35
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "with",
+    "type": "string",
+    "tag": null,
+    "s": [
+     51,
+     8
+    ],
+    "e": [
+     51,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "distribution",
+    "type": "string",
+    "tag": null,
+    "s": [
+     52,
+     10
+    ],
+    "e": [
+     52,
+     22
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "corretto",
+    "type": "string",
+    "tag": null,
+    "s": [
+     52,
+     24
+    ],
+    "e": [
+     52,
+     32
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "java-version",
+    "type": "string",
+    "tag": null,
+    "s": [
+     53,
+     10
+    ],
+    "e": [
+     53,
+     22
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "11",
+    "type": "number",
+    "tag": null,
+    "s": [
+     53,
+     24
+    ],
+    "e": [
+     53,
+     26
+    ]
+   }
+  ]
+ },
+ "crates/eol-core/tests/data/yaml/corpus/gha.yml#crlf": {
+  "scalars": [
+   {
+    "style": "PLAIN",
+    "source": "name",
+    "type": "string",
+    "tag": null,
+    "s": [
+     1,
+     0
+    ],
+    "e": [
+     1,
+     4
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "CI",
+    "type": "string",
+    "tag": null,
+    "s": [
+     1,
+     6
+    ],
+    "e": [
+     1,
+     8
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "on",
+    "type": "string",
+    "tag": null,
+    "s": [
+     2,
+     0
+    ],
+    "e": [
+     2,
+     2
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "push",
+    "type": "string",
+    "tag": null,
+    "s": [
+     3,
+     2
+    ],
+    "e": [
+     3,
+     6
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "branches",
+    "type": "string",
+    "tag": null,
+    "s": [
+     4,
+     4
+    ],
+    "e": [
+     4,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "main",
+    "type": "string",
+    "tag": null,
+    "s": [
+     4,
+     16
+    ],
+    "e": [
+     4,
+     20
+    ]
+   },
+   {
+    "style": "QUOTE_SINGLE",
+    "source": "release/**",
+    "type": "string",
+    "tag": null,
+    "s": [
+     4,
+     23
+    ],
+    "e": [
+     4,
+     33
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "pull_request",
+    "type": "string",
+    "tag": null,
+    "s": [
+     5,
+     2
+    ],
+    "e": [
+     5,
+     14
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "env",
+    "type": "string",
+    "tag": null,
+    "s": [
+     6,
+     0
+    ],
+    "e": [
+     6,
+     3
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "NODE_OPTIONS",
+    "type": "string",
+    "tag": null,
+    "s": [
+     7,
+     2
+    ],
+    "e": [
+     7,
+     14
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "--max-old-space-size=4096",
+    "type": "string",
+    "tag": null,
+    "s": [
+     7,
+     17
+    ],
+    "e": [
+     7,
+     42
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "jobs",
+    "type": "string",
+    "tag": null,
+    "s": [
+     8,
+     0
+    ],
+    "e": [
+     8,
+     4
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "test",
+    "type": "string",
+    "tag": null,
+    "s": [
+     9,
+     2
+    ],
+    "e": [
+     9,
+     6
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "runs-on",
+    "type": "string",
+    "tag": null,
+    "s": [
+     10,
+     4
+    ],
+    "e": [
+     10,
+     11
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "ubuntu-20.04",
+    "type": "string",
+    "tag": null,
+    "s": [
+     10,
+     13
+    ],
+    "e": [
+     10,
+     25
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "strategy",
+    "type": "string",
+    "tag": null,
+    "s": [
+     11,
+     4
+    ],
+    "e": [
+     11,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "fail-fast",
+    "type": "string",
+    "tag": null,
+    "s": [
+     12,
+     6
+    ],
+    "e": [
+     12,
+     15
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "false",
+    "type": "boolean",
+    "tag": null,
+    "s": [
+     12,
+     17
+    ],
+    "e": [
+     12,
+     22
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "matrix",
+    "type": "string",
+    "tag": null,
+    "s": [
+     13,
+     6
+    ],
+    "e": [
+     13,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "node",
+    "type": "string",
+    "tag": null,
+    "s": [
+     14,
+     8
+    ],
+    "e": [
+     14,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "16",
+    "type": "number",
+    "tag": null,
+    "s": [
+     14,
+     15
+    ],
+    "e": [
+     14,
+     17
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "20",
+    "type": "number",
+    "tag": null,
+    "s": [
+     14,
+     19
+    ],
+    "e": [
+     14,
+     21
+    ]
+   },
+   {
+    "style": "QUOTE_SINGLE",
+    "source": "22.x",
+    "type": "string",
+    "tag": null,
+    "s": [
+     14,
+     24
+    ],
+    "e": [
+     14,
+     28
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "python",
+    "type": "string",
+    "tag": null,
+    "s": [
+     15,
+     8
+    ],
+    "e": [
+     15,
+     14
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "3.8",
+    "type": "string",
+    "tag": null,
+    "s": [
+     15,
+     19
+    ],
+    "e": [
+     15,
+     22
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "3.10",
+    "type": "number",
+    "tag": null,
+    "s": [
+     15,
+     25
+    ],
+    "e": [
+     15,
+     29
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "3.12",
+    "type": "number",
+    "tag": null,
+    "s": [
+     15,
+     32
+    ],
+    "e": [
+     15,
+     36
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "os",
+    "type": "string",
+    "tag": null,
+    "s": [
+     16,
+     8
+    ],
+    "e": [
+     16,
+     10
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "ubuntu-22.04",
+    "type": "string",
+    "tag": null,
+    "s": [
+     16,
+     13
+    ],
+    "e": [
+     16,
+     25
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "windows-2019",
+    "type": "string",
+    "tag": null,
+    "s": [
+     16,
+     27
+    ],
+    "e": [
+     16,
+     39
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "macos-13",
+    "type": "string",
+    "tag": null,
+    "s": [
+     16,
+     41
+    ],
+    "e": [
+     16,
+     49
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "include",
+    "type": "string",
+    "tag": null,
+    "s": [
+     17,
+     8
+    ],
+    "e": [
+     17,
+     15
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "node",
+    "type": "string",
+    "tag": null,
+    "s": [
+     18,
+     12
+    ],
+    "e": [
+     18,
+     16
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "18",
+    "type": "number",
+    "tag": null,
+    "s": [
+     18,
+     18
+    ],
+    "e": [
+     18,
+     20
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "os",
+    "type": "string",
+    "tag": null,
+    "s": [
+     19,
+     12
+    ],
+    "e": [
+     19,
+     14
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "ubuntu-24.04",
+    "type": "string",
+    "tag": null,
+    "s": [
+     19,
+     16
+    ],
+    "e": [
+     19,
+     28
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "exclude",
+    "type": "string",
+    "tag": null,
+    "s": [
+     20,
+     8
+    ],
+    "e": [
+     20,
+     15
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "node",
+    "type": "string",
+    "tag": null,
+    "s": [
+     21,
+     12
+    ],
+    "e": [
+     21,
+     16
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "16",
+    "type": "number",
+    "tag": null,
+    "s": [
+     21,
+     18
+    ],
+    "e": [
+     21,
+     20
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "os",
+    "type": "string",
+    "tag": null,
+    "s": [
+     22,
+     12
+    ],
+    "e": [
+     22,
+     14
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "windows-2019",
+    "type": "string",
+    "tag": null,
+    "s": [
+     22,
+     16
+    ],
+    "e": [
+     22,
+     28
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "steps",
+    "type": "string",
+    "tag": null,
+    "s": [
+     23,
+     4
+    ],
+    "e": [
+     23,
+     9
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "uses",
+    "type": "string",
+    "tag": null,
+    "s": [
+     24,
+     8
+    ],
+    "e": [
+     24,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "actions/checkout@v4",
+    "type": "string",
+    "tag": null,
+    "s": [
+     24,
+     14
+    ],
+    "e": [
+     24,
+     33
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "uses",
+    "type": "string",
+    "tag": null,
+    "s": [
+     25,
+     8
+    ],
+    "e": [
+     25,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "actions/setup-node@v4",
+    "type": "string",
+    "tag": null,
+    "s": [
+     25,
+     14
+    ],
+    "e": [
+     25,
+     35
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "with",
+    "type": "string",
+    "tag": null,
+    "s": [
+     26,
+     8
+    ],
+    "e": [
+     26,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "node-version",
+    "type": "string",
+    "tag": null,
+    "s": [
+     27,
+     10
+    ],
+    "e": [
+     27,
+     22
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "${{ matrix.node }}",
+    "type": "string",
+    "tag": null,
+    "s": [
+     27,
+     24
+    ],
+    "e": [
+     27,
+     42
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "uses",
+    "type": "string",
+    "tag": null,
+    "s": [
+     28,
+     8
+    ],
+    "e": [
+     28,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "actions/setup-python@v5",
+    "type": "string",
+    "tag": null,
+    "s": [
+     28,
+     14
+    ],
+    "e": [
+     28,
+     37
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "with",
+    "type": "string",
+    "tag": null,
+    "s": [
+     29,
+     8
+    ],
+    "e": [
+     29,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "python-version",
+    "type": "string",
+    "tag": null,
+    "s": [
+     30,
+     10
+    ],
+    "e": [
+     30,
+     24
+    ]
+   },
+   {
+    "style": "QUOTE_SINGLE",
+    "source": "3.8",
+    "type": "string",
+    "tag": null,
+    "s": [
+     30,
+     27
+    ],
+    "e": [
+     30,
+     30
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "uses",
+    "type": "string",
+    "tag": null,
+    "s": [
+     31,
+     8
+    ],
+    "e": [
+     31,
+     12
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "actions/setup-go@v5",
+    "type": "string",
+    "tag": null,
+    "s": [
+     31,
+     15
+    ],
+    "e": [
+     31,
+     34
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "with",
+    "type": "string",
+    "tag": null,
+    "s": [
+     32,
+     8
+    ],
+    "e": [
+     32,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "go-version",
+    "type": "string",
+    "tag": null,
+    "s": [
+     32,
+     16
+    ],
+    "e": [
+     32,
+     26
+    ]
+   },
+   {
+    "style": "QUOTE_SINGLE",
+    "source": "1.21",
+    "type": "string",
+    "tag": null,
+    "s": [
+     32,
+     29
+    ],
+    "e": [
+     32,
+     33
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "cache",
+    "type": "string",
+    "tag": null,
+    "s": [
+     32,
+     36
+    ],
+    "e": [
+     32,
+     41
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "true",
+    "type": "boolean",
+    "tag": null,
+    "s": [
+     32,
+     43
+    ],
+    "e": [
+     32,
+     47
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "name",
+    "type": "string",
+    "tag": null,
+    "s": [
+     33,
+     8
+    ],
+    "e": [
+     33,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "Run a multi-line script",
+    "type": "string",
+    "tag": null,
+    "s": [
+     33,
+     14
+    ],
+    "e": [
+     33,
+     37
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "run",
+    "type": "string",
+    "tag": null,
+    "s": [
+     34,
+     8
+    ],
+    "e": [
+     34,
+     11
+    ]
+   },
+   {
+    "style": "BLOCK_LITERAL",
+    "source": "echo hello\nnpm test\n",
+    "type": "string",
+    "tag": null,
+    "s": [
+     34,
+     13
+    ],
+    "e": [
+     37,
+     0
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "name",
+    "type": "string",
+    "tag": null,
+    "s": [
+     37,
+     8
+    ],
+    "e": [
+     37,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "folded",
+    "type": "string",
+    "tag": null,
+    "s": [
+     37,
+     14
+    ],
+    "e": [
+     37,
+     20
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "run",
+    "type": "string",
+    "tag": null,
+    "s": [
+     38,
+     8
+    ],
+    "e": [
+     38,
+     11
+    ]
+   },
+   {
+    "style": "BLOCK_FOLDED",
+    "source": "echo one two",
+    "type": "string",
+    "tag": null,
+    "s": [
+     38,
+     13
+    ],
+    "e": [
+     41,
+     0
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "build",
+    "type": "string",
+    "tag": null,
+    "s": [
+     41,
+     2
+    ],
+    "e": [
+     41,
+     7
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "runs-on",
+    "type": "string",
+    "tag": null,
+    "s": [
+     42,
+     4
+    ],
+    "e": [
+     42,
+     11
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "${{ matrix.os }}",
+    "type": "string",
+    "tag": null,
+    "s": [
+     42,
+     13
+    ],
+    "e": [
+     42,
+     29
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "other",
+    "type": "string",
+    "tag": null,
+    "s": [
+     43,
+     2
+    ],
+    "e": [
+     43,
+     7
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "runs-on",
+    "type": "string",
+    "tag": null,
+    "s": [
+     44,
+     4
+    ],
+    "e": [
+     44,
+     11
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "self-hosted",
+    "type": "string",
+    "tag": null,
+    "s": [
+     44,
+     14
+    ],
+    "e": [
+     44,
+     25
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "linux",
+    "type": "string",
+    "tag": null,
+    "s": [
+     44,
+     27
+    ],
+    "e": [
+     44,
+     32
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "latest",
+    "type": "string",
+    "tag": null,
+    "s": [
+     45,
+     2
+    ],
+    "e": [
+     45,
+     8
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "runs-on",
+    "type": "string",
+    "tag": null,
+    "s": [
+     46,
+     4
+    ],
+    "e": [
+     46,
+     11
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "ubuntu-latest",
+    "type": "string",
+    "tag": null,
+    "s": [
+     46,
+     13
+    ],
+    "e": [
+     46,
+     26
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "java",
+    "type": "string",
+    "tag": null,
+    "s": [
+     47,
+     2
+    ],
+    "e": [
+     47,
+     6
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "runs-on",
+    "type": "string",
+    "tag": null,
+    "s": [
+     48,
+     4
+    ],
+    "e": [
+     48,
+     11
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "ubuntu-24.04",
+    "type": "string",
+    "tag": null,
+    "s": [
+     48,
+     13
+    ],
+    "e": [
+     48,
+     25
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "steps",
+    "type": "string",
+    "tag": null,
+    "s": [
+     49,
+     4
+    ],
+    "e": [
+     49,
+     9
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "uses",
+    "type": "string",
+    "tag": null,
+    "s": [
+     50,
+     8
+    ],
+    "e": [
+     50,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "actions/setup-java@v4",
+    "type": "string",
+    "tag": null,
+    "s": [
+     50,
+     14
+    ],
+    "e": [
+     50,
+     35
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "with",
+    "type": "string",
+    "tag": null,
+    "s": [
+     51,
+     8
+    ],
+    "e": [
+     51,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "distribution",
+    "type": "string",
+    "tag": null,
+    "s": [
+     52,
+     10
+    ],
+    "e": [
+     52,
+     22
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "corretto",
+    "type": "string",
+    "tag": null,
+    "s": [
+     52,
+     24
+    ],
+    "e": [
+     52,
+     32
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "java-version",
+    "type": "string",
+    "tag": null,
+    "s": [
+     53,
+     10
+    ],
+    "e": [
+     53,
+     22
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "11",
+    "type": "number",
+    "tag": null,
+    "s": [
+     53,
+     24
+    ],
+    "e": [
+     53,
+     26
+    ]
+   }
+  ]
+ },
+ "crates/eol-core/tests/data/yaml/corpus/gitlab.yml": {
+  "scalars": [
+   {
+    "style": "PLAIN",
+    "source": ".defaults",
+    "type": "string",
+    "tag": null,
+    "s": [
+     1,
+     0
+    ],
+    "e": [
+     1,
+     9
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "image",
+    "type": "string",
+    "tag": null,
+    "s": [
+     2,
+     2
+    ],
+    "e": [
+     2,
+     7
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "node:18-alpine",
+    "type": "string",
+    "tag": null,
+    "s": [
+     2,
+     9
+    ],
+    "e": [
+     2,
+     23
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "tags",
+    "type": "string",
+    "tag": null,
+    "s": [
+     3,
+     2
+    ],
+    "e": [
+     3,
+     6
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "docker",
+    "type": "string",
+    "tag": null,
+    "s": [
+     3,
+     9
+    ],
+    "e": [
+     3,
+     15
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": ".py",
+    "type": "string",
+    "tag": null,
+    "s": [
+     5,
+     0
+    ],
+    "e": [
+     5,
+     3
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "python:3.8-slim",
+    "type": "string",
+    "tag": null,
+    "s": [
+     5,
+     16
+    ],
+    "e": [
+     5,
+     31
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "variables",
+    "type": "string",
+    "tag": null,
+    "s": [
+     7,
+     0
+    ],
+    "e": [
+     7,
+     9
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "POSTGRES_VERSION",
+    "type": "string",
+    "tag": null,
+    "s": [
+     8,
+     2
+    ],
+    "e": [
+     8,
+     18
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "13",
+    "type": "string",
+    "tag": null,
+    "s": [
+     8,
+     21
+    ],
+    "e": [
+     8,
+     23
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "REF",
+    "type": "string",
+    "tag": null,
+    "s": [
+     9,
+     2
+    ],
+    "e": [
+     9,
+     5
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "ruby:2.7",
+    "type": "string",
+    "tag": null,
+    "s": [
+     9,
+     13
+    ],
+    "e": [
+     9,
+     21
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "build",
+    "type": "string",
+    "tag": null,
+    "s": [
+     11,
+     0
+    ],
+    "e": [
+     11,
+     5
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "<<",
+    "type": "string",
+    "tag": null,
+    "s": [
+     12,
+     2
+    ],
+    "e": [
+     12,
+     4
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "stage",
+    "type": "string",
+    "tag": null,
+    "s": [
+     13,
+     2
+    ],
+    "e": [
+     13,
+     7
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "build",
+    "type": "string",
+    "tag": null,
+    "s": [
+     13,
+     9
+    ],
+    "e": [
+     13,
+     14
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "script",
+    "type": "string",
+    "tag": null,
+    "s": [
+     14,
+     2
+    ],
+    "e": [
+     14,
+     8
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "npm ci",
+    "type": "string",
+    "tag": null,
+    "s": [
+     15,
+     6
+    ],
+    "e": [
+     15,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "npm run build",
+    "type": "string",
+    "tag": null,
+    "s": [
+     16,
+     6
+    ],
+    "e": [
+     16,
+     19
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "test",
+    "type": "string",
+    "tag": null,
+    "s": [
+     18,
+     0
+    ],
+    "e": [
+     18,
+     4
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "<<",
+    "type": "string",
+    "tag": null,
+    "s": [
+     19,
+     2
+    ],
+    "e": [
+     19,
+     4
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "image",
+    "type": "string",
+    "tag": null,
+    "s": [
+     20,
+     2
+    ],
+    "e": [
+     20,
+     7
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "services",
+    "type": "string",
+    "tag": null,
+    "s": [
+     21,
+     2
+    ],
+    "e": [
+     21,
+     10
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "postgres:${POSTGRES_VERSION}",
+    "type": "string",
+    "tag": null,
+    "s": [
+     22,
+     6
+    ],
+    "e": [
+     22,
+     34
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "name",
+    "type": "string",
+    "tag": null,
+    "s": [
+     23,
+     6
+    ],
+    "e": [
+     23,
+     10
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "redis:6.2",
+    "type": "string",
+    "tag": null,
+    "s": [
+     23,
+     12
+    ],
+    "e": [
+     23,
+     21
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "alias",
+    "type": "string",
+    "tag": null,
+    "s": [
+     24,
+     6
+    ],
+    "e": [
+     24,
+     11
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "cache",
+    "type": "string",
+    "tag": null,
+    "s": [
+     24,
+     13
+    ],
+    "e": [
+     24,
+     18
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "deploy",
+    "type": "string",
+    "tag": null,
+    "s": [
+     27,
+     0
+    ],
+    "e": [
+     27,
+     6
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "image",
+    "type": "string",
+    "tag": null,
+    "s": [
+     28,
+     2
+    ],
+    "e": [
+     28,
+     7
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "name",
+    "type": "string",
+    "tag": null,
+    "s": [
+     29,
+     4
+    ],
+    "e": [
+     29,
+     8
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "alpine/helm:3.12.0",
+    "type": "string",
+    "tag": null,
+    "s": [
+     29,
+     11
+    ],
+    "e": [
+     29,
+     29
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "entrypoint",
+    "type": "string",
+    "tag": null,
+    "s": [
+     30,
+     4
+    ],
+    "e": [
+     30,
+     14
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "",
+    "type": "string",
+    "tag": null,
+    "s": [
+     30,
+     18
+    ],
+    "e": [
+     30,
+     18
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "script",
+    "type": "string",
+    "tag": null,
+    "s": [
+     31,
+     2
+    ],
+    "e": [
+     31,
+     8
+    ]
+   },
+   {
+    "style": "QUOTE_SINGLE",
+    "source": "helm upgrade --install app ./chart",
+    "type": "string",
+    "tag": null,
+    "s": [
+     31,
+     12
+    ],
+    "e": [
+     31,
+     46
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "anchored-map",
+    "type": "string",
+    "tag": null,
+    "s": [
+     33,
+     0
+    ],
+    "e": [
+     33,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "a",
+    "type": "string",
+    "tag": null,
+    "s": [
+     33,
+     20
+    ],
+    "e": [
+     33,
+     21
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "1",
+    "type": "number",
+    "tag": null,
+    "s": [
+     33,
+     23
+    ],
+    "e": [
+     33,
+     24
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "b",
+    "type": "string",
+    "tag": null,
+    "s": [
+     33,
+     26
+    ],
+    "e": [
+     33,
+     27
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "two",
+    "type": "string",
+    "tag": null,
+    "s": [
+     33,
+     30
+    ],
+    "e": [
+     33,
+     33
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "c",
+    "type": "string",
+    "tag": null,
+    "s": [
+     33,
+     36
+    ],
+    "e": [
+     33,
+     37
+    ]
+   },
+   {
+    "style": "QUOTE_SINGLE",
+    "source": "three",
+    "type": "string",
+    "tag": null,
+    "s": [
+     33,
+     40
+    ],
+    "e": [
+     33,
+     45
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "use-am",
+    "type": "string",
+    "tag": null,
+    "s": [
+     34,
+     0
+    ],
+    "e": [
+     34,
+     6
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "tagged",
+    "type": "string",
+    "tag": null,
+    "s": [
+     35,
+     0
+    ],
+    "e": [
+     35,
+     6
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": ".defaults",
+    "type": "string",
+    "tag": null,
+    "s": [
+     35,
+     20
+    ],
+    "e": [
+     35,
+     29
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "image",
+    "type": "string",
+    "tag": null,
+    "s": [
+     35,
+     31
+    ],
+    "e": [
+     35,
+     36
+    ]
+   }
+  ]
+ },
+ "crates/eol-core/tests/data/yaml/corpus/gitlab.yml#crlf": {
+  "scalars": [
+   {
+    "style": "PLAIN",
+    "source": ".defaults",
+    "type": "string",
+    "tag": null,
+    "s": [
+     1,
+     0
+    ],
+    "e": [
+     1,
+     9
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "image",
+    "type": "string",
+    "tag": null,
+    "s": [
+     2,
+     2
+    ],
+    "e": [
+     2,
+     7
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "node:18-alpine",
+    "type": "string",
+    "tag": null,
+    "s": [
+     2,
+     9
+    ],
+    "e": [
+     2,
+     23
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "tags",
+    "type": "string",
+    "tag": null,
+    "s": [
+     3,
+     2
+    ],
+    "e": [
+     3,
+     6
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "docker",
+    "type": "string",
+    "tag": null,
+    "s": [
+     3,
+     9
+    ],
+    "e": [
+     3,
+     15
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": ".py",
+    "type": "string",
+    "tag": null,
+    "s": [
+     5,
+     0
+    ],
+    "e": [
+     5,
+     3
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "python:3.8-slim",
+    "type": "string",
+    "tag": null,
+    "s": [
+     5,
+     16
+    ],
+    "e": [
+     5,
+     31
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "variables",
+    "type": "string",
+    "tag": null,
+    "s": [
+     7,
+     0
+    ],
+    "e": [
+     7,
+     9
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "POSTGRES_VERSION",
+    "type": "string",
+    "tag": null,
+    "s": [
+     8,
+     2
+    ],
+    "e": [
+     8,
+     18
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "13",
+    "type": "string",
+    "tag": null,
+    "s": [
+     8,
+     21
+    ],
+    "e": [
+     8,
+     23
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "REF",
+    "type": "string",
+    "tag": null,
+    "s": [
+     9,
+     2
+    ],
+    "e": [
+     9,
+     5
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "ruby:2.7",
+    "type": "string",
+    "tag": null,
+    "s": [
+     9,
+     13
+    ],
+    "e": [
+     9,
+     21
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "build",
+    "type": "string",
+    "tag": null,
+    "s": [
+     11,
+     0
+    ],
+    "e": [
+     11,
+     5
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "<<",
+    "type": "string",
+    "tag": null,
+    "s": [
+     12,
+     2
+    ],
+    "e": [
+     12,
+     4
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "stage",
+    "type": "string",
+    "tag": null,
+    "s": [
+     13,
+     2
+    ],
+    "e": [
+     13,
+     7
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "build",
+    "type": "string",
+    "tag": null,
+    "s": [
+     13,
+     9
+    ],
+    "e": [
+     13,
+     14
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "script",
+    "type": "string",
+    "tag": null,
+    "s": [
+     14,
+     2
+    ],
+    "e": [
+     14,
+     8
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "npm ci",
+    "type": "string",
+    "tag": null,
+    "s": [
+     15,
+     6
+    ],
+    "e": [
+     15,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "npm run build",
+    "type": "string",
+    "tag": null,
+    "s": [
+     16,
+     6
+    ],
+    "e": [
+     16,
+     19
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "test",
+    "type": "string",
+    "tag": null,
+    "s": [
+     18,
+     0
+    ],
+    "e": [
+     18,
+     4
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "<<",
+    "type": "string",
+    "tag": null,
+    "s": [
+     19,
+     2
+    ],
+    "e": [
+     19,
+     4
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "image",
+    "type": "string",
+    "tag": null,
+    "s": [
+     20,
+     2
+    ],
+    "e": [
+     20,
+     7
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "services",
+    "type": "string",
+    "tag": null,
+    "s": [
+     21,
+     2
+    ],
+    "e": [
+     21,
+     10
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "postgres:${POSTGRES_VERSION}",
+    "type": "string",
+    "tag": null,
+    "s": [
+     22,
+     6
+    ],
+    "e": [
+     22,
+     34
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "name",
+    "type": "string",
+    "tag": null,
+    "s": [
+     23,
+     6
+    ],
+    "e": [
+     23,
+     10
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "redis:6.2",
+    "type": "string",
+    "tag": null,
+    "s": [
+     23,
+     12
+    ],
+    "e": [
+     23,
+     21
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "alias",
+    "type": "string",
+    "tag": null,
+    "s": [
+     24,
+     6
+    ],
+    "e": [
+     24,
+     11
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "cache",
+    "type": "string",
+    "tag": null,
+    "s": [
+     24,
+     13
+    ],
+    "e": [
+     24,
+     18
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "deploy",
+    "type": "string",
+    "tag": null,
+    "s": [
+     27,
+     0
+    ],
+    "e": [
+     27,
+     6
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "image",
+    "type": "string",
+    "tag": null,
+    "s": [
+     28,
+     2
+    ],
+    "e": [
+     28,
+     7
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "name",
+    "type": "string",
+    "tag": null,
+    "s": [
+     29,
+     4
+    ],
+    "e": [
+     29,
+     8
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "alpine/helm:3.12.0",
+    "type": "string",
+    "tag": null,
+    "s": [
+     29,
+     11
+    ],
+    "e": [
+     29,
+     29
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "entrypoint",
+    "type": "string",
+    "tag": null,
+    "s": [
+     30,
+     4
+    ],
+    "e": [
+     30,
+     14
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "",
+    "type": "string",
+    "tag": null,
+    "s": [
+     30,
+     18
+    ],
+    "e": [
+     30,
+     18
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "script",
+    "type": "string",
+    "tag": null,
+    "s": [
+     31,
+     2
+    ],
+    "e": [
+     31,
+     8
+    ]
+   },
+   {
+    "style": "QUOTE_SINGLE",
+    "source": "helm upgrade --install app ./chart",
+    "type": "string",
+    "tag": null,
+    "s": [
+     31,
+     12
+    ],
+    "e": [
+     31,
+     46
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "anchored-map",
+    "type": "string",
+    "tag": null,
+    "s": [
+     33,
+     0
+    ],
+    "e": [
+     33,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "a",
+    "type": "string",
+    "tag": null,
+    "s": [
+     33,
+     20
+    ],
+    "e": [
+     33,
+     21
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "1",
+    "type": "number",
+    "tag": null,
+    "s": [
+     33,
+     23
+    ],
+    "e": [
+     33,
+     24
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "b",
+    "type": "string",
+    "tag": null,
+    "s": [
+     33,
+     26
+    ],
+    "e": [
+     33,
+     27
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "two",
+    "type": "string",
+    "tag": null,
+    "s": [
+     33,
+     30
+    ],
+    "e": [
+     33,
+     33
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "c",
+    "type": "string",
+    "tag": null,
+    "s": [
+     33,
+     36
+    ],
+    "e": [
+     33,
+     37
+    ]
+   },
+   {
+    "style": "QUOTE_SINGLE",
+    "source": "three",
+    "type": "string",
+    "tag": null,
+    "s": [
+     33,
+     40
+    ],
+    "e": [
+     33,
+     45
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "use-am",
+    "type": "string",
+    "tag": null,
+    "s": [
+     34,
+     0
+    ],
+    "e": [
+     34,
+     6
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "tagged",
+    "type": "string",
+    "tag": null,
+    "s": [
+     35,
+     0
+    ],
+    "e": [
+     35,
+     6
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": ".defaults",
+    "type": "string",
+    "tag": null,
+    "s": [
+     35,
+     20
+    ],
+    "e": [
+     35,
+     29
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "image",
+    "type": "string",
+    "tag": null,
+    "s": [
+     35,
+     31
+    ],
+    "e": [
+     35,
+     36
+    ]
+   }
+  ]
+ },
+ "crates/eol-core/tests/data/yaml/corpus/k8s-multi.yaml": {
+  "scalars": [
+   {
+    "style": "PLAIN",
+    "source": "apiVersion",
+    "type": "string",
+    "tag": null,
+    "s": [
+     3,
+     0
+    ],
+    "e": [
+     3,
+     10
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "apps/v1",
+    "type": "string",
+    "tag": null,
+    "s": [
+     3,
+     12
+    ],
+    "e": [
+     3,
+     19
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "kind",
+    "type": "string",
+    "tag": null,
+    "s": [
+     4,
+     0
+    ],
+    "e": [
+     4,
+     4
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "Deployment",
+    "type": "string",
+    "tag": null,
+    "s": [
+     4,
+     6
+    ],
+    "e": [
+     4,
+     16
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "metadata",
+    "type": "string",
+    "tag": null,
+    "s": [
+     5,
+     0
+    ],
+    "e": [
+     5,
+     8
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "name",
+    "type": "string",
+    "tag": null,
+    "s": [
+     6,
+     2
+    ],
+    "e": [
+     6,
+     6
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "app",
+    "type": "string",
+    "tag": null,
+    "s": [
+     6,
+     8
+    ],
+    "e": [
+     6,
+     11
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "spec",
+    "type": "string",
+    "tag": null,
+    "s": [
+     7,
+     0
+    ],
+    "e": [
+     7,
+     4
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "template",
+    "type": "string",
+    "tag": null,
+    "s": [
+     8,
+     2
+    ],
+    "e": [
+     8,
+     10
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "spec",
+    "type": "string",
+    "tag": null,
+    "s": [
+     9,
+     4
+    ],
+    "e": [
+     9,
+     8
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "containers",
+    "type": "string",
+    "tag": null,
+    "s": [
+     10,
+     6
+    ],
+    "e": [
+     10,
+     16
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "name",
+    "type": "string",
+    "tag": null,
+    "s": [
+     11,
+     10
+    ],
+    "e": [
+     11,
+     14
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "app",
+    "type": "string",
+    "tag": null,
+    "s": [
+     11,
+     16
+    ],
+    "e": [
+     11,
+     19
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "image",
+    "type": "string",
+    "tag": null,
+    "s": [
+     12,
+     10
+    ],
+    "e": [
+     12,
+     15
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "registry.example.com/app:1.2.3",
+    "type": "string",
+    "tag": null,
+    "s": [
+     12,
+     18
+    ],
+    "e": [
+     12,
+     48
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "name",
+    "type": "string",
+    "tag": null,
+    "s": [
+     13,
+     10
+    ],
+    "e": [
+     13,
+     14
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "sidecar",
+    "type": "string",
+    "tag": null,
+    "s": [
+     13,
+     16
+    ],
+    "e": [
+     13,
+     23
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "image",
+    "type": "string",
+    "tag": null,
+    "s": [
+     14,
+     10
+    ],
+    "e": [
+     14,
+     15
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "envoyproxy/envoy:v1.25.0",
+    "type": "string",
+    "tag": null,
+    "s": [
+     14,
+     17
+    ],
+    "e": [
+     14,
+     41
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "apiVersion",
+    "type": "string",
+    "tag": null,
+    "s": [
+     17,
+     0
+    ],
+    "e": [
+     17,
+     10
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "v1",
+    "type": "string",
+    "tag": null,
+    "s": [
+     17,
+     12
+    ],
+    "e": [
+     17,
+     14
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "kind",
+    "type": "string",
+    "tag": null,
+    "s": [
+     18,
+     0
+    ],
+    "e": [
+     18,
+     4
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "Service",
+    "type": "string",
+    "tag": null,
+    "s": [
+     18,
+     6
+    ],
+    "e": [
+     18,
+     13
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "metadata",
+    "type": "string",
+    "tag": null,
+    "s": [
+     19,
+     0
+    ],
+    "e": [
+     19,
+     8
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "name",
+    "type": "string",
+    "tag": null,
+    "s": [
+     19,
+     11
+    ],
+    "e": [
+     19,
+     15
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "app",
+    "type": "string",
+    "tag": null,
+    "s": [
+     19,
+     17
+    ],
+    "e": [
+     19,
+     20
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "just",
+    "type": "string",
+    "tag": null,
+    "s": [
+     21,
+     2
+    ],
+    "e": [
+     21,
+     6
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "a",
+    "type": "string",
+    "tag": null,
+    "s": [
+     22,
+     2
+    ],
+    "e": [
+     22,
+     3
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "sequence",
+    "type": "string",
+    "tag": null,
+    "s": [
+     22,
+     5
+    ],
+    "e": [
+     22,
+     13
+    ]
+   },
+   {
+    "style": "QUOTE_SINGLE",
+    "source": "doc",
+    "type": "string",
+    "tag": null,
+    "s": [
+     23,
+     3
+    ],
+    "e": [
+     23,
+     6
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "plain top scalar",
+    "type": "string",
+    "tag": null,
+    "s": [
+     24,
+     4
+    ],
+    "e": [
+     24,
+     20
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "quoted top scalar",
+    "type": "string",
+    "tag": null,
+    "s": [
+     26,
+     1
+    ],
+    "e": [
+     26,
+     18
+    ]
+   }
+  ]
+ },
+ "crates/eol-core/tests/data/yaml/corpus/k8s-multi.yaml#crlf": {
+  "scalars": [
+   {
+    "style": "PLAIN",
+    "source": "apiVersion",
+    "type": "string",
+    "tag": null,
+    "s": [
+     3,
+     0
+    ],
+    "e": [
+     3,
+     10
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "apps/v1",
+    "type": "string",
+    "tag": null,
+    "s": [
+     3,
+     12
+    ],
+    "e": [
+     3,
+     19
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "kind",
+    "type": "string",
+    "tag": null,
+    "s": [
+     4,
+     0
+    ],
+    "e": [
+     4,
+     4
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "Deployment",
+    "type": "string",
+    "tag": null,
+    "s": [
+     4,
+     6
+    ],
+    "e": [
+     4,
+     16
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "metadata",
+    "type": "string",
+    "tag": null,
+    "s": [
+     5,
+     0
+    ],
+    "e": [
+     5,
+     8
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "name",
+    "type": "string",
+    "tag": null,
+    "s": [
+     6,
+     2
+    ],
+    "e": [
+     6,
+     6
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "app",
+    "type": "string",
+    "tag": null,
+    "s": [
+     6,
+     8
+    ],
+    "e": [
+     6,
+     11
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "spec",
+    "type": "string",
+    "tag": null,
+    "s": [
+     7,
+     0
+    ],
+    "e": [
+     7,
+     4
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "template",
+    "type": "string",
+    "tag": null,
+    "s": [
+     8,
+     2
+    ],
+    "e": [
+     8,
+     10
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "spec",
+    "type": "string",
+    "tag": null,
+    "s": [
+     9,
+     4
+    ],
+    "e": [
+     9,
+     8
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "containers",
+    "type": "string",
+    "tag": null,
+    "s": [
+     10,
+     6
+    ],
+    "e": [
+     10,
+     16
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "name",
+    "type": "string",
+    "tag": null,
+    "s": [
+     11,
+     10
+    ],
+    "e": [
+     11,
+     14
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "app",
+    "type": "string",
+    "tag": null,
+    "s": [
+     11,
+     16
+    ],
+    "e": [
+     11,
+     19
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "image",
+    "type": "string",
+    "tag": null,
+    "s": [
+     12,
+     10
+    ],
+    "e": [
+     12,
+     15
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "registry.example.com/app:1.2.3",
+    "type": "string",
+    "tag": null,
+    "s": [
+     12,
+     18
+    ],
+    "e": [
+     12,
+     48
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "name",
+    "type": "string",
+    "tag": null,
+    "s": [
+     13,
+     10
+    ],
+    "e": [
+     13,
+     14
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "sidecar",
+    "type": "string",
+    "tag": null,
+    "s": [
+     13,
+     16
+    ],
+    "e": [
+     13,
+     23
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "image",
+    "type": "string",
+    "tag": null,
+    "s": [
+     14,
+     10
+    ],
+    "e": [
+     14,
+     15
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "envoyproxy/envoy:v1.25.0",
+    "type": "string",
+    "tag": null,
+    "s": [
+     14,
+     17
+    ],
+    "e": [
+     14,
+     41
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "apiVersion",
+    "type": "string",
+    "tag": null,
+    "s": [
+     17,
+     0
+    ],
+    "e": [
+     17,
+     10
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "v1",
+    "type": "string",
+    "tag": null,
+    "s": [
+     17,
+     12
+    ],
+    "e": [
+     17,
+     14
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "kind",
+    "type": "string",
+    "tag": null,
+    "s": [
+     18,
+     0
+    ],
+    "e": [
+     18,
+     4
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "Service",
+    "type": "string",
+    "tag": null,
+    "s": [
+     18,
+     6
+    ],
+    "e": [
+     18,
+     13
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "metadata",
+    "type": "string",
+    "tag": null,
+    "s": [
+     19,
+     0
+    ],
+    "e": [
+     19,
+     8
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "name",
+    "type": "string",
+    "tag": null,
+    "s": [
+     19,
+     11
+    ],
+    "e": [
+     19,
+     15
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "app",
+    "type": "string",
+    "tag": null,
+    "s": [
+     19,
+     17
+    ],
+    "e": [
+     19,
+     20
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "just",
+    "type": "string",
+    "tag": null,
+    "s": [
+     21,
+     2
+    ],
+    "e": [
+     21,
+     6
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "a",
+    "type": "string",
+    "tag": null,
+    "s": [
+     22,
+     2
+    ],
+    "e": [
+     22,
+     3
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "sequence",
+    "type": "string",
+    "tag": null,
+    "s": [
+     22,
+     5
+    ],
+    "e": [
+     22,
+     13
+    ]
+   },
+   {
+    "style": "QUOTE_SINGLE",
+    "source": "doc",
+    "type": "string",
+    "tag": null,
+    "s": [
+     23,
+     3
+    ],
+    "e": [
+     23,
+     6
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "plain top scalar",
+    "type": "string",
+    "tag": null,
+    "s": [
+     24,
+     4
+    ],
+    "e": [
+     24,
+     20
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "quoted top scalar",
+    "type": "string",
+    "tag": null,
+    "s": [
+     26,
+     1
+    ],
+    "e": [
+     26,
+     18
+    ]
+   }
+  ]
+ },
+ "crates/eol-core/tests/data/yaml/corpus/types.yml": {
+  "scalars": [
+   {
+    "style": "PLAIN",
+    "source": "nulls",
+    "type": "string",
+    "tag": null,
+    "s": [
+     1,
+     0
+    ],
+    "e": [
+     1,
+     5
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "~",
+    "type": "null",
+    "tag": null,
+    "s": [
+     1,
+     8
+    ],
+    "e": [
+     1,
+     9
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "null",
+    "type": "null",
+    "tag": null,
+    "s": [
+     1,
+     11
+    ],
+    "e": [
+     1,
+     15
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "Null",
+    "type": "null",
+    "tag": null,
+    "s": [
+     1,
+     17
+    ],
+    "e": [
+     1,
+     21
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "NULL",
+    "type": "null",
+    "tag": null,
+    "s": [
+     1,
+     23
+    ],
+    "e": [
+     1,
+     27
+    ]
+   },
+   {
+    "style": "QUOTE_SINGLE",
+    "source": "",
+    "type": "string",
+    "tag": null,
+    "s": [
+     1,
+     30
+    ],
+    "e": [
+     1,
+     30
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "null",
+    "type": "string",
+    "tag": null,
+    "s": [
+     1,
+     34
+    ],
+    "e": [
+     1,
+     38
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "bools",
+    "type": "string",
+    "tag": null,
+    "s": [
+     2,
+     0
+    ],
+    "e": [
+     2,
+     5
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "true",
+    "type": "boolean",
+    "tag": null,
+    "s": [
+     2,
+     8
+    ],
+    "e": [
+     2,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "True",
+    "type": "boolean",
+    "tag": null,
+    "s": [
+     2,
+     14
+    ],
+    "e": [
+     2,
+     18
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "TRUE",
+    "type": "boolean",
+    "tag": null,
+    "s": [
+     2,
+     20
+    ],
+    "e": [
+     2,
+     24
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "false",
+    "type": "boolean",
+    "tag": null,
+    "s": [
+     2,
+     26
+    ],
+    "e": [
+     2,
+     31
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "False",
+    "type": "boolean",
+    "tag": null,
+    "s": [
+     2,
+     33
+    ],
+    "e": [
+     2,
+     38
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "FALSE",
+    "type": "boolean",
+    "tag": null,
+    "s": [
+     2,
+     40
+    ],
+    "e": [
+     2,
+     45
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "yes",
+    "type": "string",
+    "tag": null,
+    "s": [
+     2,
+     47
+    ],
+    "e": [
+     2,
+     50
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "on",
+    "type": "string",
+    "tag": null,
+    "s": [
+     2,
+     52
+    ],
+    "e": [
+     2,
+     54
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "ints",
+    "type": "string",
+    "tag": null,
+    "s": [
+     3,
+     0
+    ],
+    "e": [
+     3,
+     4
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "0",
+    "type": "number",
+    "tag": null,
+    "s": [
+     3,
+     7
+    ],
+    "e": [
+     3,
+     8
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "-12",
+    "type": "number",
+    "tag": null,
+    "s": [
+     3,
+     10
+    ],
+    "e": [
+     3,
+     13
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "+7",
+    "type": "number",
+    "tag": null,
+    "s": [
+     3,
+     15
+    ],
+    "e": [
+     3,
+     17
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "0o17",
+    "type": "number",
+    "tag": null,
+    "s": [
+     3,
+     19
+    ],
+    "e": [
+     3,
+     23
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "0x1F",
+    "type": "number",
+    "tag": null,
+    "s": [
+     3,
+     25
+    ],
+    "e": [
+     3,
+     29
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "007",
+    "type": "number",
+    "tag": null,
+    "s": [
+     3,
+     31
+    ],
+    "e": [
+     3,
+     34
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "1_000",
+    "type": "string",
+    "tag": null,
+    "s": [
+     3,
+     36
+    ],
+    "e": [
+     3,
+     41
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "floats",
+    "type": "string",
+    "tag": null,
+    "s": [
+     4,
+     0
+    ],
+    "e": [
+     4,
+     6
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "1.5",
+    "type": "number",
+    "tag": null,
+    "s": [
+     4,
+     9
+    ],
+    "e": [
+     4,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": ".5",
+    "type": "number",
+    "tag": null,
+    "s": [
+     4,
+     14
+    ],
+    "e": [
+     4,
+     16
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "3.10",
+    "type": "number",
+    "tag": null,
+    "s": [
+     4,
+     18
+    ],
+    "e": [
+     4,
+     22
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "1e3",
+    "type": "number",
+    "tag": null,
+    "s": [
+     4,
+     24
+    ],
+    "e": [
+     4,
+     27
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "-2.5E-2",
+    "type": "number",
+    "tag": null,
+    "s": [
+     4,
+     29
+    ],
+    "e": [
+     4,
+     36
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": ".inf",
+    "type": "number",
+    "tag": null,
+    "s": [
+     4,
+     38
+    ],
+    "e": [
+     4,
+     42
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "-.Inf",
+    "type": "number",
+    "tag": null,
+    "s": [
+     4,
+     44
+    ],
+    "e": [
+     4,
+     49
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": ".nan",
+    "type": "number",
+    "tag": null,
+    "s": [
+     4,
+     51
+    ],
+    "e": [
+     4,
+     55
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "1.",
+    "type": "number",
+    "tag": null,
+    "s": [
+     4,
+     57
+    ],
+    "e": [
+     4,
+     59
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "strs",
+    "type": "string",
+    "tag": null,
+    "s": [
+     5,
+     0
+    ],
+    "e": [
+     5,
+     4
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "abc",
+    "type": "string",
+    "tag": null,
+    "s": [
+     5,
+     7
+    ],
+    "e": [
+     5,
+     10
+    ]
+   },
+   {
+    "style": "QUOTE_SINGLE",
+    "source": "1",
+    "type": "string",
+    "tag": null,
+    "s": [
+     5,
+     13
+    ],
+    "e": [
+     5,
+     14
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "2",
+    "type": "string",
+    "tag": null,
+    "s": [
+     5,
+     18
+    ],
+    "e": [
+     5,
+     19
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "3",
+    "type": "string",
+    "tag": "tag:yaml.org,2002:str",
+    "s": [
+     5,
+     28
+    ],
+    "e": [
+     5,
+     29
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "4",
+    "type": "string",
+    "tag": "!",
+    "s": [
+     5,
+     33
+    ],
+    "e": [
+     5,
+     34
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "1.2.3",
+    "type": "string",
+    "tag": null,
+    "s": [
+     5,
+     36
+    ],
+    "e": [
+     5,
+     41
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "0x",
+    "type": "string",
+    "tag": null,
+    "s": [
+     5,
+     43
+    ],
+    "e": [
+     5,
+     45
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "0o8",
+    "type": "string",
+    "tag": null,
+    "s": [
+     5,
+     47
+    ],
+    "e": [
+     5,
+     50
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "tagged",
+    "type": "string",
+    "tag": null,
+    "s": [
+     6,
+     0
+    ],
+    "e": [
+     6,
+     6
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "ref",
+    "type": "string",
+    "tag": null,
+    "s": [
+     7,
+     2
+    ],
+    "e": [
+     7,
+     5
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "MyParam",
+    "type": "string",
+    "tag": "!Ref",
+    "s": [
+     7,
+     12
+    ],
+    "e": [
+     7,
+     19
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "sub",
+    "type": "string",
+    "tag": null,
+    "s": [
+     8,
+     2
+    ],
+    "e": [
+     8,
+     5
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "${AWS::Region}-x",
+    "type": "string",
+    "tag": "!Sub",
+    "s": [
+     8,
+     13
+    ],
+    "e": [
+     8,
+     29
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "getatt",
+    "type": "string",
+    "tag": null,
+    "s": [
+     9,
+     2
+    ],
+    "e": [
+     9,
+     8
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "Fn.Arn",
+    "type": "string",
+    "tag": "!GetAtt",
+    "s": [
+     9,
+     18
+    ],
+    "e": [
+     9,
+     24
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "join",
+    "type": "string",
+    "tag": null,
+    "s": [
+     10,
+     2
+    ],
+    "e": [
+     10,
+     6
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": ",",
+    "type": "string",
+    "tag": null,
+    "s": [
+     10,
+     16
+    ],
+    "e": [
+     10,
+     17
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "a",
+    "type": "string",
+    "tag": null,
+    "s": [
+     10,
+     21
+    ],
+    "e": [
+     10,
+     22
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "b",
+    "type": "string",
+    "tag": null,
+    "s": [
+     10,
+     24
+    ],
+    "e": [
+     10,
+     25
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "ref2",
+    "type": "string",
+    "tag": null,
+    "s": [
+     11,
+     2
+    ],
+    "e": [
+     11,
+     6
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": ".defaults",
+    "type": "string",
+    "tag": null,
+    "s": [
+     11,
+     20
+    ],
+    "e": [
+     11,
+     29
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "image",
+    "type": "string",
+    "tag": null,
+    "s": [
+     11,
+     31
+    ],
+    "e": [
+     11,
+     36
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "str",
+    "type": "string",
+    "tag": null,
+    "s": [
+     12,
+     2
+    ],
+    "e": [
+     12,
+     5
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "42",
+    "type": "string",
+    "tag": "tag:yaml.org,2002:str",
+    "s": [
+     12,
+     13
+    ],
+    "e": [
+     12,
+     15
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "int",
+    "type": "string",
+    "tag": null,
+    "s": [
+     13,
+     2
+    ],
+    "e": [
+     13,
+     5
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "42",
+    "type": "number",
+    "tag": "tag:yaml.org,2002:int",
+    "s": [
+     13,
+     14
+    ],
+    "e": [
+     13,
+     16
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "1",
+    "type": "number",
+    "tag": null,
+    "s": [
+     14,
+     0
+    ],
+    "e": [
+     14,
+     1
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "one",
+    "type": "string",
+    "tag": null,
+    "s": [
+     14,
+     3
+    ],
+    "e": [
+     14,
+     6
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "2.5",
+    "type": "number",
+    "tag": null,
+    "s": [
+     15,
+     0
+    ],
+    "e": [
+     15,
+     3
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "two-and-half",
+    "type": "string",
+    "tag": null,
+    "s": [
+     15,
+     5
+    ],
+    "e": [
+     15,
+     17
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "true",
+    "type": "boolean",
+    "tag": null,
+    "s": [
+     16,
+     0
+    ],
+    "e": [
+     16,
+     4
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "yes-key",
+    "type": "string",
+    "tag": null,
+    "s": [
+     16,
+     6
+    ],
+    "e": [
+     16,
+     13
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "null",
+    "type": "null",
+    "tag": null,
+    "s": [
+     17,
+     0
+    ],
+    "e": [
+     17,
+     4
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "null-key",
+    "type": "string",
+    "tag": null,
+    "s": [
+     17,
+     6
+    ],
+    "e": [
+     17,
+     14
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "~x",
+    "type": "string",
+    "tag": null,
+    "s": [
+     18,
+     0
+    ],
+    "e": [
+     18,
+     2
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "tilde-prefixed",
+    "type": "string",
+    "tag": null,
+    "s": [
+     18,
+     4
+    ],
+    "e": [
+     18,
+     18
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "quoted key",
+    "type": "string",
+    "tag": null,
+    "s": [
+     19,
+     1
+    ],
+    "e": [
+     19,
+     11
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "v",
+    "type": "string",
+    "tag": null,
+    "s": [
+     19,
+     14
+    ],
+    "e": [
+     19,
+     15
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "complex key",
+    "type": "string",
+    "tag": null,
+    "s": [
+     20,
+     2
+    ],
+    "e": [
+     20,
+     13
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "v2",
+    "type": "string",
+    "tag": null,
+    "s": [
+     21,
+     2
+    ],
+    "e": [
+     21,
+     4
+    ]
+   }
+  ]
+ },
+ "crates/eol-core/tests/data/yaml/corpus/types.yml#crlf": {
+  "scalars": [
+   {
+    "style": "PLAIN",
+    "source": "nulls",
+    "type": "string",
+    "tag": null,
+    "s": [
+     1,
+     0
+    ],
+    "e": [
+     1,
+     5
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "~",
+    "type": "null",
+    "tag": null,
+    "s": [
+     1,
+     8
+    ],
+    "e": [
+     1,
+     9
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "null",
+    "type": "null",
+    "tag": null,
+    "s": [
+     1,
+     11
+    ],
+    "e": [
+     1,
+     15
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "Null",
+    "type": "null",
+    "tag": null,
+    "s": [
+     1,
+     17
+    ],
+    "e": [
+     1,
+     21
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "NULL",
+    "type": "null",
+    "tag": null,
+    "s": [
+     1,
+     23
+    ],
+    "e": [
+     1,
+     27
+    ]
+   },
+   {
+    "style": "QUOTE_SINGLE",
+    "source": "",
+    "type": "string",
+    "tag": null,
+    "s": [
+     1,
+     30
+    ],
+    "e": [
+     1,
+     30
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "null",
+    "type": "string",
+    "tag": null,
+    "s": [
+     1,
+     34
+    ],
+    "e": [
+     1,
+     38
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "bools",
+    "type": "string",
+    "tag": null,
+    "s": [
+     2,
+     0
+    ],
+    "e": [
+     2,
+     5
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "true",
+    "type": "boolean",
+    "tag": null,
+    "s": [
+     2,
+     8
+    ],
+    "e": [
+     2,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "True",
+    "type": "boolean",
+    "tag": null,
+    "s": [
+     2,
+     14
+    ],
+    "e": [
+     2,
+     18
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "TRUE",
+    "type": "boolean",
+    "tag": null,
+    "s": [
+     2,
+     20
+    ],
+    "e": [
+     2,
+     24
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "false",
+    "type": "boolean",
+    "tag": null,
+    "s": [
+     2,
+     26
+    ],
+    "e": [
+     2,
+     31
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "False",
+    "type": "boolean",
+    "tag": null,
+    "s": [
+     2,
+     33
+    ],
+    "e": [
+     2,
+     38
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "FALSE",
+    "type": "boolean",
+    "tag": null,
+    "s": [
+     2,
+     40
+    ],
+    "e": [
+     2,
+     45
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "yes",
+    "type": "string",
+    "tag": null,
+    "s": [
+     2,
+     47
+    ],
+    "e": [
+     2,
+     50
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "on",
+    "type": "string",
+    "tag": null,
+    "s": [
+     2,
+     52
+    ],
+    "e": [
+     2,
+     54
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "ints",
+    "type": "string",
+    "tag": null,
+    "s": [
+     3,
+     0
+    ],
+    "e": [
+     3,
+     4
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "0",
+    "type": "number",
+    "tag": null,
+    "s": [
+     3,
+     7
+    ],
+    "e": [
+     3,
+     8
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "-12",
+    "type": "number",
+    "tag": null,
+    "s": [
+     3,
+     10
+    ],
+    "e": [
+     3,
+     13
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "+7",
+    "type": "number",
+    "tag": null,
+    "s": [
+     3,
+     15
+    ],
+    "e": [
+     3,
+     17
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "0o17",
+    "type": "number",
+    "tag": null,
+    "s": [
+     3,
+     19
+    ],
+    "e": [
+     3,
+     23
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "0x1F",
+    "type": "number",
+    "tag": null,
+    "s": [
+     3,
+     25
+    ],
+    "e": [
+     3,
+     29
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "007",
+    "type": "number",
+    "tag": null,
+    "s": [
+     3,
+     31
+    ],
+    "e": [
+     3,
+     34
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "1_000",
+    "type": "string",
+    "tag": null,
+    "s": [
+     3,
+     36
+    ],
+    "e": [
+     3,
+     41
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "floats",
+    "type": "string",
+    "tag": null,
+    "s": [
+     4,
+     0
+    ],
+    "e": [
+     4,
+     6
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "1.5",
+    "type": "number",
+    "tag": null,
+    "s": [
+     4,
+     9
+    ],
+    "e": [
+     4,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": ".5",
+    "type": "number",
+    "tag": null,
+    "s": [
+     4,
+     14
+    ],
+    "e": [
+     4,
+     16
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "3.10",
+    "type": "number",
+    "tag": null,
+    "s": [
+     4,
+     18
+    ],
+    "e": [
+     4,
+     22
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "1e3",
+    "type": "number",
+    "tag": null,
+    "s": [
+     4,
+     24
+    ],
+    "e": [
+     4,
+     27
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "-2.5E-2",
+    "type": "number",
+    "tag": null,
+    "s": [
+     4,
+     29
+    ],
+    "e": [
+     4,
+     36
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": ".inf",
+    "type": "number",
+    "tag": null,
+    "s": [
+     4,
+     38
+    ],
+    "e": [
+     4,
+     42
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "-.Inf",
+    "type": "number",
+    "tag": null,
+    "s": [
+     4,
+     44
+    ],
+    "e": [
+     4,
+     49
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": ".nan",
+    "type": "number",
+    "tag": null,
+    "s": [
+     4,
+     51
+    ],
+    "e": [
+     4,
+     55
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "1.",
+    "type": "number",
+    "tag": null,
+    "s": [
+     4,
+     57
+    ],
+    "e": [
+     4,
+     59
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "strs",
+    "type": "string",
+    "tag": null,
+    "s": [
+     5,
+     0
+    ],
+    "e": [
+     5,
+     4
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "abc",
+    "type": "string",
+    "tag": null,
+    "s": [
+     5,
+     7
+    ],
+    "e": [
+     5,
+     10
+    ]
+   },
+   {
+    "style": "QUOTE_SINGLE",
+    "source": "1",
+    "type": "string",
+    "tag": null,
+    "s": [
+     5,
+     13
+    ],
+    "e": [
+     5,
+     14
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "2",
+    "type": "string",
+    "tag": null,
+    "s": [
+     5,
+     18
+    ],
+    "e": [
+     5,
+     19
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "3",
+    "type": "string",
+    "tag": "tag:yaml.org,2002:str",
+    "s": [
+     5,
+     28
+    ],
+    "e": [
+     5,
+     29
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "4",
+    "type": "string",
+    "tag": "!",
+    "s": [
+     5,
+     33
+    ],
+    "e": [
+     5,
+     34
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "1.2.3",
+    "type": "string",
+    "tag": null,
+    "s": [
+     5,
+     36
+    ],
+    "e": [
+     5,
+     41
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "0x",
+    "type": "string",
+    "tag": null,
+    "s": [
+     5,
+     43
+    ],
+    "e": [
+     5,
+     45
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "0o8",
+    "type": "string",
+    "tag": null,
+    "s": [
+     5,
+     47
+    ],
+    "e": [
+     5,
+     50
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "tagged",
+    "type": "string",
+    "tag": null,
+    "s": [
+     6,
+     0
+    ],
+    "e": [
+     6,
+     6
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "ref",
+    "type": "string",
+    "tag": null,
+    "s": [
+     7,
+     2
+    ],
+    "e": [
+     7,
+     5
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "MyParam",
+    "type": "string",
+    "tag": "!Ref",
+    "s": [
+     7,
+     12
+    ],
+    "e": [
+     7,
+     19
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "sub",
+    "type": "string",
+    "tag": null,
+    "s": [
+     8,
+     2
+    ],
+    "e": [
+     8,
+     5
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "${AWS::Region}-x",
+    "type": "string",
+    "tag": "!Sub",
+    "s": [
+     8,
+     13
+    ],
+    "e": [
+     8,
+     29
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "getatt",
+    "type": "string",
+    "tag": null,
+    "s": [
+     9,
+     2
+    ],
+    "e": [
+     9,
+     8
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "Fn.Arn",
+    "type": "string",
+    "tag": "!GetAtt",
+    "s": [
+     9,
+     18
+    ],
+    "e": [
+     9,
+     24
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "join",
+    "type": "string",
+    "tag": null,
+    "s": [
+     10,
+     2
+    ],
+    "e": [
+     10,
+     6
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": ",",
+    "type": "string",
+    "tag": null,
+    "s": [
+     10,
+     16
+    ],
+    "e": [
+     10,
+     17
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "a",
+    "type": "string",
+    "tag": null,
+    "s": [
+     10,
+     21
+    ],
+    "e": [
+     10,
+     22
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "b",
+    "type": "string",
+    "tag": null,
+    "s": [
+     10,
+     24
+    ],
+    "e": [
+     10,
+     25
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "ref2",
+    "type": "string",
+    "tag": null,
+    "s": [
+     11,
+     2
+    ],
+    "e": [
+     11,
+     6
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": ".defaults",
+    "type": "string",
+    "tag": null,
+    "s": [
+     11,
+     20
+    ],
+    "e": [
+     11,
+     29
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "image",
+    "type": "string",
+    "tag": null,
+    "s": [
+     11,
+     31
+    ],
+    "e": [
+     11,
+     36
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "str",
+    "type": "string",
+    "tag": null,
+    "s": [
+     12,
+     2
+    ],
+    "e": [
+     12,
+     5
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "42",
+    "type": "string",
+    "tag": "tag:yaml.org,2002:str",
+    "s": [
+     12,
+     13
+    ],
+    "e": [
+     12,
+     15
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "int",
+    "type": "string",
+    "tag": null,
+    "s": [
+     13,
+     2
+    ],
+    "e": [
+     13,
+     5
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "42",
+    "type": "number",
+    "tag": "tag:yaml.org,2002:int",
+    "s": [
+     13,
+     14
+    ],
+    "e": [
+     13,
+     16
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "1",
+    "type": "number",
+    "tag": null,
+    "s": [
+     14,
+     0
+    ],
+    "e": [
+     14,
+     1
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "one",
+    "type": "string",
+    "tag": null,
+    "s": [
+     14,
+     3
+    ],
+    "e": [
+     14,
+     6
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "2.5",
+    "type": "number",
+    "tag": null,
+    "s": [
+     15,
+     0
+    ],
+    "e": [
+     15,
+     3
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "two-and-half",
+    "type": "string",
+    "tag": null,
+    "s": [
+     15,
+     5
+    ],
+    "e": [
+     15,
+     17
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "true",
+    "type": "boolean",
+    "tag": null,
+    "s": [
+     16,
+     0
+    ],
+    "e": [
+     16,
+     4
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "yes-key",
+    "type": "string",
+    "tag": null,
+    "s": [
+     16,
+     6
+    ],
+    "e": [
+     16,
+     13
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "null",
+    "type": "null",
+    "tag": null,
+    "s": [
+     17,
+     0
+    ],
+    "e": [
+     17,
+     4
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "null-key",
+    "type": "string",
+    "tag": null,
+    "s": [
+     17,
+     6
+    ],
+    "e": [
+     17,
+     14
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "~x",
+    "type": "string",
+    "tag": null,
+    "s": [
+     18,
+     0
+    ],
+    "e": [
+     18,
+     2
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "tilde-prefixed",
+    "type": "string",
+    "tag": null,
+    "s": [
+     18,
+     4
+    ],
+    "e": [
+     18,
+     18
+    ]
+   },
+   {
+    "style": "QUOTE_DOUBLE",
+    "source": "quoted key",
+    "type": "string",
+    "tag": null,
+    "s": [
+     19,
+     1
+    ],
+    "e": [
+     19,
+     11
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "v",
+    "type": "string",
+    "tag": null,
+    "s": [
+     19,
+     14
+    ],
+    "e": [
+     19,
+     15
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "complex key",
+    "type": "string",
+    "tag": null,
+    "s": [
+     20,
+     2
+    ],
+    "e": [
+     20,
+     13
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "v2",
+    "type": "string",
+    "tag": null,
+    "s": [
+     21,
+     2
+    ],
+    "e": [
+     21,
+     4
+    ]
+   }
+  ]
+ },
+ "crates/eol-core/tests/data/yaml/divergent/alias-cross-doc.yml": {
+  "scalars": [
+   {
+    "style": "PLAIN",
+    "source": "a",
+    "type": "string",
+    "tag": null,
+    "s": [
+     1,
+     0
+    ],
+    "e": [
+     1,
+     1
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "1",
+    "type": "number",
+    "tag": null,
+    "s": [
+     1,
+     6
+    ],
+    "e": [
+     1,
+     7
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "b",
+    "type": "string",
+    "tag": null,
+    "s": [
+     3,
+     0
+    ],
+    "e": [
+     3,
+     1
+    ]
+   }
+  ]
+ },
+ "crates/eol-core/tests/data/yaml/divergent/alias-cross-doc.yml#crlf": {
+  "scalars": [
+   {
+    "style": "PLAIN",
+    "source": "a",
+    "type": "string",
+    "tag": null,
+    "s": [
+     1,
+     0
+    ],
+    "e": [
+     1,
+     1
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "1",
+    "type": "number",
+    "tag": null,
+    "s": [
+     1,
+     6
+    ],
+    "e": [
+     1,
+     7
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "b",
+    "type": "string",
+    "tag": null,
+    "s": [
+     3,
+     0
+    ],
+    "e": [
+     3,
+     1
+    ]
+   }
+  ]
+ },
+ "crates/eol-core/tests/data/yaml/divergent/bom.yml": {
+  "scalars": [
+   {
+    "style": "PLAIN",
+    "source": "image",
+    "type": "string",
+    "tag": null,
+    "s": [
+     0,
+     1
+    ],
+    "e": [
+     0,
+     6
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "node:18",
+    "type": "string",
+    "tag": null,
+    "s": [
+     0,
+     8
+    ],
+    "e": [
+     0,
+     15
+    ]
+   }
+  ]
+ },
+ "crates/eol-core/tests/data/yaml/divergent/bom.yml#crlf": {
+  "scalars": [
+   {
+    "style": "PLAIN",
+    "source": "image",
+    "type": "string",
+    "tag": null,
+    "s": [
+     0,
+     1
+    ],
+    "e": [
+     0,
+     6
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "node:18",
+    "type": "string",
+    "tag": null,
+    "s": [
+     0,
+     8
+    ],
+    "e": [
+     0,
+     15
+    ]
+   }
+  ]
+ },
+ "crates/eol-core/tests/data/yaml/divergent/dup-flow.yml": {
+  "error": true
+ },
+ "crates/eol-core/tests/data/yaml/divergent/dup-flow.yml#crlf": {
+  "error": true
+ },
+ "crates/eol-core/tests/data/yaml/divergent/dup-keys.yml": {
+  "error": true
+ },
+ "crates/eol-core/tests/data/yaml/divergent/dup-keys.yml#crlf": {
+  "error": true
+ },
+ "crates/eol-core/tests/data/yaml/divergent/dup-merge.yml": {
+  "error": true
+ },
+ "crates/eol-core/tests/data/yaml/divergent/dup-merge.yml#crlf": {
+  "error": true
+ },
+ "crates/eol-core/tests/data/yaml/divergent/dup-numeric.yml": {
+  "error": true
+ },
+ "crates/eol-core/tests/data/yaml/divergent/dup-numeric.yml#crlf": {
+  "error": true
+ },
+ "crates/eol-core/tests/data/yaml/divergent/dup-quoted.yml": {
+  "error": true
+ },
+ "crates/eol-core/tests/data/yaml/divergent/dup-quoted.yml#crlf": {
+  "error": true
+ },
+ "crates/eol-core/tests/data/yaml/divergent/lone-cr.yml": {
+  "error": true
+ },
+ "crates/eol-core/tests/data/yaml/divergent/lone-cr.yml#crlf": {
+  "error": true
+ },
+ "crates/eol-core/tests/data/yaml/divergent/nested-colon.yml": {
+  "error": true
+ },
+ "crates/eol-core/tests/data/yaml/divergent/nested-colon.yml#crlf": {
+  "error": true
+ },
+ "crates/eol-core/tests/data/yaml/divergent/reserved-indicator.yml": {
+  "error": true
+ },
+ "crates/eol-core/tests/data/yaml/divergent/reserved-indicator.yml#crlf": {
+  "error": true
+ },
+ "crates/eol-core/tests/data/yaml/divergent/seq-then-map.yml": {
+  "error": true
+ },
+ "crates/eol-core/tests/data/yaml/divergent/seq-then-map.yml#crlf": {
+  "error": true
+ },
+ "crates/eol-core/tests/data/yaml/divergent/tab-indent.yml": {
+  "error": true
+ },
+ "crates/eol-core/tests/data/yaml/divergent/tab-indent.yml#crlf": {
+  "error": true
+ },
+ "crates/eol-core/tests/data/yaml/divergent/unclosed-flow.yml": {
+  "error": true
+ },
+ "crates/eol-core/tests/data/yaml/divergent/unclosed-flow.yml#crlf": {
+  "error": true
+ },
+ "crates/eol-core/tests/data/yaml/divergent/unknown-alias-more.yml": {
+  "scalars": [
+   {
+    "style": "PLAIN",
+    "source": "k",
+    "type": "string",
+    "tag": null,
+    "s": [
+     0,
+     0
+    ],
+    "e": [
+     0,
+     1
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "1",
+    "type": "number",
+    "tag": null,
+    "s": [
+     0,
+     11
+    ],
+    "e": [
+     0,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "x",
+    "type": "string",
+    "tag": null,
+    "s": [
+     1,
+     8
+    ],
+    "e": [
+     1,
+     9
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "m",
+    "type": "string",
+    "tag": null,
+    "s": [
+     2,
+     0
+    ],
+    "e": [
+     2,
+     1
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "ok",
+    "type": "string",
+    "tag": null,
+    "s": [
+     4,
+     4
+    ],
+    "e": [
+     4,
+     6
+    ]
+   }
+  ]
+ },
+ "crates/eol-core/tests/data/yaml/divergent/unknown-alias-more.yml#crlf": {
+  "scalars": [
+   {
+    "style": "PLAIN",
+    "source": "k",
+    "type": "string",
+    "tag": null,
+    "s": [
+     0,
+     0
+    ],
+    "e": [
+     0,
+     1
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "1",
+    "type": "number",
+    "tag": null,
+    "s": [
+     0,
+     11
+    ],
+    "e": [
+     0,
+     12
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "x",
+    "type": "string",
+    "tag": null,
+    "s": [
+     1,
+     8
+    ],
+    "e": [
+     1,
+     9
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "m",
+    "type": "string",
+    "tag": null,
+    "s": [
+     2,
+     0
+    ],
+    "e": [
+     2,
+     1
+    ]
+   },
+   {
+    "style": "PLAIN",
+    "source": "ok",
+    "type": "string",
+    "tag": null,
+    "s": [
+     4,
+     4
+    ],
+    "e": [
+     4,
+     6
+    ]
+   }
+  ]
+ },
+ "crates/eol-core/tests/data/yaml/divergent/unknown-alias.yml": {
+  "scalars": [
+   {
+    "style": "PLAIN",
+    "source": "a",
+    "type": "string",
+    "tag": null,
+    "s": [
+     0,
+     0
+    ],
+    "e": [
+     0,
+     1
+    ]
+   }
+  ]
+ },
+ "crates/eol-core/tests/data/yaml/divergent/unknown-alias.yml#crlf": {
+  "scalars": [
+   {
+    "style": "PLAIN",
+    "source": "a",
+    "type": "string",
+    "tag": null,
+    "s": [
+     0,
+     0
+    ],
+    "e": [
+     0,
+     1
+    ]
+   }
+  ]
+ },
+ "crates/eol-core/tests/data/yaml/divergent/unterminated.yml": {
+  "error": true
+ },
+ "crates/eol-core/tests/data/yaml/divergent/unterminated.yml#crlf": {
+  "error": true
+ },
+ "fixtures/repos/mixed/bad.yml": {
+  "error": true
+ },
+ "fixtures/repos/mixed/bad.yml#crlf": {
+  "error": true
+ }
+}

@@ -1,0 +1,4 @@
+Active support ended (1)
+  .nvmrc:1  nodejs 22 active support ended on 2025-10-21; security fixes only until 2027-04-30 (.nvmrc 22). Latest supported: 26 (until 2029-04-30).
+
+0 end of life · 0 expiring soon · 1 active support ended · 0 ignored (0 without reason)

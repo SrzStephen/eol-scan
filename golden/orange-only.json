@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "catalog": {
+    "fetchedAt": "2026-01-01T00:00:00.000Z",
+    "stale": false
+  },
+  "items": [
+    {
+      "id": ".python-version:0:python:3.13",
+      "detector": "python-version",
+      "ecosystem": "runtime",
+      "name": "python",
+      "rawVersion": "3.13",
+      "source": "versionfile",
+      "context": ".python-version 3.13",
+      "file": ".python-version",
+      "range": {
+        "start": {
+          "line": 0,
+          "character": 0
+        },
+        "end": {
+          "line": 0,
+          "character": 4
+        }
+      },
+      "anchorFile": ".python-version",
+      "anchorRange": {
+        "start": {
+          "line": 0,
+          "character": 0
+        },
+        "end": {
+          "line": 0,
+          "character": 4
+        }
+      },
+      "version": "3.13",
+      "product": "python",
+      "productLabel": "Python",
+      "cycle": "3.13",
+      "releaseDate": "2024-10-07",
+      "latestPatch": "3.13.16",
+      "tier": "orange",
+      "kind": "eoas",
+      "date": "2026-10-01",
+      "message": "python 3.13 active support ended on 2026-10-01; security fixes only until 2029-10-31 (.python-version 3.13). Latest supported: 3.15 (until 2031-10-31).",
+      "link": "https://endoflife.date/python",
+      "latest": {
+        "cycle": "3.15",
+        "eolFrom": "2031-10-31"
+      }
+    }
+  ],
+  "errors": []
+}

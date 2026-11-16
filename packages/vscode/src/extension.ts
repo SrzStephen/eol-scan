@@ -1,4 +1,4 @@
-import { SERVER_COMMANDS, type DiagnosticData } from '@eol-scan/core';
+import { SERVER_COMMANDS, type DiagnosticData } from './protocol.js';
 import * as vscode from 'vscode';
 import type { LanguageClient } from 'vscode-languageclient/node';
 import { createClient, startClient } from './client.js';

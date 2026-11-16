@@ -1,0 +1,39 @@
+name: Set up the WASM build tools
+description: >
+  Installs the tools packages/vscode/scripts/build-wasm.mjs needs on a Linux x64 runner:
+  wasm-bindgen-cli at exactly the wasm-bindgen version in Cargo.lock, and binaryen's wasm-opt
+  at the pinned release (the build refuses any other version when CI=true). The Rust toolchain
+  itself (rust-toolchain.toml, with the wasm32 target) must already be installed.
+inputs:
+  binaryen-version:
+    description: binaryen release number; must equal BINARYEN_VERSION in packages/vscode/scripts/build-wasm.mjs
+    default: '133'
+  binaryen-sha256:
+    description: sha256 of binaryen-version_<n>-x86_64-linux.tar.gz
+    default: 2dc9c7813f5375db93d96ead4b78222fcc3e2677bbb832297af4797782a37489
+runs:
+  using: composite
+  steps:
+    - name: Install wasm-bindgen-cli (version from Cargo.lock)
+      shell: bash
+      run: |
+        v=$(grep -A1 '^name = "wasm-bindgen"$' Cargo.lock | sed -n 's/^version = "\(.*\)"$/\1/p')
+        [ -n "$v" ] || { echo "wasm-bindgen not found in Cargo.lock"; exit 1; }
+        if [ "$(wasm-bindgen --version 2>/dev/null)" != "wasm-bindgen $v" ]; then
+          # Built with the runner's default toolchain, outside the repo's pinned one.
+          (cd "$RUNNER_TEMP" && cargo install --locked --force wasm-bindgen-cli --version "$v")
+        fi
+        wasm-bindgen --version
+    - name: Install binaryen (wasm-opt)
+      shell: bash
+      env:
+        BINARYEN_VERSION: ${{ inputs.binaryen-version }}
+        BINARYEN_SHA256: ${{ inputs.binaryen-sha256 }}
+      run: |
+        f="binaryen-version_${BINARYEN_VERSION}-x86_64-linux.tar.gz"
+        curl -fsSL --retry 3 -o "$RUNNER_TEMP/$f" \
+          "https://github.com/WebAssembly/binaryen/releases/download/version_${BINARYEN_VERSION}/$f"
+        echo "${BINARYEN_SHA256}  $RUNNER_TEMP/$f" | sha256sum -c -
+        tar -xzf "$RUNNER_TEMP/$f" -C "$RUNNER_TEMP"
+        echo "$RUNNER_TEMP/binaryen-version_${BINARYEN_VERSION}/bin" >> "$GITHUB_PATH"
+        "$RUNNER_TEMP/binaryen-version_${BINARYEN_VERSION}/bin/wasm-opt" --version

@@ -1,4 +1,4 @@
-import type { InventoryItem } from '@eol-scan/core';
+import type { InventoryItem } from '../../src/protocol.js';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';

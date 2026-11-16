@@ -1,0 +1,23 @@
+# yaml.rs parity corpus: block scalars followed by blank lines and comments
+clip: |
+  x
+
+
+strip: >-
+  y
+
+# comment between
+keep: |+
+  z
+
+
+nested:
+  inner: |
+    a
+
+    b
+
+  sibling: v
+eof-clip: |
+  last
+

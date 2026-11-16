@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://unpkg.com/eol-scan/schema/eolrc.schema.json",
+  "title": "eol-scan configuration (.eolrc.toml)",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "cache_ttl_hours": { "type": "number", "exclusiveMinimum": 0, "default": 48, "description": "How long cached endoflife.date data stays fresh, in hours." },
+    "unrecognised": { "enum": ["off", "hint"], "default": "off", "description": "Whether to report images/packages that are not in the catalog." },
+    "include": { "type": "array", "items": { "type": "string" }, "default": [], "description": "Extra globs for YAML files that may contain `image:` keys (e.g. Kubernetes manifests with custom names)." },
+    "exclude": { "type": "array", "items": { "type": "string" }, "default": [], "description": "Extra globs to exclude from scanning." },
+    "api_base_url": { "type": "string", "default": "https://endoflife.date/api/v1", "description": "Base URL of the endoflife.date API." },
+    "tiers": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "red": { "$ref": "#/$defs/tier" },
+        "yellow": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Security support (EOL) ends within `days`.",
+          "properties": {
+            "enabled": { "type": "boolean", "default": true },
+            "severity": { "$ref": "#/$defs/severity" },
+            "days": { "type": "integer", "minimum": 0, "default": 30 }
+          }
+        },
+        "orange": { "$ref": "#/$defs/tier" }
+      }
+    },
+    "ignore": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "anyOf": [{ "required": ["product"] }, { "required": ["file"] }],
+        "properties": {
+          "product": { "type": "string" },
+          "cycle": { "type": "string" },
+          "file": { "type": "string", "description": "Glob relative to the scan root." },
+          "until": { "type": "string", "format": "date", "description": "Ignore stops matching after this date." },
+          "reason": { "type": "string" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "severity": { "enum": ["error", "warning", "information", "hint"] },
+    "tier": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean", "default": true },
+        "severity": { "$ref": "#/$defs/severity" }
+      }
+    }
+  }
+}

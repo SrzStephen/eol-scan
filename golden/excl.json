@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "catalog": {
+    "fetchedAt": "2026-01-01T00:00:00.000Z",
+    "stale": false
+  },
+  "items": [
+    {
+      "id": ".nvmrc:0:nodejs:16",
+      "detector": "nvmrc",
+      "ecosystem": "runtime",
+      "name": "nodejs",
+      "rawVersion": "16",
+      "source": "versionfile",
+      "context": ".nvmrc 16",
+      "file": ".nvmrc",
+      "range": {
+        "start": {
+          "line": 0,
+          "character": 0
+        },
+        "end": {
+          "line": 0,
+          "character": 2
+        }
+      },
+      "anchorFile": ".nvmrc",
+      "anchorRange": {
+        "start": {
+          "line": 0,
+          "character": 0
+        },
+        "end": {
+          "line": 0,
+          "character": 2
+        }
+      },
+      "version": "16",
+      "product": "nodejs",
+      "productLabel": "Node.js",
+      "cycle": "16",
+      "releaseDate": "2021-04-20",
+      "latestPatch": "16.20.2",
+      "tier": "red",
+      "kind": "eol",
+      "date": "2023-09-11",
+      "message": "nodejs 16 reached end of life on 2023-09-11 (.nvmrc 16). Latest supported: 26 (until 2029-04-30).",
+      "link": "https://endoflife.date/nodejs",
+      "latest": {
+        "cycle": "26",
+        "eolFrom": "2029-04-30"
+      }
+    },
+    {
+      "id": "skip/.nvmrc:0:nodejs:16",
+      "detector": "nvmrc",
+      "ecosystem": "runtime",
+      "name": "nodejs",
+      "rawVersion": "16",
+      "source": "versionfile",
+      "context": ".nvmrc 16",
+      "file": "skip/.nvmrc",
+      "range": {
+        "start": {
+          "line": 0,
+          "character": 0
+        },
+        "end": {
+          "line": 0,
+          "character": 2
+        }
+      },
+      "anchorFile": "skip/.nvmrc",
+      "anchorRange": {
+        "start": {
+          "line": 0,
+          "character": 0
+        },
+        "end": {
+          "line": 0,
+          "character": 2
+        }
+      },
+      "version": "16",
+      "product": "nodejs",
+      "productLabel": "Node.js",
+      "cycle": "16",
+      "releaseDate": "2021-04-20",
+      "latestPatch": "16.20.2",
+      "tier": "red",
+      "kind": "eol",
+      "date": "2023-09-11",
+      "message": "nodejs 16 reached end of life on 2023-09-11 (.nvmrc 16). Latest supported: 26 (until 2029-04-30).",
+      "link": "https://endoflife.date/nodejs",
+      "latest": {
+        "cycle": "26",
+        "eolFrom": "2029-04-30"
+      }
+    }
+  ],
+  "errors": []
+}

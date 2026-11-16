@@ -1,1 +1,1 @@
-exclude = ["docs/demo/**", "**/test/fixtures/**", "**/.vscode-test/**", "**/.stage/**", "**/dist-types/**"]
+exclude = ["docs/demo/**", "fixtures/**", "**/.vscode-test/**", "**/.stage/**", "**/dist-types/**"]

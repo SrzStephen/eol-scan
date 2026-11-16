@@ -1,0 +1,35 @@
+[package]
+name = "eol-cli"
+# Released in lockstep with the extension: the release workflow requires this version, the
+# extension's (packages/vscode/package.json) and the tag to agree. It is also `--version` and the
+# SARIF tool version. 0.2.0 matched the last TypeScript CLI byte for byte; golden/*.sarif carry the
+# version string of the current release (the only intentional difference from the TS output).
+version = "0.3.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "eol_cli"
+path = "src/lib.rs"
+
+[[bin]]
+name = "eol-scan"
+path = "src/main.rs"
+
+[dependencies]
+eol-core = { path = "../eol-core" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+globset = { version = "0.4.21", default-features = false }
+clap = { version = "4.6", default-features = false, features = ["std", "derive", "help", "usage", "error-context", "suggestions"] }
+reqwest = { version = "0.13.5", default-features = false, features = ["blocking", "rustls-no-provider", "http2", "gzip", "deflate", "brotli"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+rustls-platform-verifier = "0.7"
+rustls-native-certs = "0.8"
+webpki-root-certs = "1"
+
+[dev-dependencies]
+rcgen = { version = "0.14", default-features = false, features = ["ring", "pem", "crypto"] }
+tempfile = "3"

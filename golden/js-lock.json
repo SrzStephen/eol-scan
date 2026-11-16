@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "catalog": {
+    "fetchedAt": "2026-01-01T00:00:00.000Z",
+    "stale": false
+  },
+  "items": [
+    {
+      "id": "package.json:2:angular:15.2.10",
+      "detector": "package-lock",
+      "ecosystem": "npm",
+      "name": "@angular/core",
+      "rawVersion": "15.2.10",
+      "source": "lock",
+      "context": "package-lock.json node_modules/@angular/core 15.2.10",
+      "file": "package-lock.json",
+      "range": {
+        "start": {
+          "line": 4,
+          "character": 48
+        },
+        "end": {
+          "line": 4,
+          "character": 55
+        }
+      },
+      "anchorFile": "package.json",
+      "anchorRange": {
+        "start": {
+          "line": 2,
+          "character": 22
+        },
+        "end": {
+          "line": 2,
+          "character": 29
+        }
+      },
+      "version": "15.2.10",
+      "product": "angular",
+      "productLabel": "Angular",
+      "cycle": "15",
+      "releaseDate": "2022-11-16",
+      "latestPatch": "15.2.10",
+      "tier": "red",
+      "kind": "eol",
+      "date": "2024-05-18",
+      "message": "angular 15 reached end of life on 2024-05-18 (package-lock.json node_modules/@angular/core 15.2.10). Latest supported: 22 (until 2028-06-30).",
+      "link": "https://endoflife.date/angular",
+      "latest": {
+        "cycle": "22",
+        "eolFrom": "2028-06-30"
+      }
+    }
+  ],
+  "errors": []
+}

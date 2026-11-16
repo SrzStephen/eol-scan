@@ -25,6 +25,14 @@ for (const f of ['README.md', 'LICENSE', 'CHANGELOG.md']) if (existsSync(`${root
 
 if (process.argv.includes('--stage-only')) process.exit(0); // leaves .stage in place for the smoke test
 
+// A packaged (or published) VSIX must carry the wasm-opt'd module from the pinned binaryen.
+const { BINARYEN_VERSION, buildInfoPath } = await import('./build-wasm.mjs');
+const info = existsSync(buildInfoPath) ? JSON.parse(readFileSync(buildInfoPath, 'utf8')) : {};
+if (info.wasmOpt !== BINARYEN_VERSION) {
+  console.error(`refusing to package: the WASM module was built with wasm-opt ${info.wasmOpt ?? 'missing'}, not binaryen version_${BINARYEN_VERSION} (run: node build.mjs --release)`);
+  process.exit(1);
+}
+
 const vsceBin = fileURLToPath(new URL('../../../node_modules/@vscode/vsce/vsce', import.meta.url));
 const ovsxBin = fileURLToPath(new URL('../../../node_modules/ovsx/bin/ovsx', import.meta.url));
 const exec = (bin, args) => {

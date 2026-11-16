@@ -1,0 +1,11 @@
+# Source, config and docs: LF in the working tree on every platform (Windows runners default to
+# core.autocrlf=true).
+* text=auto eol=lf
+
+# Test data, fixtures, golden outputs and snapshots are compared byte for byte, and some are
+# deliberately CRLF / lone-CR / BOM: never convert their line endings.
+golden/** -text -eol
+fixtures/** -text -eol
+crates/**/tests/** -text -eol
+packages/vscode/test/smoke/fixture/** -text -eol
+docs/demo/project/** -text -eol

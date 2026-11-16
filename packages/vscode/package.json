@@ -6,7 +6,7 @@
   "categories": ["Linters", "Other"],
   "keywords": ["end of life", "eol", "endoflife.date", "deprecated", "runtime", "docker", "node", "python", "security", "lifecycle"],
   "galleryBanner": { "color": "#1f2430", "theme": "dark" },
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -27,10 +27,12 @@
   "main": "./dist/extension.cjs",
   "scripts": {
     "build": "node build.mjs",
-    "package": "npm run build && node scripts/package.mjs",
+    "package": "node build.mjs --release && node scripts/package.mjs",
     "publish:vsce": "node scripts/package.mjs --publish=vsce",
     "publish:ovsx": "node scripts/package.mjs --publish=ovsx",
-    "test:smoke": "npm run build && node scripts/package.mjs --stage-only && tsc -p test/smoke/tsconfig.json && node test/smoke/build.mjs --run"
+    "test:smoke": "npm run build && node scripts/package.mjs --stage-only && tsc -p test/smoke/tsconfig.json && node test/smoke/build.mjs --run",
+    "test:wasm": "node scripts/build-wasm.mjs && node --test ../../crates/eol-wasm/tests/node/server.test.mjs",
+    "test:worker": "npm run build && node --test test/worker/wasm-worker.test.mjs"
   },
   "activationEvents": [
     "workspaceContains:**/.nvmrc",
@@ -271,12 +273,6 @@
           "default": "status",
           "description": "How to group items in the tree."
         },
-        "eol.serverPath": {
-          "type": "string",
-          "default": "",
-          "scope": "machine",
-          "description": "Path to a custom language server module (defaults to the bundled server)."
-        },
         "eol.offline": {
           "type": "boolean",
           "default": false,
@@ -302,6 +298,8 @@
     "ovsx": "1.3.0"
   },
   "dependencies": {
+    "undici": "8.12.2",
+    "vscode-jsonrpc": "9.0.3",
     "vscode-languageclient": "10.1.2"
   }
 }

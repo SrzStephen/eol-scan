@@ -1,0 +1,5 @@
+eol-scan: <root>/fixtures/repos/bad-config/.eolrc.toml:1:19: Invalid TOML document: invalid value
+
+1:  cache_ttl_hours = 
+                      ^
+

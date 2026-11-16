@@ -3,11 +3,11 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "workspaces": ["packages/*"],
+  "workspaces": ["packages/vscode"],
   "engines": { "node": ">=22.15" },
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc -b packages/core packages/cli packages/vscode"
+    "typecheck": "tsc -b packages/vscode"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",
