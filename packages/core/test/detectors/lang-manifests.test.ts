@@ -63,3 +63,9 @@ it('*.psd1 ignores commented PowerShellVersion', () => {
   expect(run('m.psd1', "@{\n  # PowerShellVersion = '3.0'\n  PowerShellVersion = '5.1' # min\n}\n").map(f => [f.version, f.range.start.line])).toEqual([['5.1', 2]]);
 });
 it('mix.exs compound requirement uses the lower bound', () => expect(run('mix.exs', '  elixir: ">= 1.14.0 and < 2.0.0",')[0]).toMatchObject({ version: '1.14.0' }));
+it('*.psd1 keeps PowerShellVersion after a # inside a string on the same line', () => {
+  const t = "@{ Description = 'C# tool'; PowerShellVersion = '5.1' }\n";
+  const f = run('m.psd1', t);
+  expect(f).toEqual([expect.objectContaining({ version: '5.1' })]);
+  expect(slice(t, f[0]!)).toBe('5.1');
+});

@@ -35,12 +35,29 @@ const mix: Detector = {
   },
 };
 
+/** Blanks `#` comments (to end of line), ignoring a `#` inside a single- or double-quoted string. */
+function blankPsComments(text: string): string {
+  let out = '';
+  let quote = '';
+  let comment = false;
+  for (const ch of text) {
+    if (ch === '\n') { quote = ''; comment = false; out += ch; continue; }
+    if (comment) { out += ch === '\r' ? ch : ' '; continue; }
+    if (quote) { if (ch === quote) quote = ''; out += ch; continue; }
+    if (ch === "'" || ch === '"') quote = ch;
+    else if (ch === '#') { comment = true; out += ' '; continue; }
+    out += ch;
+  }
+  return out;
+}
+
 const powershell: Detector = {
   id: 'powershell', globs: ['**/*.ps1', '**/*.psm1', '**/*.psd1'], examples: ['build.ps1', 'scripts/mod.psm1', 'mod.psd1'],
   detect(file) {
     const name = baseName(file.path);
-    const re = name.endsWith('.psd1') ? /^[^#\r\n]*?\bPowerShellVersion\s*=\s*(['"])(\d+(?:\.\d+)*)\1/gim : /^\s*#requires\b[^\r\n]*?\s-version\s+(\d+(?:\.\d+)*)/gim;
-    return [...file.text.matchAll(re)].map((m) => {
+    const re = name.endsWith('.psd1') ? /\bPowerShellVersion\s*=\s*(['"])(\d+(?:\.\d+)*)\1/gim : /^\s*#requires\b[^\r\n]*?\s-version\s+(\d+(?:\.\d+)*)/gim;
+    const text = name.endsWith('.psd1') ? blankPsComments(file.text) : file.text;
+    return [...text.matchAll(re)].map((m) => {
       const v = m[2] ?? m[1]!;
       return finding('powershell', file, 'powershell', v, v, m.index + m[0].lastIndexOf(v),
         'range', name.endsWith('.psd1') ? `${name} PowerShellVersion ${v}` : `${name} #Requires -Version ${v}`);
