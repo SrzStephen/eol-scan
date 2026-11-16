@@ -1,6 +1,8 @@
+import picomatch from 'picomatch';
 import YAML from 'yaml';
 import { hasResource, matchResource, type Value } from '../iac/resources.js';
 import type { Detector, Finding, SourceFile } from './types.js';
+import { SAM_GLOBS } from './serverless-sam.js';
 import { parseCfn } from './util/cfn.js';
 import { scalarRange } from './util/yaml.js';
 
@@ -66,7 +68,7 @@ function isTemplate(root: unknown): root is YAML.YAMLMap {
 
 export const cloudformationDetectors: Detector[] = [{
   id: 'cloudformation',
-  globs: ['**/template.y?(a)ml', '**/*.template.y?(a)ml', '**/template.json', '**/*.template.json', '**/cloudformation.y?(a)ml', '**/cloudformation.json'],
+  globs: [...SAM_GLOBS, '**/template.json', '**/*.template.json', '**/cloudformation.y?(a)ml', '**/cloudformation.json'],
   examples: ['template.yaml', 'stack.template.yml', 'infra/template.json', 'stack.template.json', 'cloudformation.yaml', 'infra/cloudformation.json'],
   detect(file: SourceFile): Finding[] {
     let root: YAML.Node | null;
@@ -79,7 +81,7 @@ export const cloudformationDetectors: Detector[] = [{
     if (!isTemplate(root)) return [];
     const params = at(root, 'Parameters');
     // The SAM detector already reports Lambda runtimes in YAML templates it recognises; it does not read JSON.
-    const samCovers = !/\.json$/i.test(file.path) && (root.has('AWSTemplateFormatVersion') || root.has('Transform'));
+    const samCovers = picomatch.isMatch(file.path, SAM_GLOBS, { dot: true }) && (root.has('AWSTemplateFormatVersion') || root.has('Transform'));
     const resources = root.get('Resources', true);
     if (!YAML.isMap(resources)) return [];
     const out: Finding[] = [];

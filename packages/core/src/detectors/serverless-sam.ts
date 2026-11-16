@@ -3,6 +3,9 @@ import type { Detector, Finding, SourceFile } from './types.js';
 import { parseCfn } from './util/cfn.js';
 import { scalarRange, walkPairs } from './util/yaml.js';
 
+/** Files the `sam` detector reads; the cloudformation detector defers Lambda Function runtimes to it there. */
+export const SAM_GLOBS = ['**/template.y?(a)ml', '**/*.template.y?(a)ml'];
+
 function runtimeFindings(file: SourceFile, detector: string, doc: YAML.Document.Parsed, keyName: string, ok: (path: (string | number)[]) => boolean): Finding[] {
   const out: Finding[] = [];
   walkPairs(doc, (path, node) => {
@@ -28,7 +31,7 @@ export const serverlessSamDetectors: Detector[] = [
     },
   },
   {
-    id: 'sam', globs: ['**/template.y?(a)ml', '**/*.template.y?(a)ml'], examples: ['template.yaml', 'app/template.yml', 'stack.template.yaml'],
+    id: 'sam', globs: SAM_GLOBS, examples: ['template.yaml', 'app/template.yml', 'stack.template.yaml'],
     detect(file) {
       const doc = parseCfn(file.text);
       const root = doc?.contents;

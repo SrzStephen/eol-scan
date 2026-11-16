@@ -190,3 +190,10 @@ it('cloudformation: Aurora MySQL cycle and !Ref to an unquoted numeric Default',
   const f = run('template.yaml', t).filter(x => x.detector === 'cloudformation');
   expect(f.map(x => [x.product, x.version, x.rawVersion])).toEqual([['amazon-aurora-mysql', '3', '8.0.mysql_aurora.3.05.2'], ['amazon-rds-postgresql', '13', '13.7']]);
 });
+
+it('cloudformation: Lambda runtime in cloudformation.yaml (not a SAM glob) is reported exactly once', () => {
+  const y = cfn(['AWSTemplateFormatVersion: "2010-09-09"', 'Resources:', '  F:', '    Type: AWS::Lambda::Function', '    Properties:', '      Runtime: python3.8']);
+  for (const p of ['cloudformation.yaml', 'infra/cloudformation.yml']) {
+    expect(run(p, y).map(x => [x.detector, x.product, x.version])).toEqual([['cloudformation', 'aws-lambda', 'python3.8']]);
+  }
+});
