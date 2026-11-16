@@ -13,8 +13,8 @@ pub use collect::{collect_files, exclude_patterns, Collected};
 pub use inline_ignore::has_inline_ignore;
 pub use resolve::resolve_precedence;
 pub use scan::{
-    scan, scan_with, IgnoredBy, InventoryItem, LatestCycle, ScanError, ScanOptions, ScanResult,
-    MAX_FILE_BYTES,
+    scan, scan_with, IgnoredBy, InventoryItem, LatestCycle, Matched, ScanError, ScanOptions,
+    ScanResult, MAX_FILE_BYTES,
 };
 
 /// JS `a < b` string order (UTF-16 code units), as used by `Array.prototype.sort` and `scan.ts`.

@@ -160,7 +160,7 @@ pub fn format_sarif(result: &ScanResult, opts: &SarifOptions) -> Sarif {
             result
                 .items
                 .iter()
-                .filter(move |i| i.tier == rule.tier && i.ignored_by.is_none())
+                .filter(move |i| i.tier() == rule.tier && i.ignored_by.is_none())
                 .map(move |i| SarifResult {
                     rule_id: rule.id,
                     level: level(opts.severities.of(rule.tier)),

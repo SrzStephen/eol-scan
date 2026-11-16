@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use eol_cli::cache::{CatalogLoad, CatalogUnavailable, LoadCatalogOptions};
 use eol_cli::run::{run_cli, CliDeps, CliIo};
-use eol_core::engine::{IgnoredBy, InventoryItem, ScanResult};
+use eol_core::engine::{IgnoredBy, InventoryItem, Matched, ScanResult};
 use eol_core::host::Timestamp;
 use eol_core::types::{Ecosystem, Position, Range, RawCatalogFile, Source, Tier};
 
@@ -161,18 +161,26 @@ pub fn mk(file: &str, line: u32) -> InventoryItem {
         anchor_range: pos(line),
         product: None,
         product_label: None,
-        cycle: None,
-        release_date: None,
-        latest_patch: None,
-        tier: Tier::Orange,
-        kind: None,
-        date: None,
-        days_until: None,
         message: "m".into(),
         link: None,
-        latest: None,
+        matched: Some(Matched {
+            tier: Tier::Orange,
+            // The raw version, so table rows read the same as for an unmatched item.
+            cycle: "1".into(),
+            release_date: "2020-01-01".into(),
+            latest_patch: None,
+            kind: None,
+            date: None,
+            days_until: None,
+            latest: None,
+        }),
         ignored_by: None,
     }
+}
+
+/// The item's matched release (every `mk` item has one until `item` makes it unknown).
+pub fn release(i: &mut InventoryItem) -> &mut Matched {
+    i.matched.as_mut().expect("a matched item")
 }
 
 fn item(
@@ -184,9 +192,16 @@ fn item(
     message: &str,
 ) -> InventoryItem {
     let mut i = mk(file, line);
-    i.tier = tier;
+    if tier == Tier::Unknown {
+        i.matched = None;
+    } else {
+        let r = release(&mut i);
+        r.tier = tier;
+        if let Some(c) = cycle {
+            r.cycle = c.into();
+        }
+    }
     i.product = product.map(String::from);
-    i.cycle = cycle.map(String::from);
     i.message = message.into();
     i
 }

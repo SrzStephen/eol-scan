@@ -104,12 +104,12 @@ fn group_items<'a>(items: &[&'a InventoryItem]) -> Vec<Group<'a>> {
         });
         let g = &mut groups[n];
         g.items.push(i);
-        if let Some(d) = &i.date {
+        if let Some(d) = i.date() {
             if g.date
                 .as_ref()
                 .is_none_or(|gd| js_cmp(d, gd) == Ordering::Less)
             {
-                g.date = Some(d.clone());
+                g.date = Some(d.to_string());
             }
         }
     }
@@ -174,7 +174,8 @@ pub fn format_table(result: &ScanResult, opts: &TableOptions) -> String {
     let mut lines: Vec<String> = Vec::new();
     let mut counts: HashMap<Tier, usize> = HashMap::new();
     for (title, tier, paint) in groups {
-        let items: Vec<&InventoryItem> = live.iter().copied().filter(|i| i.tier == tier).collect();
+        let items: Vec<&InventoryItem> =
+            live.iter().copied().filter(|i| i.tier() == tier).collect();
         counts.insert(tier, items.len());
         if items.is_empty() {
             continue;
@@ -214,7 +215,7 @@ pub fn format_table(result: &ScanResult, opts: &TableOptions) -> String {
             let text = format!(
                 "{} {}",
                 i.product.as_deref().unwrap_or(&i.name),
-                i.cycle.as_deref().unwrap_or(&i.raw_version)
+                i.cycle().unwrap_or(&i.raw_version)
             );
             lines.push(row(i, &text));
         }

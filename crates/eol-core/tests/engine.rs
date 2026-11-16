@@ -180,14 +180,7 @@ fn end_to_end_on_a_fixture_repo() {
     let got: Vec<_> = r
         .items
         .iter()
-        .map(|i| {
-            (
-                i.file.as_str(),
-                i.product.as_deref(),
-                i.cycle.as_deref(),
-                i.tier,
-            )
-        })
+        .map(|i| (i.file.as_str(), i.product.as_deref(), i.cycle(), i.tier()))
         .collect();
     assert_eq!(
         got,
@@ -205,7 +198,10 @@ fn end_to_end_on_a_fixture_repo() {
         r.items[0].link.as_deref(),
         Some("https://endoflife.date/nodejs")
     );
-    assert_eq!(r.items[0].latest_patch.as_deref(), Some("16.20.2"));
+    assert_eq!(
+        r.items[0].matched.as_ref().unwrap().latest_patch.as_deref(),
+        Some("16.20.2")
+    );
     assert_eq!(r.items[0].id, ".nvmrc:0:nodejs:16");
     assert!(r.errors.is_empty());
 }
@@ -240,7 +236,11 @@ fn precedence_is_per_directory() {
             Source::Range,
         ),
     ]);
-    let got: Vec<_> = r.items.iter().map(|i| (i.file.as_str(), i.tier)).collect();
+    let got: Vec<_> = r
+        .items
+        .iter()
+        .map(|i| (i.file.as_str(), i.tier()))
+        .collect();
     assert_eq!(
         got,
         [
@@ -271,7 +271,11 @@ fn optional_findings_for_untracked_products_are_dropped_non_optional_become_unkn
             ..Row::default()
         },
     ]);
-    let got: Vec<_> = r.items.iter().map(|i| (i.name.as_str(), i.tier)).collect();
+    let got: Vec<_> = r
+        .items
+        .iter()
+        .map(|i| (i.name.as_str(), i.tier()))
+        .collect();
     assert_eq!(got, [("myco/app", Tier::Unknown)]);
     assert_eq!(
         r.items[0].message,
@@ -287,7 +291,7 @@ fn known_product_with_unmatched_version_is_unknown_with_the_could_not_match_mess
         version: Some("999"),
         ..Row::default()
     }]);
-    assert_eq!(r.items[0].tier, Tier::Unknown);
+    assert_eq!(r.items[0].tier(), Tier::Unknown);
     assert_eq!(
         r.items[0].message,
         "Could not match nodejs 999 to an endoflife.date release (ctx)."
@@ -699,7 +703,7 @@ fn root_with_glob_metacharacters_is_taken_literally() {
     host.add_file("/w/a/.nvmrc", "18\n");
     let r = scan(&host, &opts("/w/[a]{b}*", default_config(), &cat));
     assert_eq!(files(&r), [".nvmrc"]);
-    assert_eq!(r.items[0].cycle.as_deref(), Some("16"));
+    assert_eq!(r.items[0].cycle(), Some("16"));
 }
 
 #[test]
@@ -823,7 +827,11 @@ fn matches_ts_cli_json_golden_byte_for_byte() {
                 fetched_at: "2026-01-01T00:00:00.000Z",
                 stale: false,
             },
-            items: r.items.iter().filter(|i| i.tier != Tier::Unknown).collect(),
+            items: r
+                .items
+                .iter()
+                .filter(|i| i.tier() != Tier::Unknown)
+                .collect(),
             errors: &r.errors,
         };
         let ours = format!("{}\n", serde_json::to_string_pretty(&doc).unwrap());

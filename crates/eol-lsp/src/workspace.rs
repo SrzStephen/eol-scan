@@ -101,7 +101,7 @@ pub fn scan_folder(f: &mut FolderState, host: &dyn Host, catalog: &Catalog, toda
     f.items = r
         .items
         .into_iter()
-        .filter(|i| i.tier != Tier::Unknown || keep_unknown)
+        .filter(|i| i.tier() != Tier::Unknown || keep_unknown)
         .collect();
     f.errors = r.errors;
 }

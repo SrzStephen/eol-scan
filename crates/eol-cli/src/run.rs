@@ -418,7 +418,7 @@ fn run(
         result.items.extend(
             r.items
                 .into_iter()
-                .filter(|i| i.tier != Tier::Unknown || keep_unknown)
+                .filter(|i| i.tier() != Tier::Unknown || keep_unknown)
                 .map(|i| {
                     if t.prefix.is_empty() {
                         i
@@ -498,7 +498,7 @@ fn run(
         result
             .items
             .iter()
-            .any(|i| i.ignored_by.is_none() && tier_rank(i.tier).is_some_and(|r| r >= th))
+            .any(|i| i.ignored_by.is_none() && tier_rank(i.tier()).is_some_and(|r| r >= th))
     });
     Ok(i32::from(failing))
 }

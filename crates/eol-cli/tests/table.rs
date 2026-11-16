@@ -23,8 +23,8 @@ fn node24(file: &str, line: u32, ctx: &str) -> InventoryItem {
     i.context = ctx.into();
     i.message = n24(ctx);
     i.product = Some("nodejs".into());
-    i.cycle = Some("24".into());
-    i.date = Some("2026-10-20".into());
+    release(&mut i).cycle = "24".into();
+    release(&mut i).date = Some("2026-10-20".into());
     i
 }
 
@@ -67,7 +67,7 @@ Ignored without a reason (1)
 #[test]
 fn omits_unrecognised_without_unknown_items() {
     let mut r = sample_result();
-    r.items.retain(|i| i.tier != Tier::Unknown);
+    r.items.retain(|i| i.tier() != Tier::Unknown);
     assert!(!format_table(&r, &plain()).contains("Unrecognised"));
 }
 
@@ -133,8 +133,8 @@ fn red(file: &str, ctx: &str, msg: &str, date: Option<&str>) -> InventoryItem {
     let mut i = mk(file, 0);
     i.context = ctx.into();
     i.message = msg.into();
-    i.tier = Tier::Red;
-    i.date = date.map(String::from);
+    release(&mut i).tier = Tier::Red;
+    release(&mut i).date = date.map(String::from);
     i
 }
 

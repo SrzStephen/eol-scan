@@ -15,7 +15,7 @@ use std::task::{Context, Poll, Waker};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use eol_core::engine::{IgnoredBy, InventoryItem, ScanResult};
+use eol_core::engine::{IgnoredBy, InventoryItem, Matched, ScanResult};
 use eol_core::host::{Headers, Host, HostError, MemoryHost, Response, Timestamp};
 use eol_core::types::{Ecosystem, Position, Range, RawCatalogFile, Source, Tier};
 use eol_lsp::{CatalogLoad, CatalogRequest, ServerDeps};
@@ -587,18 +587,25 @@ fn item(
         anchor_range: pos(line),
         product: product.map(String::from),
         product_label: None,
-        cycle: cycle.map(String::from),
-        release_date: None,
-        latest_patch: None,
+        message: message.into(),
+        link: None,
+        matched: matched(tier, cycle),
+        ignored_by: None,
+    }
+}
+
+/// A matched release for any tier but `Unknown`.
+pub fn matched(tier: Tier, cycle: Option<&str>) -> Option<Matched> {
+    (tier != Tier::Unknown).then(|| Matched {
         tier,
+        cycle: cycle.unwrap_or("1").into(),
+        release_date: "2020-01-01".into(),
+        latest_patch: None,
         kind: None,
         date: None,
         days_until: None,
-        message: message.into(),
-        link: None,
         latest: None,
-        ignored_by: None,
-    }
+    })
 }
 
 /// `sampleResult` from `packages/cli/test/helpers.ts`.

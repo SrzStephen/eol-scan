@@ -55,7 +55,7 @@ pub fn to_diagnostics(
         if item.ignored_by.is_some() {
             continue;
         }
-        let (sev, code) = match item.tier {
+        let (sev, code) = match item.tier() {
             Tier::Red => (lsp_severity(severities.red), "EOL001"),
             Tier::Orange => (lsp_severity(severities.orange), "EOL002"),
             Tier::Yellow => (lsp_severity(severities.yellow), "EOL003"),
@@ -72,10 +72,10 @@ pub fn to_diagnostics(
             data: Some(DiagnosticData {
                 item_id: item.id.clone(),
                 folder_uri: folder_uri.into(),
-                tier: item.tier,
+                tier: item.tier(),
                 file: item.file.clone(),
                 product: item.product.clone(),
-                cycle: item.cycle.clone(),
+                cycle: item.cycle().map(String::from),
                 link: item.link.clone(),
             }),
         };

@@ -49,17 +49,16 @@ pub enum IgnoredBy {
     Inline,
 }
 
-/// One inventory row (TS `InventoryItem`). Serialises with the same keys, omissions and key order
-/// as the TS object literal (which differs between known and `unknown` items).
+/// One inventory row. Serialises flat, with key order and omissions that differ between matched
+/// and unknown items (the JSON report and the `eol/inventory` payload depend on both).
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(from = "WireItem")]
 pub struct InventoryItem {
     pub id: String,
     pub detector: String,
     pub ecosystem: Ecosystem,
     pub name: String,
     pub raw_version: String,
-    #[serde(default)]
     pub version: Option<String>,
     pub source: Source,
     pub context: String,
@@ -67,30 +66,43 @@ pub struct InventoryItem {
     pub range: Range,
     pub anchor_file: String,
     pub anchor_range: Range,
-    #[serde(default)]
     pub product: Option<String>,
-    #[serde(default)]
     pub product_label: Option<String>,
-    #[serde(default)]
-    pub cycle: Option<String>,
-    #[serde(default)]
-    pub release_date: Option<String>,
-    #[serde(default)]
-    pub latest_patch: Option<String>,
-    pub tier: Tier,
-    #[serde(default)]
-    pub kind: Option<ClassKind>,
-    #[serde(default)]
-    pub date: Option<String>,
-    #[serde(default)]
-    pub days_until: Option<i64>,
     pub message: String,
-    #[serde(default)]
     pub link: Option<String>,
-    #[serde(default)]
-    pub latest: Option<LatestCycle>,
-    #[serde(default)]
+    /// The catalog release the version matched; `None` for an unknown item.
+    pub matched: Option<Matched>,
     pub ignored_by: Option<IgnoredBy>,
+}
+
+/// What an item knows once its version matched a catalog release.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Matched {
+    pub tier: Tier,
+    pub cycle: String,
+    pub release_date: String,
+    pub latest_patch: Option<String>,
+    pub kind: Option<ClassKind>,
+    /// The EOL/support date that set `kind`.
+    pub date: Option<String>,
+    pub days_until: Option<i64>,
+    /// The newest supported release, when this one is not `ok`.
+    pub latest: Option<LatestCycle>,
+}
+
+impl InventoryItem {
+    /// [`Tier::Unknown`] for an item without a matched release.
+    pub fn tier(&self) -> Tier {
+        self.matched.as_ref().map_or(Tier::Unknown, |m| m.tier)
+    }
+
+    pub fn cycle(&self) -> Option<&str> {
+        self.matched.as_ref().map(|m| m.cycle.as_str())
+    }
+
+    pub fn date(&self) -> Option<&str> {
+        self.matched.as_ref().and_then(|m| m.date.as_deref())
+    }
 }
 
 impl Serialize for InventoryItem {
@@ -115,36 +127,100 @@ impl Serialize for InventoryItem {
         m.serialize_entry("anchorFile", &self.anchor_file)?;
         m.serialize_entry("anchorRange", &self.anchor_range)?;
         opt!("version", self.version);
-        if self.tier == Tier::Unknown {
-            m.serialize_entry("tier", &self.tier)?;
-            opt!("product", self.product);
-            opt!("productLabel", self.product_label);
-            opt!("link", self.link);
-            m.serialize_entry("message", &self.message)?;
-            // Never set on unknown items by `scan`; written so serialisation stays lossless.
-            opt!("cycle", self.cycle);
-            opt!("releaseDate", self.release_date);
-            opt!("latestPatch", self.latest_patch);
-            opt!("kind", self.kind);
-            opt!("date", self.date);
-            opt!("daysUntil", self.days_until);
-            opt!("latest", self.latest);
-        } else {
-            opt!("product", self.product);
-            opt!("productLabel", self.product_label);
-            opt!("cycle", self.cycle);
-            opt!("releaseDate", self.release_date);
-            opt!("latestPatch", self.latest_patch);
-            m.serialize_entry("tier", &self.tier)?;
-            opt!("kind", self.kind);
-            opt!("date", self.date);
-            opt!("daysUntil", self.days_until);
-            m.serialize_entry("message", &self.message)?;
-            opt!("link", self.link);
-            opt!("latest", self.latest);
+        match &self.matched {
+            None => {
+                m.serialize_entry("tier", &Tier::Unknown)?;
+                opt!("product", self.product);
+                opt!("productLabel", self.product_label);
+                opt!("link", self.link);
+                m.serialize_entry("message", &self.message)?;
+            }
+            Some(r) => {
+                opt!("product", self.product);
+                opt!("productLabel", self.product_label);
+                m.serialize_entry("cycle", &r.cycle)?;
+                m.serialize_entry("releaseDate", &r.release_date)?;
+                opt!("latestPatch", r.latest_patch);
+                m.serialize_entry("tier", &r.tier)?;
+                opt!("kind", r.kind);
+                opt!("date", r.date);
+                opt!("daysUntil", r.days_until);
+                m.serialize_entry("message", &self.message)?;
+                opt!("link", self.link);
+                opt!("latest", r.latest);
+            }
         }
         opt!("ignoredBy", self.ignored_by);
         m.end()
+    }
+}
+
+/// The flat JSON shape of an [`InventoryItem`].
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct WireItem {
+    id: String,
+    detector: String,
+    ecosystem: Ecosystem,
+    name: String,
+    raw_version: String,
+    version: Option<String>,
+    source: Source,
+    context: String,
+    file: String,
+    range: Range,
+    anchor_file: String,
+    anchor_range: Range,
+    product: Option<String>,
+    product_label: Option<String>,
+    cycle: Option<String>,
+    release_date: Option<String>,
+    latest_patch: Option<String>,
+    tier: Tier,
+    kind: Option<ClassKind>,
+    date: Option<String>,
+    days_until: Option<i64>,
+    message: String,
+    link: Option<String>,
+    latest: Option<LatestCycle>,
+    ignored_by: Option<IgnoredBy>,
+}
+
+impl From<WireItem> for InventoryItem {
+    fn from(w: WireItem) -> Self {
+        let matched = match (w.tier, w.cycle, w.release_date) {
+            (Tier::Unknown, _, _) | (_, None, _) | (_, _, None) => None,
+            (tier, Some(cycle), Some(release_date)) => Some(Matched {
+                tier,
+                cycle,
+                release_date,
+                latest_patch: w.latest_patch,
+                kind: w.kind,
+                date: w.date,
+                days_until: w.days_until,
+                latest: w.latest,
+            }),
+        };
+        InventoryItem {
+            id: w.id,
+            detector: w.detector,
+            ecosystem: w.ecosystem,
+            name: w.name,
+            raw_version: w.raw_version,
+            version: w.version,
+            source: w.source,
+            context: w.context,
+            file: w.file,
+            range: w.range,
+            anchor_file: w.anchor_file,
+            anchor_range: w.anchor_range,
+            product: w.product,
+            product_label: w.product_label,
+            message: w.message,
+            link: w.link,
+            matched,
+            ignored_by: w.ignored_by,
+        }
     }
 }
 
@@ -331,31 +407,29 @@ fn to_item(
         _ => None,
     };
     let shown_version = f.version.as_deref().unwrap_or(&f.raw_version);
+    let id = format!(
+        "{anchor_file}:{}:{}:{shown_version}",
+        anchor_range.start.line,
+        f.product.as_deref().unwrap_or(&f.name)
+    );
     let mut item = InventoryItem {
-        id: String::new(),
+        id,
         detector: f.detector,
         ecosystem: f.ecosystem,
         name: f.name,
-        raw_version: f.raw_version.clone(),
-        version: f.version.clone(),
+        raw_version: f.raw_version,
+        version: f.version,
         source: f.source,
         context: f.context,
         file: f.file,
         range: f.range,
         anchor_file,
         anchor_range,
-        product: None,
-        product_label: None,
-        cycle: None,
-        release_date: None,
-        latest_patch: None,
-        tier: Tier::Unknown,
-        kind: None,
-        date: None,
-        days_until: None,
+        product: f.product,
+        product_label: product.map(|p| p.label.clone()),
         message: String::new(),
-        link: None,
-        latest: None,
+        link: product.map(|p| format!("https://endoflife.date/{}", p.name)),
+        matched: None,
         ignored_by: None,
     };
     match (product, release) {
@@ -366,15 +440,6 @@ fn to_item(
             } else {
                 latest_supported(product, today)
             };
-            item.id = format!(
-                "{}:{}:{}:{shown_version}",
-                item.anchor_file, item.anchor_range.start.line, product.name
-            );
-            item.product = Some(product.name.clone());
-            item.product_label = Some(product.label.clone());
-            item.cycle = Some(release.name.clone());
-            item.release_date = Some(release.release_date.clone());
-            item.latest_patch = release.latest.as_ref().map(|l| l.name.clone());
             item.message = format_message(&MessageInput {
                 product: &product.name,
                 cycle: &release.name,
@@ -384,28 +449,21 @@ fn to_item(
                 classification: &c,
                 latest,
             });
-            item.tier = c.tier;
-            item.kind = c.kind;
-            item.date = c.date;
-            item.days_until = c.days_until;
-            item.link = Some(format!("https://endoflife.date/{}", product.name));
-            item.latest = latest.map(|l| LatestCycle {
-                cycle: l.name.clone(),
-                eol_from: l.eol_from.clone(),
+            item.matched = Some(Matched {
+                tier: c.tier,
+                cycle: release.name.clone(),
+                release_date: release.release_date.clone(),
+                latest_patch: release.latest.as_ref().map(|l| l.name.clone()),
+                kind: c.kind,
+                date: c.date,
+                days_until: c.days_until,
+                latest: latest.map(|l| LatestCycle {
+                    cycle: l.name.clone(),
+                    eol_from: l.eol_from.clone(),
+                }),
             });
         }
         _ => {
-            item.id = format!(
-                "{}:{}:{}:{shown_version}",
-                item.anchor_file,
-                item.anchor_range.start.line,
-                f.product.as_deref().unwrap_or(&item.name)
-            );
-            item.product = f.product.clone();
-            if let Some(p) = product {
-                item.product_label = Some(p.label.clone());
-                item.link = Some(format!("https://endoflife.date/{}", p.name));
-            }
             item.message = unknown_message(
                 &item.name,
                 &item.raw_version,
@@ -425,7 +483,7 @@ fn to_item(
         &IgnoreKey {
             file: &item.anchor_file,
             product: item.product.as_deref(),
-            cycle: item.cycle.as_deref(),
+            cycle: item.cycle(),
         },
         &config.ignore,
         today,
