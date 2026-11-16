@@ -13,4 +13,5 @@ export const DETECTOR_PRODUCTS: string[] = [
   'amazon-elasticache-redis', 'amazon-opensearch', 'amazon-elasticsearch', 'amazon-mq-activemq', 'amazon-mq-rabbitmq',
   'amazon-msk', 'amazon-glue', 'amazon-linux', 'azure-kubernetes-service', 'azure-database-for-postgresql',
   'azure-database-for-mysql', 'microsoft-build-of-openjdk',
+  'ansible', 'ansible-core',
 ];

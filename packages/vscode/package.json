@@ -92,6 +92,12 @@
     "workspaceContains:**/serverless.{yml,yaml}",
     "workspaceContains:**/template.{yml,yaml}",
     "workspaceContains:**/*.template.{yml,yaml}",
+    "workspaceContains:**/playbooks/**/*.{yml,yaml}",
+    "workspaceContains:**/roles/*/{tasks,handlers}/**/*.{yml,yaml}",
+    "workspaceContains:**/site.{yml,yaml}",
+    "workspaceContains:**/playbook*.{yml,yaml}",
+    "workspaceContains:**/meta/runtime.{yml,yaml}",
+    "workspaceContains:**/*.{yml,yaml}",
     "workspaceContains:**/.eolrc.toml",
     "onView:eol.tree"
   ],

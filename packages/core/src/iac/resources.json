@@ -59,6 +59,28 @@
     "Azure/aks/azurerm": { "type": "azurerm_kubernetes_cluster", "inputs": { "kubernetes_version": ["kubernetes_version"], "support_plan": ["support_plan"] } },
     "Azure/avm-res-containerservice-managedcluster/azurerm": { "type": "azurerm_kubernetes_cluster", "inputs": { "kubernetes_version": ["kubernetes_version"], "support_plan": ["support_plan"] } }
   },
+  "ansible": {
+    "amazon.aws.rds_instance": [{ "attr": "engine_version", "by": "engine", "products": { "postgres": ["amazon-rds-postgresql", "major"], "mysql": ["amazon-rds-mysql", "asIs"], "mariadb": ["amazon-rds-mariadb", "majorMinor"] } }],
+    "amazon.aws.rds_cluster": [{ "attr": "engine_version", "by": "engine", "products": { "aurora-postgresql": ["amazon-aurora-postgresql", "major"], "aurora-mysql": ["amazon-aurora-mysql", "auroraMysql"], "postgres": ["amazon-rds-postgresql", "major"], "mysql": ["amazon-rds-mysql", "asIs"] } }],
+    "community.aws.eks_cluster": [{ "attr": "version", "product": "amazon-eks" }],
+    "community.aws.elasticache": [{ "attr": "cache_engine_version", "by": "engine", "byDefault": "redis", "products": { "redis": ["amazon-elasticache-redis", "major"] } }],
+    "community.aws.opensearch": [{ "attr": "version", "prefix": { "OpenSearch_": ["amazon-opensearch", "majorMinor"], "Elasticsearch_": ["amazon-elasticsearch", "majorMinor"] } }],
+    "community.aws.mq_broker": [{ "attr": "engine_version", "by": "engine_type", "products": { "activemq": ["amazon-mq-activemq", "majorMinor"], "rabbitmq": ["amazon-mq-rabbitmq", "majorMinor"] } }],
+    "community.aws.msk_cluster": [{ "attr": "version", "product": "amazon-msk", "normalise": "majorMinor" }],
+    "community.aws.glue_job": [{ "attr": "glue_version", "product": "amazon-glue" }],
+    "amazon.aws.lambda": [{ "attr": "runtime", "product": "aws-lambda" }],
+    "azure.azcollection.azure_rm_aks": [{ "attr": "kubernetes_version", "product": "azure-kubernetes-service", "normalise": "majorMinor" }],
+    "azure.azcollection.azure_rm_postgresqlflexibleserver": [{ "attr": "version", "product": "azure-database-for-postgresql", "normalise": "major" }],
+    "azure.azcollection.azure_rm_mysqlflexibleserver": [{ "attr": "version", "product": "azure-database-for-mysql", "normalise": "majorMinor" }],
+    "azure.azcollection.azure_rm_webapp": [
+      { "attr": "frameworks.python", "product": "python", "normalise": "appStack" },
+      { "attr": "frameworks.node", "product": "nodejs", "normalise": "appStack" },
+      { "attr": "frameworks.php", "product": "php", "normalise": "appStack" },
+      { "attr": "frameworks.java", "product": "microsoft-build-of-openjdk", "normalise": "appStack" },
+      { "attr": "frameworks.dotnetcore", "product": "dotnet", "normalise": "appStack" },
+      { "attr": "frameworks.ruby", "product": "ruby", "normalise": "appStack" }
+    ]
+  },
   "shared": {
     "appStack": [
       { "attr": "site_config.application_stack.python_version", "product": "python", "normalise": "appStack" },
