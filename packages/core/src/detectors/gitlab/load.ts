@@ -97,14 +97,12 @@ export function loadPipeline(rootPath: string, rootText: string, ctx: DetectCont
   };
 
   const locals = (raw: string, file: GlFile): string[] => {
-    if (/[*?[{]/.test(raw)) {
-      const found = expand(raw.replace(/^\/+/, ''), ctx);
-      if (found === undefined) warn(file.path, `include ${raw} uses a wildcard that cannot be listed; not scanned`);
-      return found ?? [];
-    }
     const p = normalize(raw);
     if (p === undefined) { warn(file.path, `include ${raw} resolves outside the repository; not scanned`); return []; }
-    return [p];
+    if (!/[*?[{]/.test(p)) return [p];
+    const found = expand(p, ctx);
+    if (found === undefined) warn(file.path, `include ${raw} uses a wildcard that cannot be listed; not scanned`);
+    return found ?? [];
   };
 
   const load = (path: string, src: string, passed: Map<string, string>, isRoot: boolean): MapVal | undefined => {

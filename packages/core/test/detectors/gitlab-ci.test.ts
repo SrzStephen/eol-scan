@@ -1,14 +1,16 @@
+import { posix } from 'node:path';
 import picomatch from 'picomatch';
 import { describe, expect, it } from 'vitest';
 import { allDetectors } from '../../src/detectors/index.js';
 
 const listDir = (files: Record<string, string>) => (dir: string): string[] => {
-  const pre = dir ? `${dir}/` : '';
+  const d = dir ? posix.normalize(dir).replace(/\/$/, '') : '';
+  const pre = d && d !== '.' ? `${d}/` : '';
   return [...new Set(Object.keys(files).filter(k => k.startsWith(pre)).map(k => k.slice(pre.length).split('/')[0]!))];
 };
 const run = (path: string, text: string, files: Record<string, string> = {}, warnings: string[] = []) =>
   allDetectors.filter(d => picomatch.isMatch(path, d.globs, { dot: true }))
-    .flatMap(d => d.detect({ path, text }, { readFile: p => files[p], listDir: listDir(files), warn: (file, message) => warnings.push(`${file}: ${message}`) }));
+    .flatMap(d => d.detect({ path, text }, { readFile: p => files[p] ?? (p.includes('..') && !p.startsWith('..') ? files[posix.normalize(p)] : undefined), listDir: listDir(files), warn: (file, message) => warnings.push(`${file}: ${message}`) }));
 /** Runs the root `.gitlab-ci.yml` of `files`. */
 const pipe = (files: Record<string, string>, warnings: string[] = [], path = '.gitlab-ci.yml') => run(path, files[path]!, files, warnings);
 const rows = (fs: { file: string; name: string; version?: string; range: { start: { line: number } } }[]) =>
@@ -107,6 +109,12 @@ describe('extends', () => {
     const f = pipe({ '.gitlab-ci.yml': '.base:\n  image: postgres:$V\na:\n  extends: .base\n  variables: { V: "13" }\nb:\n  extends: .base\n  variables: { V: "14" }\n' });
     expect(rows(f)).toEqual([['.gitlab-ci.yml', 'postgres', '13', 1], ['.gitlab-ci.yml', 'postgres', '14', 1]]);
   });
+  it('inherit: variables keeps only the listed globals, or none', () => {
+    const vars = 'variables:\n  A: "13"\n  B: "14"\n';
+    expect(rows(pipe({ '.gitlab-ci.yml': `${vars}j:\n  inherit:\n    variables: [B]\n  image: postgres:$B\nk:\n  inherit:\n    variables: [B]\n  image: mysql:$A\n` })))
+      .toEqual([['.gitlab-ci.yml', 'postgres', '14', 6]]);
+    expect(pipe({ '.gitlab-ci.yml': `${vars}j:\n  inherit:\n    variables: false\n  image: postgres:$A\n` })).toEqual([]);
+  });
   it('default image used by jobs without their own image', () => {
     const f = pipe({ '.gitlab-ci.yml': 'default:\n  image: node:16\na:\n  script: x\nb:\n  image: node:18\n' });
     expect(f.map(x => x.context)).toEqual(['.gitlab-ci.yml default image node:16 (used by a via default)', '.gitlab-ci.yml job "b" image node:18']);
@@ -189,6 +197,15 @@ describe('includes', () => {
     const f = pipe({ '.gitlab-ci.yml': 'include:\n  - local: ../../x.yml\n', '../../x.yml': 'x:\n  image: node:16\n' }, w);
     expect(f).toEqual([]);
     expect(w).toEqual(['.gitlab-ci.yml: include ../../x.yml resolves outside the repository; not scanned']);
+  });
+  it('wildcard includes escaping the repository are refused with a warning', () => {
+    const w: string[] = [];
+    expect(pipe({ '.gitlab-ci.yml': "include:\n  - local: '../*.yml'\n" }, w)).toEqual([]);
+    expect(w).toEqual(['.gitlab-ci.yml: include ../*.yml resolves outside the repository; not scanned']);
+  });
+  it('wildcard and plain includes of the same file load it once', () => {
+    const f = pipe({ '.gitlab-ci.yml': "include:\n  - local: ci/a.yml\n  - local: 'ci/../ci/*.yml'\n  - local: ci/../ci/a.yml\n", 'ci/a.yml': 'a:\n  image: node:16\n' });
+    expect(rows(f)).toEqual([['ci/a.yml', 'node', '16', 1]]);
   });
   it('a parse error in an included file is a warning; the rest is scanned', () => {
     const w: string[] = [];

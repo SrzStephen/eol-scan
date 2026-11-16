@@ -143,8 +143,9 @@ function detect(path: string, src: string, ctx: DetectContext): Finding[] {
   const def = pl.deref(loaded.top.m.get('default'), topRefs, 0);
   const defaults = (k: string): Val | undefined =>
     (def?.t === 'map' ? def.m.get(k) : undefined) ?? pl.deref(loaded.top.m.get(k), topRefs, 0);
-  const jobEnv = (job: Val, inheritVars: boolean): Map<string, string> =>
-    expandAll(vars(job.t === 'map' ? job.m.get('variables') : undefined, inheritVars ? global : new Map()));
+  /** Job variables over the inherited globals (`keep` filters which globals are inherited). */
+  const jobEnv = (job: Val, keep: (name: string) => boolean): Map<string, string> =>
+    expandAll(vars(job.t === 'map' ? job.m.get('variables') : undefined, new Map([...global].filter(([k]) => keep(k)))));
 
   for (const [name, v] of loaded.top.m) {
     if (name.startsWith('.') || RESERVED.has(name) || v.t !== 'map') continue;
@@ -159,7 +160,7 @@ function detect(path: string, src: string, ctx: DetectContext): Finding[] {
       if (x?.t === 'seq') return k !== undefined && x.items.some((i) => i.t === 'leaf' && i.value === k);
       return true;
     };
-    const env = jobEnv(job, inherits('variables'));
+    const env = jobEnv(job, (k) => inherits('variables', k));
     const use = (val: Val | undefined, kind: string): void => {
       const leaf = leafOf(val);
       if (!leaf) return;
@@ -184,7 +185,7 @@ function detect(path: string, src: string, ctx: DetectContext): Finding[] {
     if (!list) {
       // Nothing uses it (a hidden template, an overridden job, an unused default): evaluate where it is written.
       const r = w.owner.kind === 'job' ? pl.resolve(w.owner.name) : undefined;
-      list = [{ job: '', via: '', ref: expand(w.value, r ? jobEnv(r.val, true) : expandAll(global)) }];
+      list = [{ job: '', via: '', ref: expand(w.value, r ? jobEnv(r.val, () => true) : expandAll(global)) }];
     }
     const byRef = new Map<string, Use[]>();
     for (const u of list) byRef.set(u.ref, [...(byRef.get(u.ref) ?? []), u]);

@@ -152,6 +152,22 @@ export async function scan(opts: ScanOptions): Promise<ScanResult> {
     return item;
   });
 
+  // Ids name the anchor line, not the column: distinct findings sharing an id (same line, product and version)
+  // get the anchor's start character appended, so ids stay unique while the common case keeps its plain id.
+  const byId = new Map<string, InventoryItem[]>();
+  for (const i of items) byId.set(i.id, [...(byId.get(i.id) ?? []), i]);
+  const taken = new Set(items.map((i) => i.id));
+  for (const [id, group] of byId) {
+    if (group.length < 2) continue;
+    taken.delete(id);
+    for (const i of group) {
+      let next = `${id}:${i.anchorRange.start.character}`;
+      for (let n = 2; taken.has(next); n++) next = `${id}:${i.anchorRange.start.character}#${n}`;
+      taken.add(next);
+      i.id = next;
+    }
+  }
+
   const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
   items.sort((a, b) =>
     cmp(a.anchorFile, b.anchorFile) || a.anchorRange.start.line - b.anchorRange.start.line

@@ -144,6 +144,23 @@ describe('scan', () => {
       { file: 'Dockerfile', product: 'nodejs', version: '18', source: 'image' }]);
     expect(r.items.map(i => i.id)).toEqual(['Dockerfile:0:nodejs:16', 'Dockerfile:0:nodejs:18']);
   });
+  it('distinct findings on one line with the same product and version get unique ids', async () => {
+    const at = (c: number) => ({ start: { line: 0, character: c }, end: { line: 0, character: c + 4 } });
+    const r = await run([
+      { file: 'Dockerfile', product: 'nodejs', version: '16', source: 'image', range: at(2) },
+      { file: 'Dockerfile', product: 'nodejs', version: '16', source: 'image', range: at(10) },
+      { file: 'Dockerfile', product: 'nodejs', version: '18', source: 'image', range: at(20) }]);
+    expect(r.items.map(i => i.id)).toEqual(['Dockerfile:0:nodejs:16:2', 'Dockerfile:0:nodejs:16:10', 'Dockerfile:0:nodejs:18']);
+  });
+  it('gitlab flow-style includes on one line keep both hints with unique ids', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'eol-gl-'));
+    writeFileSync(join(root, '.gitlab-ci.yml'), 'include: [{project: a, file: x.yml}, {project: a, file: y.yml}]\nj:\n  services: [postgres:13, postgres:13]\n');
+    const r = await scan({ root, config: DEFAULT_CONFIG, catalog: cat, today: T });
+    const ids = r.items.map(i => i.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(r.items.filter(i => i.name === 'gitlab include')).toHaveLength(2);
+    expect(r.items.filter(i => i.name === 'postgres')).toHaveLength(2);
+  });
   it('readFile refuses paths outside the root', async () => {
     const outer = mkdtempSync(join(tmpdir(), 'eol-outer-'));
     const root = join(outer, 'root');
