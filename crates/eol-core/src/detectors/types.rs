@@ -1,25 +1,29 @@
-//! Port of `detectors/types.ts`.
+//! The detector interface: input files, findings and errors.
+
+use std::rc::Rc;
 
 use serde::{Deserialize, Serialize};
 
 use crate::types::{Ecosystem, Range, Source};
 
+/// A file handed to a detector. `text` is shared with the engine's file cache, so passing a large
+/// lockfile around never copies it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SourceFile {
     pub path: String,
-    pub text: String,
+    pub text: Rc<str>,
 }
 
 /// Read access to other files of the scanned tree (workspace-relative path).
 pub trait DetectContext {
-    fn read_file(&self, rel_path: &str) -> Option<String>;
+    fn read_file(&self, rel_path: &str) -> Option<Rc<str>>;
 }
 
 /// A [`DetectContext`] that has no other files.
 pub struct NoContext;
 
 impl DetectContext for NoContext {
-    fn read_file(&self, _rel_path: &str) -> Option<String> {
+    fn read_file(&self, _rel_path: &str) -> Option<Rc<str>> {
         None
     }
 }

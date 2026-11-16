@@ -9,8 +9,10 @@ use serde_json::Value;
 struct Dir(PathBuf);
 
 impl DetectContext for Dir {
-    fn read_file(&self, rel: &str) -> Option<String> {
-        std::fs::read_to_string(self.0.join(rel)).ok()
+    fn read_file(&self, rel: &str) -> Option<std::rc::Rc<str>> {
+        std::fs::read_to_string(self.0.join(rel))
+            .ok()
+            .map(Into::into)
     }
 }
 
@@ -37,7 +39,9 @@ fn js_lock_lock_finding_matches_golden_with_anchor() {
     let ctx = Dir(root.clone());
     let file = SourceFile {
         path: "package-lock.json".into(),
-        text: std::fs::read_to_string(root.join("package-lock.json")).unwrap(),
+        text: std::fs::read_to_string(root.join("package-lock.json"))
+            .unwrap()
+            .into(),
     };
     let detectors = all_detectors();
     let d = detectors.iter().find(|d| d.id() == "package-lock").unwrap();
@@ -76,8 +80,8 @@ const BOUND: std::time::Duration = std::time::Duration::from_secs(60);
 struct Mem(std::collections::HashMap<String, String>);
 
 impl DetectContext for Mem {
-    fn read_file(&self, rel: &str) -> Option<String> {
-        self.0.get(rel).cloned()
+    fn read_file(&self, rel: &str) -> Option<std::rc::Rc<str>> {
+        self.0.get(rel).map(|t| t.as_str().into())
     }
 }
 
@@ -103,7 +107,7 @@ fn timed(id: &str, path: &str, text: String, siblings: &[(&str, String)]) -> usi
         .collect());
     let file = SourceFile {
         path: path.into(),
-        text,
+        text: text.into(),
     };
     let detectors = all_detectors();
     let d = detectors.iter().find(|d| d.id() == id).unwrap();

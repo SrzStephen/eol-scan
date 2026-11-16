@@ -9,8 +9,10 @@ use serde_json::Value;
 struct Dir(PathBuf);
 
 impl DetectContext for Dir {
-    fn read_file(&self, rel: &str) -> Option<String> {
-        std::fs::read_to_string(self.0.join(rel)).ok()
+    fn read_file(&self, rel: &str) -> Option<std::rc::Rc<str>> {
+        std::fs::read_to_string(self.0.join(rel))
+            .ok()
+            .map(Into::into)
     }
 }
 
@@ -80,7 +82,7 @@ fn check_repo(repo: &str) {
         let text = std::fs::read_to_string(root.join(&path)).unwrap();
         let file = SourceFile {
             path: path.clone(),
-            text,
+            text: text.into(),
         };
         for d in default_registry().matching(&path) {
             for f in d.detect(&file, &ctx).unwrap() {
@@ -180,7 +182,7 @@ fn hostile_inputs_never_panic_on_any_detector() {
             for text in &inputs {
                 let file = SourceFile {
                     path: example.to_string(),
-                    text: text.clone(),
+                    text: text.as_str().into(),
                 };
                 let _ = d.detect(&file, &ctx);
             }

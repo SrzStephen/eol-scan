@@ -121,8 +121,8 @@ pub(crate) mod testutil {
     pub struct Files(pub HashMap<String, String>);
 
     impl DetectContext for Files {
-        fn read_file(&self, p: &str) -> Option<String> {
-            self.0.get(p).cloned()
+        fn read_file(&self, p: &str) -> Option<std::rc::Rc<str>> {
+            self.0.get(p).map(|t| t.as_str().into())
         }
     }
 

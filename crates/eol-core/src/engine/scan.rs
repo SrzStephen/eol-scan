@@ -172,7 +172,7 @@ pub struct ScanOptions<'a> {
 }
 
 enum Loaded {
-    Text(String),
+    Text(Rc<str>),
     Unreadable,
     /// Contains a NUL byte: skipped silently.
     Binary,
@@ -197,7 +197,7 @@ impl Files<'_> {
             Err(_) => Loaded::Unreadable,
             Ok(t) if t.contains('\0') => Loaded::Binary,
             Ok(t) if t.len() > MAX_FILE_BYTES => Loaded::TooLarge,
-            Ok(t) => Loaded::Text(t),
+            Ok(t) => Loaded::Text(t.into()),
         });
         self.cache.borrow_mut().insert(rel.to_string(), l.clone());
         l
@@ -205,7 +205,7 @@ impl Files<'_> {
 }
 
 impl DetectContext for Files<'_> {
-    fn read_file(&self, rel: &str) -> Option<String> {
+    fn read_file(&self, rel: &str) -> Option<Rc<str>> {
         match &*self.get(rel) {
             Loaded::Text(t) => Some(t.clone()),
             _ => None,
