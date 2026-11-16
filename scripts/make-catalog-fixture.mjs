@@ -6,7 +6,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 const KEEP = new Set(`nodejs python ruby go rust dotnet eclipse-temurin amazon-corretto azul-zulu dotnetfx ubuntu debian alpine-linux postgresql mysql redis nginx angular vue electron nextjs nuxt react django rails laravel symfony spring-boot php terraform aws-lambda amazon-rds-postgresql amazon-rds-mysql amazon-eks github-actions-runner-images macos windows-server
 amazon-rds-mariadb amazon-aurora-postgresql amazon-aurora-mysql amazon-documentdb amazon-neptune amazon-elasticache-redis amazon-opensearch amazon-elasticsearch amazon-mq-activemq amazon-mq-rabbitmq amazon-msk amazon-glue amazon-linux amazon-cdk
 azure-kubernetes-service azure-database-for-postgresql azure-database-for-mysql microsoft-build-of-openjdk bellsoft-liberica sapmachine ibm-semeru-runtime oracle-jdk graalvm-ce alibaba-dragonwell
-claude openai-api-models gitlab gitlab-runner gradle apache-maven bazel pnpm yarn kotlin scala elixir erlang perl powershell opentofu ansible ansible-core cert-manager argo-cd istio`.split(/\s+/));
+claude openai-api-models gitlab gitlab-runner lua julia ghc gleam gradle apache-maven bazel pnpm yarn kotlin scala elixir erlang perl powershell opentofu ansible ansible-core cert-manager argo-cd istio`.split(/\s+/));
 
 const out = process.argv[2];
 const append = process.argv.includes('--append');

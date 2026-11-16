@@ -5,7 +5,8 @@
     "java": "eclipse-temurin", "temurin": "eclipse-temurin", "php": "php", "terraform": "terraform",
     "kotlin": "kotlin", "scala": "scala", "elixir": "elixir", "erlang": "erlang", "perl": "perl", "powershell": "powershell",
     "gradle": "gradle", "maven": "apache-maven", "bazel": "bazel", "pnpm": "pnpm", "yarn": "yarn",
-    "opentofu": "opentofu", "ansible": "ansible"
+    "opentofu": "opentofu", "ansible": "ansible",
+    "lua": "lua", "julia": "julia", "ghc": "ghc", "gleam": "gleam"
   },
   "docker": {
     "node": "nodejs", "python": "python", "golang": "go", "postgres": "postgresql",

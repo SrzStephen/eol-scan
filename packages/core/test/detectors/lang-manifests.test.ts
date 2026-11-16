@@ -53,3 +53,13 @@ it('cpanfile perl version formats', () => {
   expect(run('cpanfile', "requires 'perl', '5.8.8';")[0]).toMatchObject({ version: '5.8.8' });
   expect(run('cpanfile', "requires 'perl';")).toEqual([]);
 });
+it('#Requires accepts other flags before -Version', () => {
+  const t = '#Requires -PSEdition Core -Version 7\n';
+  const f = run('x.ps1', t);
+  expect(f).toEqual([expect.objectContaining({ product: 'powershell', version: '7' })]);
+  expect(slice(t, f[0]!)).toBe('7');
+});
+it('*.psd1 ignores commented PowerShellVersion', () => {
+  expect(run('m.psd1', "@{\n  # PowerShellVersion = '3.0'\n  PowerShellVersion = '5.1' # min\n}\n").map(f => [f.version, f.range.start.line])).toEqual([['5.1', 2]]);
+});
+it('mix.exs compound requirement uses the lower bound', () => expect(run('mix.exs', '  elixir: ">= 1.14.0 and < 2.0.0",')[0]).toMatchObject({ version: '1.14.0' }));

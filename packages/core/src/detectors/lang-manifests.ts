@@ -39,7 +39,7 @@ const powershell: Detector = {
   id: 'powershell', globs: ['**/*.ps1', '**/*.psm1', '**/*.psd1'], examples: ['build.ps1', 'scripts/mod.psm1', 'mod.psd1'],
   detect(file) {
     const name = baseName(file.path);
-    const re = name.endsWith('.psd1') ? /\bPowerShellVersion\s*=\s*(['"])(\d+(?:\.\d+)*)\1/gim : /^\s*#requires\s+-version\s+(\d+(?:\.\d+)*)/gim;
+    const re = name.endsWith('.psd1') ? /^[^#\r\n]*?\bPowerShellVersion\s*=\s*(['"])(\d+(?:\.\d+)*)\1/gim : /^\s*#requires\b[^\r\n]*?\s-version\s+(\d+(?:\.\d+)*)/gim;
     return [...file.text.matchAll(re)].map((m) => {
       const v = m[2] ?? m[1]!;
       return finding('powershell', file, 'powershell', v, v, m.index + m[0].lastIndexOf(v),

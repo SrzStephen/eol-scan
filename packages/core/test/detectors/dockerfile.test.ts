@@ -36,8 +36,8 @@ const resolved = (image: string) => run('Dockerfile', `FROM ${image}\n`).map(f =
 it.each([
   ['gitlab/gitlab-ce:19.5.5-ce.0', 'gitlab', '19.5'],
   ['gitlab/gitlab-ee:19.5.5-ee.0', 'gitlab', '19.5'],
-  ['gitlab/gitlab-runner:alpine-v18.2.0', 'gitlab-runner', '18.2'],
-  ['gitlab/gitlab-runner:v18.2.0', 'gitlab-runner', '18.2'],
+  ['gitlab/gitlab-runner:alpine-v17.3.0', 'gitlab-runner', '17.3'],
+  ['gitlab/gitlab-runner:v17.3.0', 'gitlab-runner', '17.3'],
   ['amazonlinux:2', 'amazon-linux', '2'],
   ['amazonlinux:2023', 'amazon-linux', '2023'],
   ['bellsoft/liberica-openjdk-debian:17.0.9', 'bellsoft-liberica', '17'],
@@ -52,8 +52,9 @@ it.each([
   ['ghcr.io/graalvm/jdk-community:21', 'graalvm-ce', '21'],
   ['alibabadragonwell/dragonwell:17', 'alibaba-dragonwell', '17'],
 ])('image %s -> %s %s', (image, product, cycle) => expect(resolved(image)[0]).toEqual([product, cycle]));
-it('gitlab-runner tags carry the numeric version (fixture has no 17.3 cycle)', () => {
+it('gitlab-runner tags carry the numeric version ', () => {
   expect(run('Dockerfile', 'FROM gitlab/gitlab-runner:alpine-v17.3.0\n')[0]).toMatchObject({ name: 'gitlab/gitlab-runner', version: '17.3.0' });
   expect(run('Dockerfile', 'FROM gitlab/gitlab-runner:v17.3.0\n')[0]).toMatchObject({ version: '17.3.0' });
   expect(run('Dockerfile', 'FROM gitlab/gitlab-ee:19.5.5-ee.0\n')[0]).toMatchObject({ name: 'gitlab/gitlab-ee', version: '19.5.5' });
 });
+it('spec example gitlab-ee 19.5.5-ee.0 resolves to cycle 19.5', () => expect(resolved('gitlab/gitlab-ee:19.5.5-ee.0')[0]).toEqual(['gitlab', '19.5']));
