@@ -50,6 +50,63 @@ pub struct InventoryPayload {
     pub catalog: CatalogInfo,
 }
 
+/// The parts of incoming LSP params the server reads. Unknown fields are ignored.
+pub mod params {
+    use serde::Deserialize;
+
+    #[derive(Debug, Deserialize)]
+    pub struct WorkspaceFolder {
+        pub uri: String,
+        #[serde(default)]
+        pub name: String,
+    }
+
+    #[derive(Debug, Default, Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    pub struct Initialize {
+        pub root_uri: Option<String>,
+        pub workspace_folders: Option<Vec<WorkspaceFolder>>,
+    }
+
+    #[derive(Debug, Deserialize)]
+    pub struct FileEvent {
+        pub uri: String,
+    }
+
+    #[derive(Debug, Default, Deserialize)]
+    pub struct DidChangeWatchedFiles {
+        #[serde(default)]
+        pub changes: Vec<FileEvent>,
+    }
+
+    #[derive(Debug, Default, Deserialize)]
+    pub struct WorkspaceFoldersChange {
+        #[serde(default)]
+        pub added: Vec<WorkspaceFolder>,
+        #[serde(default)]
+        pub removed: Vec<WorkspaceFolder>,
+    }
+
+    #[derive(Debug, Default, Deserialize)]
+    pub struct DidChangeWorkspaceFolders {
+        #[serde(default)]
+        pub event: WorkspaceFoldersChange,
+    }
+
+    #[derive(Debug, Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    pub struct ExecuteCommand {
+        pub command: String,
+        #[serde(default)]
+        pub arguments: Vec<serde_json::Value>,
+    }
+
+    /// `params` as `T`; `None` when they do not have its shape.
+    pub fn parse<T: serde::de::DeserializeOwned>(params: &serde_json::Value) -> Option<T> {
+        T::deserialize(params).ok()
+    }
+}
+
 /// Argument of `eol.server.addIgnore`.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

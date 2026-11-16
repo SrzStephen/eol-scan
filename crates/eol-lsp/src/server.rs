@@ -26,7 +26,7 @@ use crate::code_actions::code_actions_for;
 use crate::commands::execute_add_ignore;
 use crate::diagnostics::UriMap;
 use crate::protocol::{
-    commands, message_type, AddIgnoreArgs, CatalogInfo, DisplaySettings, FolderInventory,
+    commands, message_type, params, AddIgnoreArgs, CatalogInfo, DisplaySettings, FolderInventory,
     InventoryPayload, SeverityOverride, INVENTORY_CHANGED, INVENTORY_REQUEST,
 };
 use crate::uri::file_uri_to_path;
@@ -445,19 +445,18 @@ impl Inner {
         st.watch_dynamic = params
             .pointer("/capabilities/workspace/didChangeWatchedFiles/dynamicRegistration")
             == Some(&Value::Bool(true));
-        let folders = params
-            .get("workspaceFolders")
-            .and_then(Value::as_array)
-            .filter(|a| !a.is_empty());
-        if let Some(folders) = folders {
-            for f in folders {
-                if let (Some(u), Some(n)) = (f["uri"].as_str(), f["name"].as_str()) {
-                    Self::add_folder(&mut st, u, n);
+        let p: params::Initialize = params::parse(params).unwrap_or_default();
+        match (p.workspace_folders.filter(|f| !f.is_empty()), p.root_uri) {
+            (Some(folders), _) => {
+                for f in folders {
+                    Self::add_folder(&mut st, &f.uri, &f.name);
                 }
             }
-        } else if let Some(root) = params.get("rootUri").and_then(Value::as_str) {
-            let name = root.rsplit('/').next().unwrap_or("root");
-            Self::add_folder(&mut st, root, name);
+            (None, Some(root)) => {
+                let name = root.rsplit('/').next().unwrap_or("root");
+                Self::add_folder(&mut st, &root, name);
+            }
+            (None, None) => {}
         }
         json!({ "capabilities": {
             "textDocumentSync": 0,
@@ -577,8 +576,11 @@ impl Inner {
     }
 
     async fn execute_command(self: &Rc<Self>, params: &Value) -> Result<Value, ResponseError> {
-        let command = params.get("command").and_then(Value::as_str).unwrap_or("");
-        let arg0 = params.pointer("/arguments/0");
+        let p: Option<params::ExecuteCommand> = params::parse(params);
+        let (command, arg0) = match &p {
+            Some(p) => (p.command.as_str(), p.arguments.first()),
+            None => ("", None),
+        };
         match command {
             commands::REFRESH => {
                 self.load_cat(true).await;
@@ -590,42 +592,13 @@ impl Inner {
                 Ok(Value::Null)
             }
             commands::ADD_IGNORE => {
-                let a = arg0.filter(|a| a.is_object());
-                let s = |k: &str| {
-                    a.and_then(|a| a.get(k))
-                        .and_then(Value::as_str)
-                        .map(String::from)
-                };
-                let folder_uri = s("folderUri").filter(|u| !u.is_empty()).ok_or_else(|| {
-                    invalid_params("eol.server.addIgnore requires a folderUri argument")
-                })?;
-                let args = AddIgnoreArgs {
-                    folder_uri,
-                    product: s("product"),
-                    cycle: s("cycle"),
-                    file: s("file"),
-                    until: s("until"),
-                    reason: s("reason"),
-                };
-                let path = execute_add_ignore(&args, &*self.host, &*self.deps.write_file)
-                    .map_err(|e| internal_error("workspace/executeCommand", &e))?;
-                let target = {
-                    let st = self.st.borrow();
-                    let want = trim_trailing_slashes_uri(&args.folder_uri);
-                    st.folders
-                        .iter()
-                        .find(|f| f.uri == args.folder_uri)
-                        .or_else(|| {
-                            st.folders
-                                .iter()
-                                .find(|f| trim_trailing_slashes_uri(&f.uri) == want)
-                        })
-                        .map(|f| f.uri.clone())
-                };
-                if let Some(u) = target {
-                    self.refresh(&[u]);
-                }
-                Ok(json!(path))
+                let args = arg0
+                    .and_then(params::parse::<AddIgnoreArgs>)
+                    .filter(|a| !a.folder_uri.is_empty())
+                    .ok_or_else(|| {
+                        invalid_params("eol.server.addIgnore requires a folderUri argument")
+                    })?;
+                self.add_ignore(&args).map(Value::from)
             }
             commands::OPEN_URL => {
                 let url = arg0
@@ -649,6 +622,29 @@ impl Inner {
         }
     }
 
+    /// Append the ignore rule, then rescan the folder it belongs to; returns the config path.
+    fn add_ignore(&self, args: &AddIgnoreArgs) -> Result<String, ResponseError> {
+        let path = execute_add_ignore(args, &*self.host, &*self.deps.write_file)
+            .map_err(|e| internal_error("workspace/executeCommand", &e))?;
+        let target = {
+            let st = self.st.borrow();
+            let want = trim_trailing_slashes_uri(&args.folder_uri);
+            st.folders
+                .iter()
+                .find(|f| f.uri == args.folder_uri)
+                .or_else(|| {
+                    st.folders
+                        .iter()
+                        .find(|f| trim_trailing_slashes_uri(&f.uri) == want)
+                })
+                .map(|f| f.uri.clone())
+        };
+        if let Some(u) = target {
+            self.refresh(&[u]);
+        }
+        Ok(path)
+    }
+
     fn on_notification(self: &Rc<Self>, n: Notification) {
         let p = &n.params;
         match n.method.as_str() {
@@ -657,95 +653,82 @@ impl Inner {
                 self.spawn(me.initialized());
             }
             "workspace/didChangeWatchedFiles" => {
-                let changes = p
-                    .get("changes")
-                    .and_then(Value::as_array)
-                    .cloned()
-                    .unwrap_or_default();
-                // One debounce timer per affected folder, however many changes the batch holds.
-                let folders = self.folder_uris();
-                let prefixes: Vec<String> = folders
-                    .iter()
-                    .map(|f| format!("{}/", f.trim_end_matches('/')))
-                    .collect();
-                let mut hit = vec![false; folders.len()];
-                for c in changes {
-                    let Some(u) = c.get("uri").and_then(Value::as_str) else {
-                        continue;
-                    };
-                    for (i, p) in prefixes.iter().enumerate() {
-                        hit[i] |= u.starts_with(p.as_str());
-                    }
-                }
-                for (f, _) in folders.iter().zip(hit).filter(|(_, h)| *h) {
-                    self.schedule(f);
-                }
+                self.did_change_watched_files(params::parse(p).unwrap_or_default())
             }
-            "workspace/didChangeConfiguration" => {
-                let Some(eol) = p.pointer("/settings/eol").filter(|s| s.is_object()) else {
-                    return;
-                };
-                {
-                    let mut st = self.st.borrow_mut();
-                    let new = DisplaySettings::from_json(eol);
-                    if eol.get("offline").is_some() {
-                        st.display.offline = new.offline;
-                    }
-                    match (eol.get("severity"), new.severity) {
-                        (Some(_), Some(s)) => {
-                            let mut merged = st.display.severity.unwrap_or_default();
-                            merged.red = s.red.or(merged.red);
-                            merged.yellow = s.yellow.or(merged.yellow);
-                            merged.orange = s.orange.or(merged.orange);
-                            st.display.severity = Some(merged);
-                        }
-                        (Some(_), None) => st.display.severity = None,
-                        (None, _) => {}
-                    }
-                }
-                self.publish_all();
-            }
+            "workspace/didChangeConfiguration" => self.did_change_configuration(p),
             "workspace/didChangeWorkspaceFolders" => {
-                let list = |k: &str| -> Vec<(String, String)> {
-                    p.pointer(&format!("/event/{k}"))
-                        .and_then(Value::as_array)
-                        .into_iter()
-                        .flatten()
-                        .filter_map(|f| {
-                            Some((
-                                f["uri"].as_str()?.to_string(),
-                                f["name"].as_str().unwrap_or("").to_string(),
-                            ))
-                        })
-                        .collect()
-                };
-                for (u, _) in list("removed") {
-                    let cleared = {
-                        let mut st = self.st.borrow_mut();
-                        st.folders.iter().position(|f| f.uri == u).map(|i| {
-                            let mut f = st.folders.remove(i);
-                            f.debounce_gen += 1;
-                            clear_folder(&mut f)
-                        })
-                    };
-                    if let Some(map) = cleared {
-                        self.publish(map);
-                    }
-                }
-                let added: Vec<String> = {
-                    let mut st = self.st.borrow_mut();
-                    list("added")
-                        .into_iter()
-                        .map(|(u, name)| {
-                            Self::add_folder(&mut st, &u, &name);
-                            u
-                        })
-                        .collect()
-                };
-                self.refresh(&added);
+                self.did_change_workspace_folders(params::parse(p).unwrap_or_default())
             }
             _ => {}
         }
+    }
+
+    /// One debounce timer per affected folder, however many changes the batch holds.
+    fn did_change_watched_files(self: &Rc<Self>, p: params::DidChangeWatchedFiles) {
+        for folder in self.folder_uris() {
+            let prefix = format!("{}/", folder.trim_end_matches('/'));
+            if p.changes.iter().any(|c| c.uri.starts_with(&prefix)) {
+                self.schedule(&folder);
+            }
+        }
+    }
+
+    /// Settings under `eol`: a key that is present replaces (or, for `severity`, merges into)
+    /// the current value; an absent key leaves it alone.
+    fn did_change_configuration(&self, p: &Value) {
+        let Some(eol) = p.pointer("/settings/eol").filter(|s| s.is_object()) else {
+            return;
+        };
+        {
+            let mut st = self.st.borrow_mut();
+            let new = DisplaySettings::from_json(eol);
+            if eol.get("offline").is_some() {
+                st.display.offline = new.offline;
+            }
+            match (eol.get("severity"), new.severity) {
+                (Some(_), Some(s)) => {
+                    let mut merged = st.display.severity.unwrap_or_default();
+                    merged.red = s.red.or(merged.red);
+                    merged.yellow = s.yellow.or(merged.yellow);
+                    merged.orange = s.orange.or(merged.orange);
+                    st.display.severity = Some(merged);
+                }
+                (Some(_), None) => st.display.severity = None,
+                (None, _) => {}
+            }
+        }
+        self.publish_all();
+    }
+
+    fn did_change_workspace_folders(&self, p: params::DidChangeWorkspaceFolders) {
+        for removed in p.event.removed {
+            let cleared = {
+                let mut st = self.st.borrow_mut();
+                st.folders
+                    .iter()
+                    .position(|f| f.uri == removed.uri)
+                    .map(|i| {
+                        let mut f = st.folders.remove(i);
+                        f.debounce_gen += 1;
+                        clear_folder(&mut f)
+                    })
+            };
+            if let Some(map) = cleared {
+                self.publish(map);
+            }
+        }
+        let added: Vec<String> = {
+            let mut st = self.st.borrow_mut();
+            p.event
+                .added
+                .into_iter()
+                .map(|f| {
+                    Self::add_folder(&mut st, &f.uri, &f.name);
+                    f.uri
+                })
+                .collect()
+        };
+        self.refresh(&added);
     }
 }
 
