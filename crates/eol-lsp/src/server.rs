@@ -1,4 +1,4 @@
-//! Port of `packages/cli/src/lsp/server.ts`: a transport-agnostic LSP server.
+//! A transport-agnostic LSP server.
 //!
 //! [`Server::handle`] takes one incoming message at a time (`&self`, interior `RefCell` state) and
 //! emits outgoing messages through the [`Output`] callback. Work that waits (catalog loads, timers,
@@ -13,13 +13,13 @@ use std::collections::HashMap;
 use std::future::Future;
 use std::pin::Pin;
 use std::rc::Rc;
-use std::task::{Context, Poll, Waker};
 
 use eol_core::catalog::Catalog;
 pub use eol_core::catalog_cache::{CatalogLoad, CatalogRequest};
 use eol_core::config::default_config;
 use eol_core::host::Host;
-use lsp_server::{Message, Notification, Request, RequestId, Response, ResponseError};
+use futures_channel::oneshot;
+use lsp_server::{ErrorCode, Message, Notification, Request, RequestId, Response, ResponseError};
 use serde_json::{json, Value};
 
 use crate::code_actions::code_actions_for;
@@ -80,26 +80,6 @@ pub enum Flow {
 }
 
 #[derive(Default)]
-struct Slot {
-    value: RefCell<Option<Response>>,
-    waker: RefCell<Option<Waker>>,
-}
-
-/// The client's response to a server-to-client request.
-struct Reply(Rc<Slot>);
-
-impl Future for Reply {
-    type Output = Response;
-    fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Response> {
-        if let Some(r) = self.0.value.borrow_mut().take() {
-            return Poll::Ready(r);
-        }
-        *self.0.waker.borrow_mut() = Some(cx.waker().clone());
-        Poll::Pending
-    }
-}
-
-#[derive(Default)]
 struct State {
     folders: Vec<FolderState>,
     display: DisplaySettings,
@@ -112,7 +92,8 @@ struct State {
     /// The `exit` notification was received.
     exited: bool,
     next_id: i32,
-    pending: HashMap<RequestId, Rc<Slot>>,
+    /// Server-to-client requests awaiting the client's response.
+    pending: HashMap<RequestId, oneshot::Sender<Response>>,
 }
 
 impl State {
@@ -136,21 +117,24 @@ pub struct Server {
     inner: Rc<Inner>,
 }
 
-fn internal_error(method: &str, message: &str) -> ResponseError {
-    // vscode-jsonrpc's reply for a handler that threw a plain Error.
+fn error(code: ErrorCode, message: impl Into<String>) -> ResponseError {
     ResponseError {
-        code: -32603,
-        message: format!("Request {method} failed with message: {message}"),
+        code: code as i32,
+        message: message.into(),
         data: None,
     }
 }
 
+fn internal_error(method: &str, message: &str) -> ResponseError {
+    // vscode-jsonrpc's wording for a handler that threw a plain Error.
+    error(
+        ErrorCode::InternalError,
+        format!("Request {method} failed with message: {message}"),
+    )
+}
+
 fn invalid_params(message: &str) -> ResponseError {
-    ResponseError {
-        code: -32602,
-        message: message.into(),
-        data: None,
-    }
+    error(ErrorCode::InvalidParams, message)
 }
 
 impl Server {
@@ -184,13 +168,9 @@ impl Server {
                 i.on_notification(n);
             }
             Message::Response(r) => {
-                let slot = i.st.borrow_mut().pending.remove(&r.id);
-                if let Some(slot) = slot {
-                    *slot.value.borrow_mut() = Some(r);
-                    let w = slot.waker.borrow_mut().take();
-                    if let Some(w) = w {
-                        w.wake();
-                    }
+                let waiting = i.st.borrow_mut().pending.remove(&r.id);
+                if let Some(tx) = waiting {
+                    let _ = tx.send(r);
                 }
             }
         }
@@ -256,33 +236,37 @@ impl Inner {
         let _ = self.send(Message::Response(resp));
     }
 
-    /// Send a server-to-client request; resolves with the client's response.
-    fn request(&self, method: &str, params: Value) -> Reply {
-        let slot = Rc::new(Slot::default());
+    /// Send a server-to-client request; resolves with the client's response, or an internal error
+    /// when the request could not be sent or the server stopped waiting for it.
+    fn request(&self, method: &str, params: Value) -> impl Future<Output = Response> + 'static {
+        let (tx, rx) = oneshot::channel();
         let id = {
             let mut st = self.st.borrow_mut();
             st.next_id += 1;
-            let id = RequestId::from(format!("eol-scan/{}", st.next_id));
-            st.pending.insert(id.clone(), slot.clone());
-            id
+            RequestId::from(format!("eol-scan/{}", st.next_id))
         };
-        if let Err(e) = self.send(Message::Request(Request::new(
+        self.st.borrow_mut().pending.insert(id.clone(), tx);
+        let sent = self.send(Message::Request(Request::new(
             id.clone(),
             method.into(),
             params,
-        ))) {
+        )));
+        if sent.is_err() {
             self.st.borrow_mut().pending.remove(&id);
-            *slot.value.borrow_mut() = Some(Response {
-                id,
-                result: None,
-                error: Some(ResponseError {
-                    code: -32603,
-                    message: e,
-                    data: None,
-                }),
-            });
         }
-        Reply(slot)
+        async move {
+            let failed = |message: String| Response {
+                id: id.clone(),
+                result: None,
+                error: Some(error(ErrorCode::InternalError, message)),
+            };
+            match sent {
+                Err(e) => failed(e),
+                Ok(()) => rx
+                    .await
+                    .unwrap_or_else(|_| failed("no response from the client".into())),
+            }
+        }
     }
 
     fn folder_uris(&self) -> Vec<String> {
@@ -544,11 +528,10 @@ impl Inner {
                 });
                 return;
             }
-            _ => Err(ResponseError {
-                code: -32601,
-                message: format!("Unhandled method {method}"),
-                data: None,
-            }),
+            _ => Err(error(
+                ErrorCode::MethodNotFound,
+                format!("Unhandled method {method}"),
+            )),
         };
         self.respond(id, result);
     }
@@ -659,11 +642,10 @@ impl Inner {
                     None => Ok(Value::Null),
                 }
             }
-            other => Err(ResponseError {
-                code: -32601,
-                message: format!("Unknown command: {other}"),
-                data: None,
-            }),
+            other => Err(error(
+                ErrorCode::MethodNotFound,
+                format!("Unknown command: {other}"),
+            )),
         }
     }
 

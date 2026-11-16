@@ -389,6 +389,7 @@ version = "0.1.0"
 dependencies = [
  "crossbeam-channel",
  "eol-core",
+ "futures-channel",
  "lsp-server",
  "serde",
  "serde_json",

@@ -9,6 +9,7 @@ rust-version.workspace = true
 eol-core = { path = "../eol-core" }
 # Only Message/Request/Response/Notification are used on wasm32; Connection is native-only.
 lsp-server = "=0.7.9"
+futures-channel = { version = "0.3.34", default-features = false, features = ["alloc"] }
 serde = { workspace = true }
 serde_json = { workspace = true }
 
