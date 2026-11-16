@@ -39,7 +39,7 @@ function make(d: string, file: SourceFile, product: string | undefined, name: st
 }
 
 /** Detector for files whose first meaningful line is a single version token. */
-function firstToken(id: string, names: string[], product: string,
+export function firstToken(id: string, names: string[], product: string,
   normalise: (tok: string) => string | undefined): Detector {
   return {
     id, globs: names.map((n) => `**/${n}`), examples: names,

@@ -34,3 +34,12 @@ it('gradle toolchain and sourceCompatibility', () => {
   const boot = run('build.gradle.kts', 'plugins { id("org.springframework.boot") version "2.7.18" }')[0];
   expect(boot).toMatchObject({ name: 'org.springframework.boot/spring-boot', version: '2.7.18', source: 'lock' });
 });
+
+it('gradle kotlin plugin versions map to kotlin', () => {
+  const kts = 'plugins {\n  kotlin("jvm") version "1.9.22"\n  id("org.jetbrains.kotlin.plugin.spring") version "1.9.22"\n}\n';
+  const f = run('build.gradle.kts', kts);
+  expect(f.map(x => [x.product, x.version, x.range.start.line, x.range.start.character])).toEqual([['kotlin', '1.9.22', 1, 25], ['kotlin', '1.9.22', 2, 52]]);
+  expect(f[0]).toMatchObject({ ecosystem: 'runtime', source: 'range', context: 'build.gradle.kts plugin kotlin("jvm") 1.9.22' });
+  expect(run('build.gradle', "plugins { id 'org.jetbrains.kotlin.jvm' version '1.8.0' }")[0]).toMatchObject({ product: 'kotlin', version: '1.8.0' });
+  expect(run('build.gradle.kts', '// kotlin("jvm") version "1.9.22"\n')).toEqual([]);
+});

@@ -32,3 +32,16 @@ it('peer/optional/dev-group dependency paths are not scanned', () => {
   expect(run('package.json', '{"peerDependencies":{"react":"^17.0.0"},"optionalDependencies":{"fsevents":"2.3.0"}}')).toEqual([]);
   expect(run('pyproject.toml', '[project.optional-dependencies]\ndev = ["pytest>=7.0"]\n[tool.poetry.group.dev.dependencies]\npytest = "^7.0"\n')).toEqual([]);
 });
+
+it('packageManager pnpm and yarn map to their products', () => {
+  const t = '{\n  "packageManager": "pnpm@8.15.0"\n}\n';
+  const f = run('package.json', t);
+  expect(f).toEqual([expect.objectContaining({ ecosystem: 'runtime', product: 'pnpm', name: 'pnpm', version: '8.15.0', rawVersion: '8.15.0', source: 'range', context: 'package.json packageManager pnpm@8.15.0' })]);
+  expect(f[0]!.range).toEqual({ start: { line: 1, character: 26 }, end: { line: 1, character: 32 } });
+  expect(run('package.json', '{"packageManager":"yarn@3.6.1+sha224.abc"}')[0]).toMatchObject({ product: 'yarn', version: '3.6.1', rawVersion: '3.6.1' });
+});
+it('packageManager npm, malformed and non-string values emit nothing', () => {
+  expect(run('package.json', '{"packageManager":"npm@10.2.0"}')).toEqual([]);
+  expect(run('package.json', '{"packageManager":"pnpm"}')).toEqual([]);
+  expect(run('package.json', '{"packageManager":7}')).toEqual([]);
+});

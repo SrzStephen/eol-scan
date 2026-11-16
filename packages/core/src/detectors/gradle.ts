@@ -21,6 +21,13 @@ export const gradleDetectors: Detector[] = [{
         file: file.path, range: rangeAt(file.text, start, start + m[1].length), context: `${file.path} plugin org.springframework.boot ${m[1]}`,
       });
     }
+    for (const m of text.matchAll(/\b(kotlin\s*\(\s*["']jvm["']\s*\)|id\s*\(?\s*["']org\.jetbrains\.kotlin\.[\w.-]+["']\s*\)?)\s*version\s*\(?\s*["']([^"']+)["']/g)) {
+      const start = m.index + m[0].lastIndexOf(m[2]!);
+      out.push({
+        detector: 'gradle', ecosystem: 'runtime', name: 'kotlin', product: 'kotlin', rawVersion: m[2]!, version: m[2]!, source: 'range',
+        file: file.path, range: rangeAt(file.text, start, start + m[2]!.length), context: `${file.path} plugin ${m[1]!.replace(/\s+/g, ' ')} ${m[2]}`,
+      });
+    }
     return out;
   },
 }];

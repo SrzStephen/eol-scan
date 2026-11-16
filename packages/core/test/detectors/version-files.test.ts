@@ -42,3 +42,15 @@ it('version-files CRLF', () => {
 });
 it('nested path matches', () => expect(run('apps/web/.nvmrc', '20\n')).toHaveLength(1));
 it('comments and blanks ignored', () => expect(run('.tool-versions', '# pinned\n\nnodejs 20\n')).toHaveLength(1));
+
+it.each([
+  ['kotlin', 'kotlin', '1.9.22'], ['scala', 'scala', '3.3.1'], ['elixir', 'elixir', '1.14.5'], ['erlang', 'erlang', '26.1.2'],
+  ['perl', 'perl', '5.38.2'], ['powershell', 'powershell', '7.4.0'], ['gradle', 'gradle', '8.5'], ['maven', 'apache-maven', '3.9.6'],
+  ['bazel', 'bazel', '7.0.2'], ['pnpm', 'pnpm', '8.15.0'], ['yarn', 'yarn', '1.22.19'], ['terraform', 'terraform', '1.5.7'],
+  ['opentofu', 'opentofu', '1.6.2'], ['ansible', 'ansible', '9.1.0'],
+])('.tool-versions %s -> %s', (tool, product, version) => {
+  expect(run('.tool-versions', `${tool} ${version}\n`)).toEqual([expect.objectContaining({ product, version })]);
+});
+it('mise.toml maps the new tools', () => {
+  expect(run('mise.toml', '[tools]\nkotlin = "1.9"\nmaven = "3.9.6"\nbazel = "7"\n').map(x => [x.product, x.version])).toEqual([['kotlin', '1.9'], ['apache-maven', '3.9.6'], ['bazel', '7']]);
+});

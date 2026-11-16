@@ -108,6 +108,11 @@
     "workspaceContains:**/mainTemplate.json",
     "workspaceContains:**/Chart.{yml,yaml}",
     "workspaceContains:**/kustomization.{yml,yaml}",
+    "workspaceContains:**/gradle/wrapper/gradle-wrapper.properties",
+    "workspaceContains:**/.mvn/wrapper/maven-wrapper.properties",
+    "workspaceContains:**/.bazelversion",
+    "workspaceContains:**/.terraform-version",
+    "workspaceContains:**/.opentofu-version",
     "workspaceContains:**/.eolrc.toml",
     "onView:eol.tree"
   ],

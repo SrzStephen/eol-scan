@@ -2,7 +2,10 @@
   "runtime": {
     "node": "nodejs", "nodejs": "nodejs", "python": "python", "ruby": "ruby",
     "go": "go", "golang": "go", "rust": "rust", "dotnet": "dotnet",
-    "java": "eclipse-temurin", "temurin": "eclipse-temurin", "php": "php", "terraform": "terraform"
+    "java": "eclipse-temurin", "temurin": "eclipse-temurin", "php": "php", "terraform": "terraform",
+    "kotlin": "kotlin", "scala": "scala", "elixir": "elixir", "erlang": "erlang", "perl": "perl", "powershell": "powershell",
+    "gradle": "gradle", "maven": "apache-maven", "bazel": "bazel", "pnpm": "pnpm", "yarn": "yarn",
+    "opentofu": "opentofu", "ansible": "ansible"
   },
   "docker": {
     "node": "nodejs", "python": "python", "golang": "go", "postgres": "postgresql",

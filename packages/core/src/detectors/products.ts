@@ -15,4 +15,5 @@ export const DETECTOR_PRODUCTS: string[] = [
   'azure-database-for-mysql', 'microsoft-build-of-openjdk',
   'ansible', 'ansible-core',
   'cert-manager', 'istio',
+  'kotlin', 'scala', 'elixir', 'erlang', 'perl', 'powershell', 'apache-maven', 'bazel', 'pnpm', 'yarn',
 ];
