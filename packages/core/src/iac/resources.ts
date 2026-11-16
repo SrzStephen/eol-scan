@@ -134,6 +134,16 @@ export function matchResource(format: IacFormat, type: string, get: Getter): Iac
   return hits;
 }
 
+export interface ModuleMapping { source: string; type: string; inputs: Record<string, string[]> }
+
+/** A well-known registry module, matched on its source with any registry host, `//subdir` and `?ref` removed. */
+export function terraformModule(source: string): ModuleMapping | undefined {
+  const s = source.replace(/^registry\.(?:terraform|opentofu)\.io\//, '').replace(/\/\/.*$/, '').replace(/\?.*$/, '');
+  const mods = (table as unknown as { terraformModules: Record<string, { type: string; inputs: Record<string, string[]> } | string> }).terraformModules;
+  const m = mods[s];
+  return m && typeof m !== 'string' ? { source: s, ...m } : undefined;
+}
+
 /** Every product id the table can produce (for DETECTOR_PRODUCTS checks). */
 export function tableProducts(): string[] {
   const out = new Set<string>(['python', 'nodejs', 'php', 'ruby', 'go', 'dotnet', 'amazon-corretto', 'amazon-linux']);
@@ -145,7 +155,7 @@ export function tableProducts(): string[] {
     }
   };
   for (const [k, fmt] of Object.entries(table as unknown as Record<string, Record<string, Rows>>)) {
-    if (k.startsWith('$')) continue;
+    if (k.startsWith('$') || k === 'terraformModules') continue;
     for (const rows of Object.values(fmt)) if (Array.isArray(rows)) visit(rows);
   }
   return [...out].sort();

@@ -48,6 +48,17 @@
     "azurerm_linux_function_app": "@appStack",
     "azurerm_windows_function_app": "@appStack"
   },
+  "terraformModules": {
+    "$comment": "Registry module source prefix -> the resource type it creates and which module inputs carry that resource's attributes (first input present wins).",
+    "terraform-aws-modules/eks/aws": { "type": "aws_eks_cluster", "inputs": { "version": ["cluster_version", "kubernetes_version"], "upgrade_policy": ["cluster_upgrade_policy", "upgrade_policy"] } },
+    "terraform-aws-modules/rds/aws": { "type": "aws_db_instance", "inputs": { "engine": ["engine"], "engine_version": ["engine_version"], "engine_lifecycle_support": ["engine_lifecycle_support"] } },
+    "terraform-aws-modules/rds-aurora/aws": { "type": "aws_rds_cluster", "inputs": { "engine": ["engine"], "engine_version": ["engine_version"], "engine_lifecycle_support": ["engine_lifecycle_support"] } },
+    "terraform-aws-modules/lambda/aws": { "type": "aws_lambda_function", "inputs": { "runtime": ["runtime"] } },
+    "terraform-aws-modules/elasticache/aws": { "type": "aws_elasticache_replication_group", "inputs": { "engine": ["engine"], "engine_version": ["engine_version"] } },
+    "terraform-aws-modules/msk-kafka-cluster/aws": { "type": "aws_msk_cluster", "inputs": { "kafka_version": ["kafka_version"] } },
+    "Azure/aks/azurerm": { "type": "azurerm_kubernetes_cluster", "inputs": { "kubernetes_version": ["kubernetes_version"], "support_plan": ["support_plan"] } },
+    "Azure/avm-res-containerservice-managedcluster/azurerm": { "type": "azurerm_kubernetes_cluster", "inputs": { "kubernetes_version": ["kubernetes_version"], "support_plan": ["support_plan"] } }
+  },
   "shared": {
     "appStack": [
       { "attr": "site_config.application_stack.python_version", "product": "python", "normalise": "appStack" },

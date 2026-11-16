@@ -27,13 +27,13 @@ it('terraform required_version, lambda runtime, rds engine_version, eks version'
   ].join('\n');
   const found = run('main.tf', tf);
   expect(found.map(f => [f.product, f.version, f.range.start.line])).toEqual([
-    ['terraform', '1.5.0', 1], ['aws-lambda', 'nodejs16.x', 4], ['amazon-rds-postgresql', '13.7', 8], ['amazon-eks', '1.28', 15]]);
-  expect(found.map(f => f.source)).toEqual(['range', 'iac', 'iac', 'iac']);
+    ['terraform', '1.5.0', 1], ['aws-lambda', 'nodejs16.x', 4], ['amazon-rds-postgresql', '13', 8], ['amazon-aurora-mysql', '3', 12], ['amazon-eks', '1.28', 15]]);
+  expect(found.map(f => f.source)).toEqual(['range', 'iac', 'iac', 'iac', 'iac']);
 });
 it('terraform ~> uses ruby semantics', () => expect(run('main.tf', 'terraform {\n  required_version = "~> 1.5"\n}\n').map(f => f.version)).toEqual(['1.5']));
 it('engine mysql → amazon-rds-mysql', () => {
   const tf = 'resource "aws_db_instance" "db" {\n  engine_version = "8.0.35"\n  engine = "mysql"\n}\n';
-  expect(run('main.tf', tf).map(f => [f.product, f.version, f.range.start.line])).toEqual([['amazon-rds-mysql', '8.0', 1]]);
+  expect(run('main.tf', tf).map(f => [f.product, f.version, f.range.start.line])).toEqual([['amazon-rds-mysql', '8.0.35', 1]]);
 });
 it('variables/interpolations are skipped', () => expect(run('main.tf', 'resource "aws_lambda_function" "f" {\n  runtime = var.rt\n}\n')).toEqual([]));
 it('interpolated strings are skipped', () => expect(run('main.tf', 'resource "aws_lambda_function" "f" {\n  runtime = "${var.rt}"\n}\n')).toEqual([]));

@@ -1,7 +1,11 @@
 import type { Ecosystem, ExtendedSupport, Range, Source } from '../types.js';
 
 export interface SourceFile { path: string; text: string }
-export interface DetectContext { readFile(relPath: string): string | undefined }
+export interface DetectContext {
+  readFile(relPath: string): string | undefined;
+  /** File names (not paths) directly inside a root-relative directory ('' is the root). */
+  listDir?(relDir: string): string[];
+}
 export interface Finding {
   detector: string; ecosystem: Ecosystem; name: string; product?: string;
   version?: string; rawVersion: string; source: Source;

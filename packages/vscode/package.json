@@ -85,6 +85,8 @@
     "workspaceContains:**/composer.lock",
     "workspaceContains:**/packages.lock.json",
     "workspaceContains:**/*.tf",
+    "workspaceContains:**/*.tf.json",
+    "workspaceContains:**/*.tofu",
     "workspaceContains:**/serverless.{yml,yaml}",
     "workspaceContains:**/template.{yml,yaml}",
     "workspaceContains:**/*.template.{yml,yaml}",

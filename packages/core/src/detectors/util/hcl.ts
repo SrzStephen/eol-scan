@@ -395,6 +395,12 @@ function jsonBody(src: string, obj: JVal, attrsOnly: boolean): HclBody {
   return { attrs, blocks };
 }
 
+/** Top-level entries of a JSON object as expressions (`*.tfvars.json`). */
+export function parseJsonAttrs(src: string): Map<string, HclExpr> {
+  const root = parseJsonPos(src);
+  return new Map(root.k === 'obj' ? root.entries!.map(([k, v]) => [k, jsonExpr(src, v)]) : []);
+}
+
 export function parseHclJson(src: string): HclBody {
   const root = parseJsonPos(src);
   const blocks: HclBlock[] = [];
