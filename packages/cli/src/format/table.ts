@@ -76,7 +76,7 @@ export function formatTable(result: ScanResult, opts: TableOptions): string {
     lines.push('');
   }
   lines.push(`${counts['red']} end of life · ${counts['eoss'] ? `${counts['eoss']} extended support only · ` : ''}${counts['yellow']} expiring soon · ${counts['orange']} active support ended · ${ignored.length} ignored (${noReason.length} without reason)`);
-  if (opts.hint && live.length > 0) lines.push(c.dim('Gate CI with --fail-on red · ignore inline with an eol-ignore comment'));
+  if (opts.hint && live.length > 0) lines.push(c.dim('Gate CI with --fail-on eoss · ignore inline with an eol-ignore comment'));
   if (opts.catalogWarning) lines.push(c.dim(`Note: ${opts.catalogWarning}`));
   return `${lines.join('\n')}\n`;
 }

@@ -10,8 +10,8 @@ Flags runtimes, tools and container images in your workspace that are past end o
 | --- | --- |
 | Red | End of life reached |
 | Purple (eoss) | Standard support ended; paid extended support remains |
-| Orange | Active support ended, security fixes only |
 | Yellow | Security support ends soon |
+| Orange | Active support ended, security fixes only |
 
 ## Get started
 

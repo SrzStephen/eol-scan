@@ -15,7 +15,7 @@ Findings fall into four tiers: red (end of life reached), eoss (standard support
 
 For products where endoflife.date tracks paid extended support, a release past standard support but still inside extended support is reported as `eoss` rather than red. The message names both dates. A pre-warning appears within `tiers.eoss.days` (default 90) of standard support ending.
 
-Behaviour change: these releases used to be red. `--fail-on red` therefore no longer fails on them; use `--fail-on eoss` (which also fails on red) to keep failing. Setting `tiers.eoss.enabled = false` restores the old behaviour, where they classify as red. Where the code opts out of extended support (`upgrade_policy { support_type = "STANDARD" }` on EKS, `engine_lifecycle_support = "open-source-rds-extended-support-disabled"` on RDS and Aurora, and an AKS cluster without `support_plan = "AKSLongTermSupport"`), an EOL release is red.
+Behaviour change: these releases used to be red. `--fail-on yellow` now includes eoss findings. `--fail-on red` therefore no longer fails on them; use `--fail-on eoss` (which also fails on red) to keep failing. Setting `tiers.eoss.enabled = false` restores the old behaviour, where they classify as red. Where the code opts out of extended support (`upgrade_policy { support_type = "STANDARD" }` on EKS, `engine_lifecycle_support = "open-source-rds-extended-support-disabled"` on RDS and Aurora, and an AKS cluster without `support_plan = "AKSLongTermSupport"`), an EOL release is red.
 
 ### Terraform state
 

@@ -61,10 +61,10 @@ Use `--fail-on` to make the hook exit non-zero when a finding reaches a given ur
 ```yaml
       - id: eol-scan
         # ...same fields as section 1...
-        args: [--fail-on=red]
+        args: [--fail-on=eoss]
 ```
 
-Urgency runs from most to least urgent: `red` (end of life reached), `yellow` (security support ends soon), `orange` (active support ended, security fixes only). `--fail-on=<level>` fails on that level and on every more urgent one, so `--fail-on=orange` fails on red, yellow and orange. `--fail-on=none` never fails; this is the default.
+Urgency runs from most to least urgent: `red` (end of life reached), `eoss` (standard support ended, paid extended support remains), `yellow` (security support ends soon), `orange` (active support ended, security fixes only). `--fail-on=<level>` fails on that level and on every more urgent one, so `--fail-on=orange` fails on red, eoss, yellow and orange. `--fail-on=none` never fails; this is the default. Use `--fail-on=eoss` to gate on end of life including extended support: `--fail-on=red` no longer fails on releases that are only on paid extended support (EKS, RDS, AKS and similar), because those are now `eoss`.
 
 The hook still sees only the staged files here, so version-file precedence applies only among them and a finding the editor suppresses (for example `engines.node` overridden by an unstaged `.nvmrc`) can fail the commit. Use the full-repository scan in section 3 to match the editor.
 
@@ -133,7 +133,7 @@ GitLab CI, failing on red findings and keeping the JSON report as an artifact:
 eol-scan:
   image: node:22
   script:
-    - npx eol-scan . --fail-on=red --format json --output eol.json
+    - npx eol-scan . --fail-on=eoss --format json --output eol.json
   artifacts:
     when: always
     paths:

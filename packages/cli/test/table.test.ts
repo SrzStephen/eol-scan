@@ -86,7 +86,7 @@ describe('formatTable', () => {
     expect(heads).toEqual(['e.yml', 'aaa', 'a1.yml', 'a4.yml', 'u.yml']);
   });
 
-  const HINT = 'Gate CI with --fail-on red · ignore inline with an eol-ignore comment';
+  const HINT = 'Gate CI with --fail-on eoss · ignore inline with an eol-ignore comment';
   it('appends the --fail-on / eol-ignore hint only when hint is true and findings exist', () => {
     expect(formatTable(sampleResult, { color: false })).not.toContain(HINT);
     const withHint = formatTable(sampleResult, { color: false, hint: true });

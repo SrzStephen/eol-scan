@@ -138,7 +138,7 @@ describe('runCli', () => {
   });
 
   describe('table hint', () => {
-    const HINT = 'Gate CI with --fail-on red';
+    const HINT = 'Gate CI with --fail-on eoss';
     it('shows on a TTY', async () => {
       await cli([...TODAY, repo('basic')], { isTTY: true });
       expect(out()).toContain(HINT);
