@@ -9,6 +9,7 @@ Flags runtimes, tools and container images in your workspace that are past end o
 | Tier | Meaning |
 | --- | --- |
 | Red | End of life reached |
+| Purple (eoss) | Standard support ended; paid extended support remains |
 | Orange | Active support ended, security fixes only |
 | Yellow | Security support ends soon |
 
@@ -24,7 +25,8 @@ Flags runtimes, tools and container images in your workspace that are past end o
 | --- | --- |
 | Version files | `.nvmrc`, `.node-version`, `.python-version`, `.ruby-version`, `.java-version`, `.tool-versions`, `mise.toml`, `.mise.toml`, `.sdkmanrc`, `rust-toolchain`, `rust-toolchain.toml`, `global.json`, `go.mod` |
 | Containers | `Dockerfile`, `Dockerfile.*`, `*.Dockerfile`, `Containerfile`, `Containerfile.*`, `*compose*.yml`/`.yaml`, `values*.yml`/`.yaml`, YAML under `k8s`, `kubernetes`, `manifests`, `deploy`, `charts` or `helm`, devcontainer files |
-| CI and infrastructure | `.github/workflows/*.yml`, `.gitlab-ci.yml` and `.gitlab/ci/**`, `*.tf`, `serverless.yml`, `template.yaml` (SAM) |
+| CI and infrastructure | `.github/workflows/*.yml`, `.gitlab-ci.yml` and `.gitlab/ci/**` (includes and `extends:` resolved), `*.tf`, `*.tf.json`, `*.tfvars`, `*.tfstate`, CloudFormation and SAM templates, `*.bicep`, ARM templates, Ansible playbooks and roles |
+| AI models | Source files that use an AI SDK (Python, notebooks, JS/TS, C#, Java, Kotlin, Go), `.env*`, LiteLLM `config.yaml`, Spring AI `application.yml`, `.claude/settings.json` |
 | JavaScript | `package.json`, `package-lock.json`, `npm-shrinkwrap.json`, `yarn.lock`, `pnpm-lock.yaml` |
 | Python | `pyproject.toml`, `requirements*.txt`, `Pipfile.lock`, `uv.lock`, `poetry.lock` |
 | Ruby | `Gemfile`, `Gemfile.lock` |
@@ -46,18 +48,18 @@ Flags runtimes, tools and container images in your workspace that are past end o
 
 | Setting | Default | Description |
 | --- | --- | --- |
-| `eol.severity.red` / `orange` / `yellow` | `error` / `information` / `warning` | Diagnostic severity per tier |
+| `eol.severity.red` / `eoss` / `orange` / `yellow` | `error` / `warning` / `information` / `warning` | Diagnostic severity per tier |
 | `eol.decorations.gutter` / `overviewRuler` / `inlineText` | `true` | Toggle each decoration |
 | `eol.tree.groupBy` | `status` | `status`, `file` or `product` |
 | `eol.offline` | `false` | Never fetch data from endoflife.date |
 | `eol.serverPath` | empty | Custom language server module (machine scope) |
 | `eol.trace.server` | `off` | Trace client/server messages |
 
-Colours can be changed through `workbench.colorCustomizations` (`eol.redColor`, `eol.orangeColor`, `eol.yellowColor`).
+Colours can be changed through `workbench.colorCustomizations` (`eol.redColor`, `eol.eossColor`, `eol.orangeColor`, `eol.yellowColor`).
 
 ## Configuration file
 
-Put a `.eolrc.toml` at the repository root to change tiers, thresholds, includes and excludes, or to ignore findings. See the [project README](https://github.com/SrzStephen/eol-scan#configuration) for the full format. The same file is used by the `eol-scan` CLI, which you can run in CI and pre-commit.
+Put a `.eolrc.toml` at the repository root to change tiers, thresholds, includes and excludes, or to ignore findings. See the [project README](https://github.com/SrzStephen/eol-scan#configuration) for the full format. The same file is used by the `eol-scan` CLI, which you can run in CI and pre-commit. New sections: `[tiers.eoss]`, `[ai] source_scan`, and `respect_gitignore`. The server rescans when `.env`, `*.tfvars`, `*.tfstate`, `include` globs and files read by detectors (such as GitLab includes) change.
 
 ## Network
 
