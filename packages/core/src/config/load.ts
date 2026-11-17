@@ -69,6 +69,7 @@ export function parseConfig(text: string, path: string): LoadedConfig {
     unrecognised: data.unrecognised ?? d.unrecognised,
     include: data.include ?? [...d.include],
     exclude: data.exclude ?? [...d.exclude],
+    respectGitignore: data.respect_gitignore ?? d.respectGitignore,
     apiBaseUrl: data.api_base_url ?? d.apiBaseUrl,
     tiers: {
       red: { ...d.tiers.red, ...t.red },

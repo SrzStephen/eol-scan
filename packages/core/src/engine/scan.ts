@@ -11,7 +11,7 @@ import { formatMessage, latestSupported, unknownMessage } from '../messages.js';
 import { matchCycle } from '../matcher.js';
 import type { Ecosystem, ExtendedSupport, Range, Source, Tier } from '../types.js';
 import { collectFiles } from './collect.js';
-import { hasInlineIgnore } from './inline-ignore.js';
+import { hasInlineIgnoreLines, splitLines } from './inline-ignore.js';
 import { resolvePrecedence } from './resolve.js';
 
 export { collectFiles } from './collect.js';
@@ -57,6 +57,12 @@ export async function scan(opts: ScanOptions): Promise<ScanResult> {
   const text = (rel: string): string | undefined => {
     if (!textCache.has(rel)) textCache.set(rel, readText(root, rel));
     return textCache.get(rel);
+  };
+  // Inline-ignore checks run per item; split each anchor file into lines once.
+  const lineCache = new Map<string, string[] | undefined>();
+  const lines = (rel: string): string[] | undefined => {
+    if (!lineCache.has(rel)) { const t = text(rel); lineCache.set(rel, t === undefined ? undefined : splitLines(t)); }
+    return lineCache.get(rel);
   };
   const warned = new Set<string>();
   const ctx = {
@@ -142,8 +148,8 @@ export async function scan(opts: ScanOptions): Promise<ScanResult> {
         ...(latest ? { latest: { cycle: latest.name, eolFrom: latest.eolFrom } } : {}),
       };
     }
-    const anchorText = text(anchorFile);
-    if (anchorText !== undefined && hasInlineIgnore(anchorText, anchorRange.start.line)) {
+    const anchorLines = lines(anchorFile);
+    if (anchorLines !== undefined && hasInlineIgnoreLines(anchorLines, anchorRange.start.line)) {
       item.ignoredBy = { kind: 'inline' };
     } else {
       const rule = matchIgnore({ file: anchorFile, ...(item.product !== undefined ? { product: item.product } : {}), ...(item.cycle !== undefined ? { cycle: item.cycle } : {}) }, config.ignore, today);

@@ -9,6 +9,7 @@
     "unrecognised": { "enum": ["off", "hint"], "default": "off", "description": "Whether to report images/packages that are not in the catalog." },
     "include": { "type": "array", "items": { "type": "string" }, "default": [], "description": "Extra globs for YAML files that may contain `image:` keys (e.g. Kubernetes manifests with custom names)." },
     "exclude": { "type": "array", "items": { "type": "string" }, "default": [], "description": "Extra globs to exclude from scanning." },
+    "respect_gitignore": { "type": "boolean", "default": false, "description": "Skip files matched by .gitignore files under the scan root. Off by default because Terraform state files and .env files are often ignored." },
     "api_base_url": { "type": "string", "default": "https://endoflife.date/api/v1", "description": "Base URL of the endoflife.date API." },
     "tiers": {
       "type": "object",

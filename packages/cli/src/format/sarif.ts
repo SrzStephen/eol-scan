@@ -1,4 +1,4 @@
-import type { ReportTier, ScanResult, Severity } from '@eol-scan/core';
+import type { InventoryItem, ReportTier, ScanResult, Severity } from '@eol-scan/core';
 
 type SarifTier = ReportTier;
 
@@ -13,12 +13,12 @@ const LEVEL: Record<Severity, 'error' | 'warning' | 'note'> = {
   error: 'error', warning: 'warning', information: 'note', hint: 'note',
 };
 
-export function formatSarif(result: ScanResult, opts: { toolVersion: string; severities: Record<SarifTier, Severity> }): object {
+export function formatSarif(result: ScanResult, opts: { toolVersion: string; severities: Record<SarifTier, Severity>; itemSeverities?: (item: InventoryItem) => Record<SarifTier, Severity> }): object {
   const results = RULES.flatMap((rule) => result.items
     .filter((i) => i.tier === rule.tier && !i.ignoredBy)
     .map((i) => ({
       ruleId: rule.id,
-      level: LEVEL[opts.severities[rule.tier]],
+      level: LEVEL[(opts.itemSeverities?.(i) ?? opts.severities)[rule.tier]],
       message: { text: i.message },
       locations: [{
         physicalLocation: {

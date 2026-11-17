@@ -4,6 +4,8 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DiagnosticSeverity } from 'vscode-languageserver/node';
 import { CatalogUnavailableError, INVENTORY_CHANGED, INVENTORY_REQUEST, type CatalogLoad, type InventoryPayload, type loadCatalog } from '@eol-scan/core';
+import { newFolder, watcherGlobs } from '../../src/lsp/workspace.js';
+import { DEFAULT_CONFIG } from '@eol-scan/core';
 import { fixtureCatalog } from '../helpers.js';
 import { repo, startTestClient, uri, type TestClient } from './client.js';
 
@@ -25,6 +27,19 @@ function tmpCopy(name: string): string {
   return dir;
 }
 const settle = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+
+describe('watcherGlobs', () => {
+  it('covers .env, tfvars, tfstate, config.include and included GitLab files', () => {
+    const f = newFolder('file:///w', 'w', structuredClone(DEFAULT_CONFIG));
+    f.config.include = ['k8s/**/*.yaml'];
+    f.items = [
+      { file: 'ci/build.yml', anchorFile: '.gitlab-ci.yml' },
+      { file: '.gitlab-ci.yml', anchorFile: '.gitlab-ci.yml' },
+    ] as never;
+    const g = watcherGlobs([f]);
+    for (const x of ['**/.env*', '**/*.tfvars', '**/*.tfvars.json', '**/*.tfstate', '**/k8s/**/*.yaml', '**/ci/build.yml']) expect(g).toContain(x);
+  });
+});
 
 describe('eol-lsp', () => {
   it('publishes diagnostics for the workspace after initialized', async () => {

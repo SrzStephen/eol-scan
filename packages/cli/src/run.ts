@@ -5,7 +5,7 @@ import { Command, CommanderError, Option } from 'commander';
 import {
   buildCaBundle, buildCatalog, CaError, CatalogUnavailableError, ConfigError, createFetch, defaultCacheDir,
   loadCatalog as coreLoadCatalog, loadConfig, scan, todayIso,
-  type Config, type InventoryItem, type LoadedConfig, type ReportTier, type ScanResult,
+  type Config, type InventoryItem, type LoadedConfig, type ReportTier, type ScanResult, type Severity,
 } from '@eol-scan/core';
 import pkg from '../package.json' with { type: 'json' };
 import { formatJson } from './format/json.js';
@@ -104,6 +104,10 @@ function planTargets(paths: string[], io: CliIo): { base: string; targets: Targe
   return { base, targets };
 }
 
+const severities = (c: Config): Record<ReportTier, Severity> => ({
+  red: c.tiers.red.severity, eoss: c.tiers.eoss.severity, yellow: c.tiers.yellow.severity, orange: c.tiers.orange.severity,
+});
+
 const withPrefix = (prefix: string, p: string): string => (prefix === '' ? p : `${prefix}/${p}`);
 
 export async function runCli(argv: string[], io: CliIo, deps: CliDeps = {}): Promise<number> {
@@ -138,17 +142,28 @@ export async function runCli(argv: string[], io: CliIo, deps: CliDeps = {}): Pro
       if (io.stderrIsTTY && !progressShown) { progressShown = true; io.stderr('fetching endoflife.date data…'); }
       return baseFetch(...args);
     };
-    const loaded = await load({
-      dir: defaultCacheDir(io.env, process.platform, homedir()),
-      ttlHours: catalogConfig.cacheTtlHours,
-      apiBaseUrl: catalogConfig.apiBaseUrl,
-      fetch: progressFetch,
-      now: io.now,
-      ...(opts.offline ? { offline: true } : {}),
-      ...(opts.refresh ? { refresh: true } : {}),
-    }).finally(() => { if (progressShown) io.stderr('\r\x1b[2K'); });
-    if (loaded.warning) io.stderr(`eol-scan: warning: ${loaded.warning}\n`);
-    const catalog = buildCatalog(loaded.raw);
+    // Each target loads the catalog its own config asks for; targets sharing a TTL and API base URL share one load.
+    const catalogs = new Map<string, { catalog: ReturnType<typeof buildCatalog>; fetchedAt: string; stale: boolean }>();
+    const catalogFor = async (config: Config): Promise<{ catalog: ReturnType<typeof buildCatalog>; fetchedAt: string; stale: boolean }> => {
+      const key = `${config.apiBaseUrl}\0${config.cacheTtlHours}`;
+      let hit = catalogs.get(key);
+      if (!hit) {
+        const loaded = await load({
+          dir: defaultCacheDir(io.env, process.platform, homedir()),
+          ttlHours: config.cacheTtlHours,
+          apiBaseUrl: config.apiBaseUrl,
+          fetch: progressFetch,
+          now: io.now,
+          ...(opts.offline ? { offline: true } : {}),
+          ...(opts.refresh ? { refresh: true } : {}),
+        }).finally(() => { if (progressShown) { io.stderr('\r\x1b[2K'); progressShown = false; } });
+        if (loaded.warning) io.stderr(`eol-scan: warning: ${loaded.warning}\n`);
+        hit = { catalog: buildCatalog(loaded.raw), fetchedAt: loaded.fetchedAt, stale: loaded.stale };
+        catalogs.set(key, hit);
+      }
+      return hit;
+    };
+    const first = await catalogFor(catalogConfig);
 
     const extraInputs: { path: string; text: string }[] = [];
     for (const p of [...new Set(opts.tfstate)]) {
@@ -161,29 +176,32 @@ export async function runCli(argv: string[], io: CliIo, deps: CliDeps = {}): Pro
     }
 
     const result: ScanResult = { items: [], errors: [] };
+    const itemSeverities = new Map<InventoryItem, Record<ReportTier, Severity>>();
     for (const [n, t] of targets.entries()) {
       const config = configs[n]!.config;
-      const r = await scan({ root: t.root, config, catalog, today, ...(t.files ? { files: t.files } : {}) });
+      const r = await scan({ root: t.root, config, catalog: (await catalogFor(config)).catalog, today, ...(t.files ? { files: t.files } : {}) });
       const items = r.items
         .filter((i) => i.tier !== 'unknown' || config.unrecognised === 'hint')
         .map((i): InventoryItem => (t.prefix === '' ? i : { ...i, file: withPrefix(t.prefix, i.file), anchorFile: withPrefix(t.prefix, i.anchorFile) }));
+      for (const i of items) itemSeverities.set(i, severities(config));
       result.items.push(...items);
       result.errors.push(...r.errors.map((e) => ({ ...e, file: withPrefix(t.prefix, e.file) })));
     }
     if (extraInputs.length > 0) {
       const config = configs[0]!.config;
-      const r = await scan({ root: base, config, catalog, today, files: [], extraInputs });
-      result.items.push(...r.items.filter((i) => i.tier !== 'unknown' || config.unrecognised === 'hint'));
+      const r = await scan({ root: base, config, catalog: first.catalog, today, files: [], extraInputs });
+      const kept = r.items.filter((i) => i.tier !== 'unknown' || config.unrecognised === 'hint');
+      for (const i of kept) itemSeverities.set(i, severities(config));
+      result.items.push(...kept);
       result.errors.push(...r.errors);
     }
     for (const e of result.errors) io.stderr(`eol-scan: warning: ${e.file}: ${e.message}\n`);
 
     const color = io.isTTY && !io.env['NO_COLOR'] && opts.output === undefined;
-    const t = catalogConfig.tiers;
     const text = opts.format === 'json'
-      ? formatJson(result, { fetchedAt: loaded.fetchedAt, stale: loaded.stale })
+      ? formatJson(result, { fetchedAt: first.fetchedAt, stale: first.stale })
       : opts.format === 'sarif'
-        ? `${JSON.stringify(formatSarif(result, { toolVersion: pkg.version, severities: { red: t.red.severity, eoss: t.eoss.severity, yellow: t.yellow.severity, orange: t.orange.severity } }), null, 2)}\n`
+        ? `${JSON.stringify(formatSarif(result, { toolVersion: pkg.version, severities: severities(catalogConfig), itemSeverities: (i) => itemSeverities.get(i) ?? severities(catalogConfig) }), null, 2)}\n`
         : formatTable(result, { color, hint: io.isTTY && opts.output === undefined });
     if (opts.output !== undefined) {
       const file = isAbsolute(opts.output) ? opts.output : resolve(io.cwd, opts.output);

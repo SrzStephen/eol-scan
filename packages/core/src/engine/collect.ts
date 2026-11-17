@@ -4,6 +4,7 @@ import picomatch from 'picomatch';
 import { glob } from 'tinyglobby';
 import { DEFAULT_EXCLUDES, type Config } from '../config/defaults.js';
 import type { Detector } from '../detectors/types.js';
+import { loadGitignore } from './gitignore.js';
 import type { ScanError } from './scan.js';
 
 const norm = (p: string): string => p.replace(/\\/g, '/').replace(/^\.\//, '');
@@ -50,6 +51,10 @@ export async function collectFiles(
     const patterns = [...new Set(detectors.flatMap((d) => globsFor(d, config)))];
     paths = patterns.length === 0 ? [] : await glob(patterns, { cwd: root, dot: true, ignore: exclude, onlyFiles: true });
     paths = paths.map(norm);
+  }
+  if (config.respectGitignore) {
+    const ignored = await loadGitignore(root, exclude);
+    paths = paths.filter((p) => !ignored(p));
   }
   const out: { path: string; detectors: Detector[] }[] = [];
   for (const p of [...new Set(paths)].sort()) {

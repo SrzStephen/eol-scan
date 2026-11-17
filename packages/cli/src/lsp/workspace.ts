@@ -78,6 +78,20 @@ export function clearFolder(f: FolderState): Map<string, Diagnostic[]> {
   return map;
 }
 
-export function watcherGlobs(): string[] {
-  return [...new Set([...allDetectors.flatMap((d) => d.globs), '**/.eolrc.toml'])];
+/** Inputs that are read by detectors without being detector targets of their own. */
+const EXTRA_GLOBS = ['**/.eolrc.toml', '**/*.tfvars', '**/*.tfvars.json', '**/*.tfstate', '**/*.tfstate.backup', '**/.env*'];
+
+const anywhere = (g: string): string => (g.startsWith('**') ? g : `**/${g.replace(/^\.?\/+/, '')}`);
+
+/**
+ * Globs the client should watch: every detector glob, config and variable inputs, each folder's `config.include`
+ * globs, and files that findings were read from but anchored elsewhere (e.g. GitLab `include:` targets).
+ */
+export function watcherGlobs(folders: Iterable<FolderState> = []): string[] {
+  const out = new Set<string>([...allDetectors.flatMap((d) => d.globs), ...EXTRA_GLOBS]);
+  for (const f of folders) {
+    for (const g of f.config.include) out.add(anywhere(g));
+    for (const i of f.items) if (i.file !== i.anchorFile) out.add(anywhere(i.file));
+  }
+  return [...out];
 }

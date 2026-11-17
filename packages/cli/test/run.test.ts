@@ -1,6 +1,6 @@
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CatalogUnavailableError, type loadCatalog } from '@eol-scan/core';
 import { cli, err, fixtureCatalog, out, repo } from './helpers.js';
@@ -182,5 +182,31 @@ describe('runCli', () => {
   it('exit codes are unchanged', async () => {
     expect(await cli([...TODAY, '--fail-on=red', repo('basic')], { stderrIsTTY: true, loadCatalog: fetching })).toBe(1);
     expect(await cli([...TODAY, repo('basic')], { stderrIsTTY: true, loadCatalog: fetching })).toBe(0);
+  });
+
+  describe('multiple targets use their own config', () => {
+    const two = (): { a: string; b: string } => {
+      const root = mkdtempSync(join(tmpdir(), 'eol-cli-multi-'));
+      mkdirSync(join(root, '.git'));
+      const a = join(root, 'a'); const b = join(root, 'b');
+      for (const d of [a, b]) { mkdirSync(d); writeFileSync(join(d, '.nvmrc'), '14\n'); }
+      writeFileSync(join(a, '.eolrc.toml'), 'api_base_url = "https://a.example/api"\ncache_ttl_hours = 1\n[tiers.red]\nseverity = "warning"\n');
+      writeFileSync(join(b, '.eolrc.toml'), 'api_base_url = "https://b.example/api"\ncache_ttl_hours = 2\n[tiers.red]\nseverity = "error"\n');
+      return { a, b };
+    };
+    it('loads the catalog per target with its api_base_url and TTL', async () => {
+      const { a, b } = two();
+      const seen: [string, number][] = [];
+      const load: typeof loadCatalog = async (o) => { seen.push([o.apiBaseUrl, o.ttlHours]); return { raw: fixtureCatalog, fetchedAt: '2026-10-19T00:00:00.000Z', stale: false }; };
+      await cli([...TODAY, a, b], { loadCatalog: load });
+      expect(seen).toEqual([['https://a.example/api', 1], ['https://b.example/api', 2]]);
+    });
+    it('SARIF levels follow each item target config', async () => {
+      const { a, b } = two();
+      await cli([...TODAY, '--format=sarif', a, b], { cwd: dirname(a) });
+      const results = (JSON.parse(out()) as { runs: { results: { level: string; locations: { physicalLocation: { artifactLocation: { uri: string } } }[] }[] }[] }).runs[0]!.results;
+      const level = (p: string): string => results.find((r) => r.locations[0]!.physicalLocation.artifactLocation.uri.startsWith(p))!.level;
+      expect([level('a/'), level('b/')]).toEqual(['warning', 'error']);
+    });
   });
 });

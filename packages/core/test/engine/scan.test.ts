@@ -130,6 +130,37 @@ describe('scan', () => {
     const c = await collectFiles(repo('basic'), allDetectors, DEFAULT_CONFIG, ['node_modules/x/.nvmrc', '.nvmrc']);
     expect(c.map(x => x.path)).toEqual(['.nvmrc']);
   });
+  it('default excludes cover terraform, target, build, venv, tox and bower directories', async () => {
+    const paths = ['.terraform/modules/x/.nvmrc', 'a/target/.nvmrc', 'build/.nvmrc', 'venv/.nvmrc', '.tox/py/.nvmrc', 'bower_components/b/.nvmrc', 'ok/.nvmrc'];
+    const root = mkdtempSync(join(tmpdir(), 'eol-excl-'));
+    for (const p of paths) { mkdirSync(dirname(join(root, p)), { recursive: true }); writeFileSync(join(root, p), '14\n'); }
+    const c = await collectFiles(root, allDetectors, DEFAULT_CONFIG);
+    expect(c.map(x => x.path)).toEqual(['ok/.nvmrc']);
+    const e = await collectFiles(root, allDetectors, DEFAULT_CONFIG, paths);
+    expect(e.map(x => x.path)).toEqual(['ok/.nvmrc']);
+  });
+  describe('respect_gitignore', () => {
+    const mk = (): string => {
+      const root = mkdtempSync(join(tmpdir(), 'eol-gi-'));
+      for (const p of ['.nvmrc', 'gen/.nvmrc', 'sub/.nvmrc', 'sub/local/.nvmrc', 'keep/.nvmrc', 'x.tfstate']) {
+        mkdirSync(dirname(join(root, p)), { recursive: true }); writeFileSync(join(root, p), '14\n');
+      }
+      writeFileSync(join(root, '.gitignore'), '# c\n/gen/\n*.tfstate\n');
+      writeFileSync(join(root, 'sub/.gitignore'), 'local/\n');
+      return root;
+    };
+    it('default does not apply .gitignore', async () => {
+      const c = await collectFiles(mk(), allDetectors, DEFAULT_CONFIG);
+      expect(c.map(x => x.path)).toEqual(['.nvmrc', 'gen/.nvmrc', 'keep/.nvmrc', 'sub/.nvmrc', 'sub/local/.nvmrc', 'x.tfstate']);
+    });
+    it('true skips ignored files, nested .gitignore included', async () => {
+      const config = { ...DEFAULT_CONFIG, respectGitignore: true };
+      const c = await collectFiles(mk(), allDetectors, config);
+      expect(c.map(x => x.path)).toEqual(['.nvmrc', 'keep/.nvmrc', 'sub/.nvmrc']);
+      const e = await collectFiles(mk(), allDetectors, config, ['gen/.nvmrc', 'sub/.nvmrc']);
+      expect(e.map(x => x.path)).toEqual(['sub/.nvmrc']);
+    });
+  });
   it('items sorted by anchorFile then line', async () => {
     const r = await run([
       { file: 'b/x', product: 'nodejs', version: '16', source: 'image', range: pos(5) },

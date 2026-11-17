@@ -82,3 +82,12 @@ describe('tiers.eoss', () => {
     expect(() => parseConfig('[tiers.eoss]\nweeks = 3\n', '/r/.eolrc.toml')).toThrow(/tiers\.eoss/);
   });
 });
+
+describe('respect_gitignore', () => {
+  it('defaults to false', () => expect(DEFAULT_CONFIG.respectGitignore).toBe(false));
+  it('parses true and rejects non-boolean', () => {
+    expect(parseConfig('respect_gitignore = true\n', '/r/.eolrc.toml').config.respectGitignore).toBe(true);
+    expect(parseConfig('', '/r/.eolrc.toml').config.respectGitignore).toBe(false);
+    expect(() => parseConfig('respect_gitignore = "yes"\n', '/r/.eolrc.toml')).toThrow(/respect_gitignore/);
+  });
+});
