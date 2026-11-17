@@ -183,7 +183,7 @@ describe('eol-lsp', () => {
     expect((await c.nextDiagnostics(uri(dir, '.python-version'))).length).toBeGreaterThan(0);
   });
 
-  it('merges severity overrides across didChangeConfiguration calls', async () => {
+  it('didChangeConfiguration replaces severity overrides (a removed setting falls back to .eolrc.toml)', async () => {
     const nvmrc = uri(repo('basic'), '.nvmrc');
     const py = uri(repo('basic'), '.python-version');
     const c = await start({ rootUri: uri(repo('basic')) });
@@ -193,8 +193,11 @@ describe('eol-lsp', () => {
     expect((await c.nextDiagnostics(nvmrc))[0]!.severity).toBe(DiagnosticSeverity.Hint);
     await c.nextDiagnostics(py);
     await c.sendNotification('workspace/didChangeConfiguration', { settings: { eol: { severity: { orange: 'error' } } } });
-    expect((await c.nextDiagnostics(nvmrc))[0]!.severity).toBe(DiagnosticSeverity.Hint); // red override kept
+    expect((await c.nextDiagnostics(nvmrc))[0]!.severity).toBe(DiagnosticSeverity.Error); // red override removed → config default
     expect((await c.nextDiagnostics(py))[0]!.severity).toBe(DiagnosticSeverity.Error);
+    await c.sendNotification('workspace/didChangeConfiguration', { settings: { eol: { severity: {} } } });
+    expect((await c.nextDiagnostics(nvmrc))[0]!.severity).toBe(DiagnosticSeverity.Error);
+    expect((await c.nextDiagnostics(py))[0]!.severity).not.toBe(DiagnosticSeverity.Error); // orange back to its config severity
   });
 
   it('a timed-out wait does not consume the next matching message', async () => {

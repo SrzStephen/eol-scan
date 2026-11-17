@@ -208,7 +208,9 @@ export function startServer(connection: Connection, deps: ServerDeps): void {
   connection.onDidChangeConfiguration((e) => {
     const settings = (e.settings as { eol?: DisplaySettings } | null | undefined)?.eol;
     if (!settings) return;
-    display = { ...display, ...settings, ...(settings.severity ? { severity: { ...display.severity, ...settings.severity } } : {}) };
+    // The client sends the complete set of user-set display settings each time: replace, so a removed setting
+    // stops overriding `.eolrc.toml` instead of lingering.
+    display = settings;
     for (const f of folders.values()) publish(f);
   });
 

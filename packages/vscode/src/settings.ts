@@ -18,3 +18,15 @@ export function displaySettingsFrom(cfg: ConfigLike): DisplaySettings {
   }
   return { severity, offline: cfg.get('offline', false) };
 }
+
+/**
+ * Configuration-change handler that pushes the complete user-set display settings to the server.
+ * Replaces `synchronize.configurationSection`, which would send package.json defaults (overriding
+ * `.eolrc.toml` severities) and never clear a removed setting.
+ */
+export function displaySettingsListener(
+  read: () => DisplaySettings,
+  send: (payload: { settings: { eol: DisplaySettings } }) => void,
+): (e: { affectsConfiguration(section: string): boolean }) => void {
+  return (e) => { if (e.affectsConfiguration('eol')) send({ settings: { eol: read() } }); };
+}
