@@ -26,7 +26,13 @@ it('exposes ubuntu codenames', () => expect(cat.codenames('ubuntu').jammy).toBe(
 
 // Purl audit (Task 13)
 import aliasJson from '../src/aliases.json' with { type: 'json' };
-import { PURL_TYPE_ECOSYSTEM } from '../src/catalog.js';
+/** purl type → scannable Ecosystem; null = recognised but not a dependency ecosystem we scan (OS packages, installers, SCM). */
+const PURL_TYPE_ECOSYSTEM: Record<string, import('../src/types.js').Ecosystem | null> = {
+  npm: 'npm', pypi: 'pypi', gem: 'gem', composer: 'composer', maven: 'maven', nuget: 'nuget', golang: 'golang', docker: 'docker',
+  oci: null, github: null, generic: null, swid: null,
+  deb: null, rpm: null, apk: null, alpm: null,
+  brew: null, chocolatey: null, scoop: null, winget: null,
+};
 const rawFixture = JSON.parse(readFileSync(fixture('catalog.json'), 'utf8')) as import('../src/types.js').RawCatalogFile;
 const aliasCases = (['npm', 'pypi', 'gem', 'composer', 'maven'] as const).flatMap((eco) =>
   Object.entries((aliasJson as unknown as Record<string, Record<string, string>>)[eco]!).map(([k, v]) => [eco, k, v] as const));

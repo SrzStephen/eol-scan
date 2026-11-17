@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import type { Catalog } from '../catalog.js';
 import { classify } from '../classify.js';
@@ -39,14 +39,33 @@ export interface ScanOptions { root: string; files?: string[]; config: Config; c
   /** Extra Terraform state / `terraform show -json` documents scanned in addition to the files (path is a display name). */
   extraInputs?: SourceFile[] }
 
-/** True when `rel` resolves inside `root`. */
-function inside(root: string, rel: string): boolean {
-  const r = relative(resolve(root), resolve(root, rel));
+const within = (root: string, abs: string): boolean => {
+  const r = relative(root, abs);
   return r !== '..' && !r.startsWith(`..${sep}`) && !isAbsolute(r);
+};
+
+/** realpath, or undefined when the path does not exist (nothing to read there anyway). */
+function real(p: string): string | undefined {
+  try { return realpathSync(p); } catch (e) {
+    const code = (e as NodeJS.ErrnoException).code;
+    if (code === 'ENOENT' || code === 'ENOTDIR') return undefined;
+    throw e;
+  }
 }
 
-function readText(root: string, rel: string): string | undefined {
-  if (!inside(root, rel)) return undefined;
+/** True when `rel` resolves inside `root`, lexically and after resolving symlinks (so a link cannot escape the root). */
+function inside(root: string, rel: string): boolean {
+  const abs = resolve(root, rel);
+  if (!within(resolve(root), abs)) return false;
+  const target = real(abs);
+  if (target === undefined) return true; // missing: the read fails on its own
+  const realRoot = real(resolve(root)) ?? resolve(root);
+  return within(realRoot, target);
+}
+
+/** `contain`: apply the symlink-aware containment check (reads detectors ask for); collected files skip it. */
+function readText(root: string, rel: string, contain = true): string | undefined {
+  if (contain ? !inside(root, rel) : !within(resolve(root), resolve(root, rel))) return undefined;
   try { return readFileSync(join(root, rel), 'utf8'); } catch { return undefined; }
 }
 
@@ -69,10 +88,11 @@ export async function scan(opts: ScanOptions): Promise<ScanResult> {
     if (!isTerraformJson(x.text)) { errors.push({ file: x.path, message: 'JSON is not a Terraform state or `terraform show -json` document; nothing scanned' }); continue; }
     extraText.set(x.path, x.text); collected.push({ path: x.path, detectors: tfstateDetectors });
   }
+  const collectedSet = new Set(collected.map((c) => c.path));
   const text = (rel: string): string | undefined => {
     if (extraText.has(rel)) return extraText.get(rel);
-    if (processed.has(rel)) return readText(root, rel);
-    if (!textCache.has(rel)) textCache.set(rel, readText(root, rel));
+    if (processed.has(rel)) return readText(root, rel, !collectedSet.has(rel));
+    if (!textCache.has(rel)) textCache.set(rel, readText(root, rel, !collectedSet.has(rel)));
     return textCache.get(rel);
   };
   // Inline-ignore checks run per item; split each anchor file into lines once.

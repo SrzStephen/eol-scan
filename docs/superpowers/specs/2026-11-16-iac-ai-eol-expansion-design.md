@@ -359,7 +359,7 @@ model id ("Replace with claude-sonnet-5-5").
 - Extract string literals (single, double, backtick without `${`; Python triple quotes excluded), strip
   provider prefixes `openai:`, `openai/`, `anthropic:`, `anthropic/`, `azure/` (LiteLLM-style), and match
   against the `llm` catalog index.
-- Literals that look like model ids (`^(gpt-|o\d|claude-|chatgpt-|text-|davinci|babbage|whisper|tts-|dall-e)`)
+- Literals that look like model ids (`^(gpt-|o\d|claude-|chatgpt-|text-(davinci|curie|babbage|ada|embedding|moderation)|davinci|babbage|whisper|tts-|dall-e)`)
   but are not in the catalog produce an "unrecognised model" item, governed by `unrecognised`.
 - `.ipynb`: scan code cells' source.
 

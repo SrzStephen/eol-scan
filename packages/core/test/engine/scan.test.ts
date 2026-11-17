@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -118,6 +118,25 @@ describe('scan', () => {
     const r = await scan({ root, detectors: [d], config: DEFAULT_CONFIG, catalog: cat, today: T });
     expect(seen).toEqual(['new\n']); // a.src's collected text was released, so the later read hits disk
     expect(r.watch).toEqual(['inc.txt']);
+  });
+  it.skipIf(process.platform === 'win32')('ctx.readFile / listDir do not follow symlinks out of the root', async () => {
+    const outside = mkdtempSync(join(tmpdir(), 'eol-outside-'));
+    writeFileSync(join(outside, 'secret.txt'), 'SECRET\n');
+    const root = mkdtempSync(join(tmpdir(), 'eol-root-'));
+    writeFileSync(join(root, 'a.src'), 'x\n');
+    writeFileSync(join(root, 'ok.txt'), 'ok\n');
+    symlinkSync(join(outside, 'secret.txt'), join(root, 'link.txt'));
+    symlinkSync(outside, join(root, 'linkdir'));
+    const got: unknown[] = [];
+    const d: Detector = {
+      id: 'probe', globs: ['*.src'], examples: ['a.src'],
+      detect: (_f, ctx) => {
+        got.push(ctx?.readFile?.('link.txt'), ctx?.readFile?.('linkdir/secret.txt'), ctx?.listDir?.('linkdir'), ctx?.readFile?.('ok.txt'));
+        return [];
+      },
+    };
+    await scan({ root, detectors: [d], config: DEFAULT_CONFIG, catalog: cat, today: T });
+    expect(got).toEqual([undefined, undefined, [], 'ok\n']);
   });
   it('inline ignore still works for findings anchored in an earlier-processed file', async () => {
     const root = mkdtempSync(join(tmpdir(), 'eol-cache-'));

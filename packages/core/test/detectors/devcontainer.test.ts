@@ -28,3 +28,8 @@ it('java feature honours jdkDistro', () => {
   const f = run('.devcontainer.json', '{"features": {"ghcr.io/devcontainers/features/java:1": {"version": "17", "jdkDistro": "tem"}}}');
   expect(f.map(x => [x.product, x.version])).toEqual([['eclipse-temurin', '17']]);
 });
+it('java feature with an unknown jdkDistro is skipped, not reported as Microsoft OpenJDK', () => {
+  expect(run('.devcontainer.json', '{"features": {"ghcr.io/devcontainers/features/java:1": {"version": "17", "jdkDistro": "open"}}}')).toEqual([]);
+  const f = run('.devcontainer.json', '{"features": {"ghcr.io/devcontainers/features/java:1": {"version": "17"}}}');
+  expect(f.map(x => x.product)).toEqual(['microsoft-build-of-openjdk']);
+});

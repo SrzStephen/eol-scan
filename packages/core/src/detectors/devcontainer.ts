@@ -24,7 +24,11 @@ function featureFindings(tree: Node, file: string, text: string): Finding[] {
     else if (val.type === 'object') {
       ver = findNodeAtLocation(val, ['version']);
       const distro = findNodeAtLocation(val, ['jdkDistro'])?.value;
-      if (name === 'java' && typeof distro === 'string' && javaVendors[distro]) product = javaVendors[distro];
+      if (name === 'java' && typeof distro === 'string' && distro !== '') {
+        // An unknown vendor is not Microsoft's build: skip rather than guess.
+        if (!javaVendors[distro]) continue;
+        product = javaVendors[distro];
+      }
     }
     if (!ver || (ver.type !== 'string' && ver.type !== 'number')) continue;
     const raw = String(ver.value);

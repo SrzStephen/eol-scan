@@ -73,6 +73,14 @@ describe('ai-models detector', () => {
     expect(model(r.items)).toEqual([[null, null, 'gpt-9-imaginary', 'unknown', 'code']]);
     expect(r.items[0]!.message).toMatch(/gpt-9-imaginary/);
   });
+  it('text- prefix is model-like only for OpenAI legacy families (Tailwind classes are ignored)', async () => {
+    const t = "import { openai } from '@ai-sdk/openai';\nconst a = { model: 'text-sm' };\nconst b = { model: 'text-lg' };\nconst c = { model: 'text-davinci-003' };\n";
+    const r = await scanFiles({ 'app.ts': t });
+    const ids = r.items.filter((i) => i.ecosystem === 'model').map((i) => i.rawVersion);
+    expect(ids).not.toContain('text-sm');
+    expect(ids).not.toContain('text-lg');
+    expect(ids).toContain('text-davinci-003');
+  });
   it('files without an AI SDK import are not scanned', async () => {
     const r = await scanFiles({ 'plain.py': 'MODEL = "gpt-4"\n', 'plain.ts': "const m = 'claude-2.1';\n" });
     expect(model(r.items)).toEqual([]);

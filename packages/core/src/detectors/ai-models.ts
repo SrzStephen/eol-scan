@@ -5,7 +5,7 @@ import { rangeAt } from './util/position.js';
 /** LiteLLM / LangChain style provider prefixes stripped before the catalog lookup. */
 const PROVIDER_PREFIX = /^(?:openai[:/]|anthropic[:/]|azure\/)/i;
 /** Spec section 9.2: ids of this shape that are not in the catalog are reported as unrecognised models. */
-const MODEL_LIKE = /^(gpt-|o\d|claude-|chatgpt-|text-|davinci|babbage|whisper|tts-|dall-e)/;
+const MODEL_LIKE = /^(gpt-|o\d|claude-|chatgpt-|text-(davinci|curie|babbage|ada|embedding|moderation)|davinci|babbage|whisper|tts-|dall-e)/;
 /** Anything that could be a model id at all; other literals (prose, paths with spaces) are never looked up. */
 const ID_SHAPE = /^[a-z0-9][a-z0-9._:/-]{0,99}$/i;
 
