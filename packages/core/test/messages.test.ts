@@ -69,6 +69,12 @@ describe('eoss messages', () => {
     'amazon-eks 1.33 standard support ended on 2026-07-29; extended (paid) support until 2027-07-29 (main.tf version 1.33).'));
   it('pre-warning names days until standard support ends', () => expect(m(r({ eolFrom: '2026-12-18', eoesFrom: '2027-12-18' }))).toBe(
     'amazon-eks 1.33 standard support ends on 2026-12-18 (in 60 days); extended (paid) support until 2027-12-18 (main.tf version 1.33).'));
+  it('yellow on the extended-support date says extended support ends', () => {
+    const rel = r({ eolFrom: '2026-11-05', eoesFrom: '2026-11-15' });
+    const c = classify(rel, T, { ...tiers, eoss: { ...tiers.eoss, days: 10 } });
+    expect(formatMessage({ product: 'amazon-eks', cycle: '1.33', source: 'iac', context: 'ctx', release: rel, classification: c })).toBe(
+      'amazon-eks 1.33 extended support ends on 2026-11-15 (in 27 days) (ctx).');
+  });
   it('red after extended support', () => expect(m(r({ isEol: true, eoesFrom: '2026-01-01' }))).toBe(
     'amazon-eks 1.33 extended support ended on 2026-01-01 (main.tf version 1.33).'));
   it('declined names the reason', () => expect(m(r({ isEol: true }), { extendedSupport: 'declined', extendedSupportReason: 'upgrade_policy.support_type = STANDARD' })).toBe(

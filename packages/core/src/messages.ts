@@ -36,7 +36,7 @@ export function formatMessage(m: MessageInput): string {
     body = range ? `${lead}whose ${verb}` : `${lead}${verb}`;
   } else if (c.tier === 'yellow') {
     const n = c.daysUntil ?? 0;
-    const verb = `reaches end of life on ${c.date} (in ${n} ${n === 1 ? 'day' : 'days'})`;
+    const verb = `${c.kind === 'eoes' ? 'extended support ends' : 'reaches end of life'} on ${c.date} (in ${n} ${n === 1 ? 'day' : 'days'})`;
     body = range ? `${lead}which ${verb}` : `${lead}${verb}`;
   } else if (c.tier === 'orange') {
     const ended = c.date !== undefined ? `active support ended on ${c.date}` : 'active support has ended';

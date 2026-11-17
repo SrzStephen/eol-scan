@@ -52,6 +52,12 @@ describe('eoss (paid extended support)', () => {
     expect(classify(rel({ eolFrom: '2026-12-18', eoesFrom: '2027-12-18' }), T, tiers, { extendedSupport: 'declined' })).toEqual({ tier: 'ok' });
     expect(classify(rel({ eolFrom: '2026-11-12', eoesFrom: '2027-12-18' }), T, tiers, { extendedSupport: 'declined' })).toEqual({ tier: 'yellow', kind: 'eol', date: '2026-11-12', daysUntil: 24 });
   });
+  it('yellow uses eoesFrom when extended support applies (eoss.days < yellow.days)', () => {
+    const short = { ...tiers, eoss: { ...tiers.eoss, days: 10 } };
+    expect(classify(rel({ eolFrom: '2026-11-05', eoesFrom: '2026-11-15' }), T, short)).toEqual({ tier: 'yellow', kind: 'eoes', date: '2026-11-15', daysUntil: 27 });
+    expect(classify(rel({ eolFrom: '2026-11-12', eoesFrom: '2027-12-18' }), T, short)).toEqual({ tier: 'ok' });
+    expect(classify(rel({ eolFrom: '2026-11-12', eoesFrom: '2027-12-18' }), T, short, { extendedSupport: 'declined' })).toMatchObject({ tier: 'yellow', kind: 'eol' });
+  });
   it('eoss outranks yellow even when extended support ends soon', () =>
     expect(classify(eks({ eoesFrom: '2026-11-01' }), T, tiers).tier).toBe('eoss'));
 });

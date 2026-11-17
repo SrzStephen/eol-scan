@@ -20,7 +20,7 @@ function packageManager(file: SourceFile): Finding[] {
   const product = PM_PRODUCT[m[1]!]!;
   const start = node.offset + 1 + m[1]!.length + 1;
   return [{
-    detector: 'package-json', ecosystem: 'runtime', name: product, product, version: m[2]!, rawVersion: m[2]!, source: 'range',
+    detector: 'package-json', ecosystem: 'runtime', name: product, product, version: m[2]!, rawVersion: m[2]!, source: 'versionfile', // an exact pin, not a range
     file: file.path, range: rangeAt(file.text, start, start + m[2]!.length), context: `package.json packageManager ${value}`,
   }];
 }

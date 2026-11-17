@@ -23,7 +23,11 @@ export function classify(release: Release, today: string, tiers: TierConfig, opt
   if (eol !== null) {
     const daysUntil = daysBetween(today, eol);
     if (extended && daysUntil <= tiers.eoss.days) return { tier: 'eoss', kind: 'eol', date: eol, until: eoes, daysUntil };
-    if (daysUntil <= tiers.yellow.days) {
+    if (extended) {
+      // Support really ends at eoesFrom: the yellow window counts down to that date (spec 2.2).
+      const toEoes = daysBetween(today, eoes);
+      if (toEoes <= tiers.yellow.days) return tiers.yellow.enabled ? { tier: 'yellow', kind: 'eoes', date: eoes, daysUntil: toEoes } : { tier: 'ok' };
+    } else if (daysUntil <= tiers.yellow.days) {
       if (!tiers.yellow.enabled) return { tier: 'ok' };
       return { tier: 'yellow', kind: 'eol', date: eol, daysUntil };
     }

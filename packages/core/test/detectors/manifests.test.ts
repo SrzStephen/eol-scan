@@ -36,7 +36,7 @@ it('peer/optional/dev-group dependency paths are not scanned', () => {
 it('packageManager pnpm and yarn map to their products', () => {
   const t = '{\n  "packageManager": "pnpm@8.15.0"\n}\n';
   const f = run('package.json', t);
-  expect(f).toEqual([expect.objectContaining({ ecosystem: 'runtime', product: 'pnpm', name: 'pnpm', version: '8.15.0', rawVersion: '8.15.0', source: 'range', context: 'package.json packageManager pnpm@8.15.0' })]);
+  expect(f).toEqual([expect.objectContaining({ ecosystem: 'runtime', product: 'pnpm', name: 'pnpm', version: '8.15.0', rawVersion: '8.15.0', source: 'versionfile', context: 'package.json packageManager pnpm@8.15.0' })]);
   expect(f[0]!.range).toEqual({ start: { line: 1, character: 26 }, end: { line: 1, character: 32 } });
   expect(run('package.json', '{"packageManager":"yarn@3.6.1+sha224.abc"}')[0]).toMatchObject({ product: 'yarn', version: '3.6.1', rawVersion: '3.6.1' });
 });
