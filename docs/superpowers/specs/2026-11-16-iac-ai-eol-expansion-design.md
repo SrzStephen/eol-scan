@@ -90,7 +90,9 @@ When `declined`, an EOL release is red even if `eoesFrom` is in the future. Dete
 | `aws_eks_cluster` | `upgrade_policy { support_type = "STANDARD" }` → declined | enrolled |
 | `aws_db_instance`, `aws_rds_cluster` | `engine_lifecycle_support = "open-source-rds-extended-support-disabled"` → declined | enrolled |
 | `azurerm_kubernetes_cluster` | `support_plan = "AKSLongTermSupport"` → enrolled | **declined** |
-| Bicep/ARM `managedClusters` | `properties.supportPlan` | declined |
+| Bicep/ARM `managedClusters` (incl. inline `agentPoolProfiles`) | `properties.supportPlan` | declined |
+| `azurerm_kubernetes_cluster_node_pool`, ARM `managedClusters/agentPools` | none visible (the plan lives on the cluster) | declined |
+| Ansible `azure.azcollection.azure_rm_aks` | `support_plan = "AKSLongTermSupport"` → enrolled (if the module exposes it) | declined |
 | tfstate | same attributes as HCL | same defaults |
 
 The finding message names the attribute ("extended support declined via upgrade_policy.support_type").

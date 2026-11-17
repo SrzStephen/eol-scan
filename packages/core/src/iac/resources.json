@@ -39,7 +39,10 @@
       "attr": "kubernetes_version", "product": "azure-kubernetes-service", "normalise": "majorMinor",
       "extended": { "attr": "support_plan", "enrolled": ["AKSLongTermSupport"], "default": "declined", "defaultReason": "support_plan is not AKSLongTermSupport" }
     }],
-    "azurerm_kubernetes_cluster_node_pool": [{ "attr": "orchestrator_version", "product": "azure-kubernetes-service", "normalise": "majorMinor" }],
+    "azurerm_kubernetes_cluster_node_pool": [{
+      "attr": "orchestrator_version", "product": "azure-kubernetes-service", "normalise": "majorMinor",
+      "extended": { "attr": "support_plan", "enrolled": ["AKSLongTermSupport"], "default": "declined", "defaultReason": "the cluster's support_plan (AKS has no default extended support)" }
+    }],
     "azurerm_postgresql_flexible_server": [{ "attr": "version", "product": "azure-database-for-postgresql", "normalise": "major" }],
     "azurerm_postgresql_server": [{ "attr": "version", "product": "azure-database-for-postgresql", "normalise": "major" }],
     "azurerm_mysql_flexible_server": [{ "attr": "version", "product": "azure-database-for-mysql", "normalise": "majorMinor" }],
@@ -103,7 +106,10 @@
     "community.aws.msk_cluster": [{ "attr": "version", "product": "amazon-msk", "normalise": "majorMinor" }],
     "community.aws.glue_job": [{ "attr": "glue_version", "product": "amazon-glue" }],
     "amazon.aws.lambda": [{ "attr": "runtime", "product": "aws-lambda" }],
-    "azure.azcollection.azure_rm_aks": [{ "attr": "kubernetes_version", "product": "azure-kubernetes-service", "normalise": "majorMinor" }],
+    "azure.azcollection.azure_rm_aks": [{
+      "attr": "kubernetes_version", "product": "azure-kubernetes-service", "normalise": "majorMinor",
+      "extended": { "attr": "support_plan", "enrolled": ["AKSLongTermSupport"], "default": "declined", "defaultReason": "the default AKS support plan (no extended support without AKSLongTermSupport)" }
+    }],
     "azure.azcollection.azure_rm_postgresqlflexibleserver": [{ "attr": "version", "product": "azure-database-for-postgresql", "normalise": "major" }],
     "azure.azcollection.azure_rm_mysqlflexibleserver": [{ "attr": "version", "product": "azure-database-for-mysql", "normalise": "majorMinor" }],
     "azure.azcollection.azure_rm_webapp": [
@@ -121,9 +127,15 @@
         "attr": "properties.kubernetesVersion", "product": "azure-kubernetes-service", "normalise": "majorMinor",
         "extended": { "attr": "properties.supportPlan", "enrolled": ["AKSLongTermSupport"], "default": "declined", "defaultReason": "supportPlan is not AKSLongTermSupport" }
       },
-      { "attr": "properties.agentPoolProfiles.orchestratorVersion", "list": true, "product": "azure-kubernetes-service", "normalise": "majorMinor" }
+      {
+        "attr": "properties.agentPoolProfiles.orchestratorVersion", "list": true, "product": "azure-kubernetes-service", "normalise": "majorMinor",
+        "extended": { "attr": "properties.supportPlan", "enrolled": ["AKSLongTermSupport"], "default": "declined", "defaultReason": "supportPlan is not AKSLongTermSupport" }
+      }
     ],
-    "Microsoft.ContainerService/managedClusters/agentPools": [{ "attr": "properties.orchestratorVersion", "product": "azure-kubernetes-service", "normalise": "majorMinor" }],
+    "Microsoft.ContainerService/managedClusters/agentPools": [{
+      "attr": "properties.orchestratorVersion", "product": "azure-kubernetes-service", "normalise": "majorMinor",
+      "extended": { "attr": "properties.supportPlan", "enrolled": ["AKSLongTermSupport"], "default": "declined", "defaultReason": "the cluster's supportPlan (AKS has no default extended support)" }
+    }],
     "Microsoft.DBforPostgreSQL/flexibleServers": [{ "attr": "properties.version", "product": "azure-database-for-postgresql", "normalise": "major" }],
     "Microsoft.DBforPostgreSQL/servers": [{ "attr": "properties.version", "product": "azure-database-for-postgresql", "normalise": "major" }],
     "Microsoft.DBforMySQL/flexibleServers": [{ "attr": "properties.version", "product": "azure-database-for-mysql", "normalise": "majorMinor" }],
