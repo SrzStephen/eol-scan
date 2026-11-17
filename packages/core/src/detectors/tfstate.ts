@@ -12,6 +12,74 @@ function collect(node: Json, segs: string[]): string[] {
   return isObj(node) ? collect(node[segs[0]!], segs.slice(1)) : [];
 }
 
+/**
+ * Offset of the first JSON syntax error in `t` (t.length for a truncated document). Only used after JSON.parse
+ * has failed: the engine's own message quotes text around the error, which in a state file can be a secret.
+ */
+export function jsonErrorOffset(t: string): number {
+  let i = 0;
+  const ws = (): void => { while (i < t.length && ' \t\n\r'.includes(t[i]!)) i++; };
+  const fail = (): never => { throw i; };
+  const lit = (w: string): void => { for (const c of w) { if (t[i] !== c) fail(); i++; } };
+  const str = (): void => {
+    i++;
+    while (i < t.length && t[i] !== '"') {
+      const c = t.charCodeAt(i);
+      if (c < 0x20) fail();
+      if (t[i] === '\\') {
+        i++;
+        if (t[i] === 'u') { for (let k = 1; k <= 4; k++) if (!/[0-9a-fA-F]/.test(t[i + k] ?? '')) { i += k; fail(); } i += 5; }
+        else if (t[i] !== undefined && '"\\/bfnrt'.includes(t[i]!)) i++;
+        else fail();
+      } else i++;
+    }
+    if (i >= t.length) fail();
+    i++;
+  };
+  const num = (): void => {
+    const m = /^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?/.exec(t.slice(i, i + 64));
+    if (!m || m[0] === '' || m[0] === '-') fail();
+    i += m![0].length;
+  };
+  const value = (depth: number): void => {
+    ws();
+    const c = t[i];
+    if (c === '{' || c === '[') {
+      const close = c === '{' ? '}' : ']';
+      i++; ws();
+      if (t[i] === close) { i++; return; }
+      for (;;) {
+        if (c === '{') { ws(); if (t[i] !== '"') fail(); str(); ws(); if (t[i] !== ':') fail(); i++; }
+        value(depth + 1); ws();
+        if (t[i] === ',') { i++; continue; }
+        if (t[i] === close) { i++; return; }
+        fail();
+      }
+    }
+    if (c === '"') return str();
+    if (c === 't') return lit('true');
+    if (c === 'f') return lit('false');
+    if (c === 'n') return lit('null');
+    return num();
+  };
+  try { value(0); ws(); if (i < t.length) fail(); } catch (e) { if (typeof e === 'number') return Math.min(e, t.length); throw e; }
+  return t.length;
+}
+
+/** "Not valid JSON at line N" — a position only, never the engine message (which quotes the document). */
+export function invalidJsonMessage(text: string): string {
+  const off = jsonErrorOffset(text);
+  if (off >= text.length) return 'Not valid JSON (unexpected end of input)';
+  let line = 1;
+  for (let k = 0; k < off; k++) if (text.charCodeAt(k) === 10) line++;
+  return `Not valid JSON at line ${line}`;
+}
+
+/** True when `text` is a Terraform state or `terraform show -json` document (whether or not it has supported resources). */
+export function isTerraformJson(text: string): boolean {
+  try { return instances(JSON.parse(text)) !== undefined; } catch { return false; }
+}
+
 interface Instance { address: string; type: string; values: Json; key: string; keyIsAddress: boolean }
 
 const addr = (module: string | undefined, type: string, name: string, index: Json): string => {
@@ -65,8 +133,9 @@ export const tfstateDetectors: Detector[] = [{
   examples: ['terraform.tfstate', 'infra/prod/terraform.tfstate', 'terraform.tfstate.backup'],
   detect(file: SourceFile): Finding[] {
     let doc: Json;
-    try { doc = JSON.parse(file.text); } catch (e) {
-      if (file.path === '<stdin>' || /\.tfstate(\.backup)?$/.test(file.path)) throw new Error(`Not valid JSON: ${e instanceof Error ? e.message : String(e)}`);
+    try { doc = JSON.parse(file.text); } catch {
+      // Never include the engine's message: it quotes the text around the error, which may be a secret.
+      if (file.path === '<stdin>' || /\.tfstate(\.backup)?$/.test(file.path)) throw new Error(invalidJsonMessage(file.text));
       return [];
     }
     const found = instances(doc);

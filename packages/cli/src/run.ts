@@ -165,11 +165,11 @@ export async function runCli(argv: string[], io: CliIo, deps: CliDeps = {}): Pro
     };
     const first = await catalogFor(catalogConfig);
 
-    const extraInputs: { path: string; text: string }[] = [];
+    const extraInputs: { path: string; text: string; abs?: string }[] = [];
     for (const p of [...new Set(opts.tfstate)]) {
       try {
         if (p === '-') extraInputs.push({ path: '<stdin>', text: io.readStdin ? io.readStdin() : readFileSync(0, 'utf8') });
-        else extraInputs.push({ path: posix(p), text: readFileSync(resolve(io.cwd, p), 'utf8') });
+        else extraInputs.push({ path: posix(p), text: readFileSync(resolve(io.cwd, p), 'utf8'), abs: resolve(io.cwd, p) });
       } catch (e) {
         throw new UsageError(`Could not read --tfstate ${p}: ${e instanceof Error ? e.message : String(e)}`);
       }
@@ -177,9 +177,12 @@ export async function runCli(argv: string[], io: CliIo, deps: CliDeps = {}): Pro
 
     const result: ScanResult = { items: [], errors: [] };
     const itemSeverities = new Map<InventoryItem, Record<ReportTier, Severity>>();
+    // Files a target scan already reported (items or errors), so a --tfstate naming one is not scanned twice.
+    const reported = new Set<string>();
     for (const [n, t] of targets.entries()) {
       const config = configs[n]!.config;
       const r = await scan({ root: t.root, config, catalog: (await catalogFor(config)).catalog, today, ...(t.files ? { files: t.files } : {}) });
+      for (const x of [...r.items, ...r.errors]) reported.add(resolve(t.root, x.file));
       const items = r.items
         .filter((i) => i.tier !== 'unknown' || config.unrecognised === 'hint')
         .map((i): InventoryItem => (t.prefix === '' ? i : { ...i, file: withPrefix(t.prefix, i.file), anchorFile: withPrefix(t.prefix, i.anchorFile) }));
@@ -187,9 +190,10 @@ export async function runCli(argv: string[], io: CliIo, deps: CliDeps = {}): Pro
       result.items.push(...items);
       result.errors.push(...r.errors.map((e) => ({ ...e, file: withPrefix(t.prefix, e.file) })));
     }
-    if (extraInputs.length > 0) {
+    const extras = extraInputs.filter((x) => x.abs === undefined || !reported.has(x.abs)).map(({ path, text }) => ({ path, text }));
+    if (extras.length > 0) {
       const config = configs[0]!.config;
-      const r = await scan({ root: base, config, catalog: first.catalog, today, files: [], extraInputs });
+      const r = await scan({ root: base, config, catalog: first.catalog, today, files: [], extraInputs: extras });
       const kept = r.items.filter((i) => i.tier !== 'unknown' || config.unrecognised === 'hint');
       for (const i of kept) itemSeverities.set(i, severities(config));
       result.items.push(...kept);

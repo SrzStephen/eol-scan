@@ -1,6 +1,7 @@
 import picomatch from 'picomatch';
 import { describe, expect, it } from 'vitest';
 import { allDetectors } from '../../src/detectors/index.js';
+import { invalidJsonMessage, jsonErrorOffset } from '../../src/detectors/tfstate.js';
 
 const run = (path: string, text: string) =>
   allDetectors.filter(d => picomatch.isMatch(path, d.globs, { dot: true })).flatMap(d => d.detect({ path, text }, { readFile: () => undefined }));
@@ -92,5 +93,26 @@ describe('tfstate', () => {
     expect(() => run('a.tfstate', '{ nope')).toThrow();
     const d = allDetectors.find(x => x.id === 'tfstate')!;
     expect(d.detect({ path: 'x.json', text: '{"a":1}' }, { readFile: () => undefined })).toEqual([]);
+  });
+  it('invalidJsonMessage locates errors without quoting text', () => {
+    expect(invalidJsonMessage('{"a":1,\n"b":tru}')).toBe('Not valid JSON at line 2');
+    expect(invalidJsonMessage('{"a":"x')).toBe('Not valid JSON (unexpected end of input)');
+    expect(invalidJsonMessage('{"a":1}\n\n x')).toBe('Not valid JSON at line 3');
+    expect(invalidJsonMessage('[1,\n2,]')).toBe('Not valid JSON at line 2');
+    expect(invalidJsonMessage('{"a":"\\q"}')).toBe('Not valid JSON at line 1');
+    expect(invalidJsonMessage('\n\n{"a":01}')).toBe('Not valid JSON at line 3');
+    expect(jsonErrorOffset('{"a":[1,2,{"b":null}],"c":-1.5e3,"d":"\\u00e9"}')).toBe(46);
+  });
+  it('parse errors never quote state content (secrets)', () => {
+    const text = '{\n  "version": 4,\n  "resources": [{"attributes": {"password": "SENTINEL-pw-value","x":garbage}}]\n}\n';
+    let msg = '';
+    try { run('a.tfstate', text); } catch (e) { msg = (e as Error).message; }
+    expect(msg).toMatch(/^Not valid JSON at line 3\b/);
+    expect(msg).not.toMatch(/SENTINEL|value|garbage/);
+    const d = allDetectors.find(x => x.id === 'tfstate')!;
+    let msg2 = '';
+    try { d.detect({ path: '<stdin>', text: '{"a":"SENTINEL-secret"' }, { readFile: () => undefined }); } catch (e) { msg2 = (e as Error).message; }
+    expect(msg2).toMatch(/^Not valid JSON/);
+    expect(msg2).not.toContain('SENTINEL');
   });
 });

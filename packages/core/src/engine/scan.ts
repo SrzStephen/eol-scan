@@ -5,7 +5,7 @@ import { classify } from '../classify.js';
 import { matchIgnore } from '../config/ignore.js';
 import type { Config } from '../config/defaults.js';
 import { allDetectors } from '../detectors/index.js';
-import { tfstateDetectors } from '../detectors/tfstate.js';
+import { invalidJsonMessage, isTerraformJson, tfstateDetectors } from '../detectors/tfstate.js';
 import type { Detector, Finding, SourceFile } from '../detectors/types.js';
 import { formatMessage, latestSupported, unknownMessage } from '../messages.js';
 import { matchCycle } from '../matcher.js';
@@ -57,7 +57,14 @@ export async function scan(opts: ScanOptions): Promise<ScanResult> {
   const collected = await collectFiles(root, detectors, config, opts.files, errors);
 
   const textCache = new Map<string, string | undefined>();
-  for (const x of opts.extraInputs ?? []) { textCache.set(x.path, x.text); collected.push({ path: x.path, detectors: tfstateDetectors }); }
+  for (const x of opts.extraInputs ?? []) {
+    // Explicit inputs: report unparseable or non-Terraform JSON instead of silently yielding nothing.
+    let parsed = true;
+    try { JSON.parse(x.text); } catch { parsed = false; }
+    if (!parsed) { errors.push({ file: x.path, message: invalidJsonMessage(x.text) }); continue; }
+    if (!isTerraformJson(x.text)) { errors.push({ file: x.path, message: 'JSON is not a Terraform state or `terraform show -json` document; nothing scanned' }); continue; }
+    textCache.set(x.path, x.text); collected.push({ path: x.path, detectors: tfstateDetectors });
+  }
   const text = (rel: string): string | undefined => {
     if (!textCache.has(rel)) textCache.set(rel, readText(root, rel));
     return textCache.get(rel);

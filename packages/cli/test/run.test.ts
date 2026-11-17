@@ -52,6 +52,32 @@ describe('runCli', () => {
       await cli([...TODAY, '--format=json', dir]);
       expect(out()).toContain('aws_eks_cluster.this[0]');
     });
+    it('a --tfstate file inside the scan root is reported once', async () => {
+      const dir = empty();
+      writeFileSync(join(dir, 'prod.tfstate'), stateText);
+      await cli([...TODAY, '--format=json', '--tfstate', join(dir, 'prod.tfstate'), dir]);
+      const items = (JSON.parse(out()) as { items: { id: string }[] }).items;
+      expect(items).toHaveLength(1);
+    });
+    it('corrupted state never leaks values to output or stderr', async () => {
+      const dir = empty();
+      const bad = '{"resources":[{"attributes":{"password":"SENTINEL-pw-value","x":garbage}}]}';
+      writeFileSync(join(dir, 'bad.json'), bad);
+      writeFileSync(join(dir, 'terraform.tfstate'), bad);
+      await cli([...TODAY, '--format=json', '--tfstate', join(dir, 'bad.json'), dir]);
+      expect(err()).toContain('Not valid JSON');
+      expect(out() + err()).not.toContain('SENTINEL');
+      expect(out() + err()).not.toContain('-value');
+      await cli([...TODAY, '--format=json', '--tfstate', '-', empty()], { stdin: '{"a":"SENTINEL-pw-value" x' });
+      expect(out() + err()).not.toContain('SENTINEL');
+    });
+    it('warns when a --tfstate input is JSON but not state or plan JSON', async () => {
+      const dir = empty();
+      writeFileSync(join(dir, 'other.json'), '{"hello":1}');
+      await cli([...TODAY, '--format=json', '--tfstate', join(dir, 'other.json'), empty()]);
+      expect(err()).toMatch(/other\.json.*not a Terraform state/);
+      expect((JSON.parse(out()) as { errors: { message: string }[] }).errors.map((e) => e.message).join()).toContain('not a Terraform state');
+    });
     it('a missing file is a usage error', async () => {
       expect(await cli([...TODAY, '--tfstate', '/nonexistent/x.tfstate', empty()])).toBe(2);
       expect(err()).toContain('--tfstate');
