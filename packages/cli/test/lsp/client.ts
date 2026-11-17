@@ -26,7 +26,12 @@ export interface TestClientOptions {
   failSendOnce?: boolean;
   /** Make the server's next sendDiagnostics return a rejected promise once (simulates a failed transport write). */
   rejectSendOnce?: boolean;
+  /** Observe (and optionally delay) capability registration requests. */
+  onCapability?: CapabilityHook;
 }
+
+/** Called for each client/registerCapability (`register`) and client/unregisterCapability (`unregister`) request. */
+export type CapabilityHook = (kind: 'register' | 'unregister', params: unknown) => Promise<void> | void;
 
 export interface TestClient {
   connection: MessageConnection;
@@ -94,7 +99,8 @@ export async function startTestClient(opts: TestClientOptions = {}): Promise<Tes
   client.onNotification('window/showMessage', (p: unknown) => push('note:window/showMessage', p));
   client.onNotification('eol/inventoryChanged', (p: unknown) => push('note:eol/inventoryChanged', p));
   client.onRequest('window/showDocument', (p: unknown) => { push('req:window/showDocument', p); return { success: true }; });
-  client.onRequest('client/registerCapability', () => null);
+  client.onRequest('client/registerCapability', async (p: unknown) => { await opts.onCapability?.('register', p); return null; });
+  client.onRequest('client/unregisterCapability', async (p: unknown) => { await opts.onCapability?.('unregister', p); return null; });
   client.onRequest('workspace/configuration', () => []);
   client.listen();
 

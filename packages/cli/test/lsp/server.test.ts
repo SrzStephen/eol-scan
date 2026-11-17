@@ -32,12 +32,27 @@ describe('watcherGlobs', () => {
   it('covers .env, tfvars, tfstate, config.include and included GitLab files', () => {
     const f = newFolder('file:///w', 'w', structuredClone(DEFAULT_CONFIG));
     f.config.include = ['k8s/**/*.yaml'];
-    f.items = [
-      { file: 'ci/build.yml', anchorFile: '.gitlab-ci.yml' },
-      { file: '.gitlab-ci.yml', anchorFile: '.gitlab-ci.yml' },
-    ] as never;
+    f.watch = ['ci/build.yml', 'ci/no-findings.yml'];
     const g = watcherGlobs([f]);
-    for (const x of ['**/.env*', '**/*.tfvars', '**/*.tfvars.json', '**/*.tfstate', '**/k8s/**/*.yaml', '**/ci/build.yml']) expect(g).toContain(x);
+    for (const x of ['**/.env*', '**/*.tfvars', '**/*.tfvars.json', '**/*.tfstate', '**/k8s/**/*.yaml', '**/ci/build.yml', '**/ci/no-findings.yml']) expect(g).toContain(x);
+  });
+});
+
+describe('watcher registration', () => {
+  it('two concurrent rescans after a config.include change register one new set', async () => {
+    const dir = tmpCopy('basic');
+    const calls: string[] = [];
+    const c = await start({ rootUri: uri(dir), onCapability: async (kind) => { calls.push(kind); await settle(40); } });
+    await c.nextNotification(INVENTORY_CHANGED);
+    await settle(300);
+    const before = calls.length;
+    writeFileSync(join(dir, '.eolrc.toml'), 'include = ["k8s/**/*.yaml"]\n');
+    await Promise.all([
+      c.sendRequest('workspace/executeCommand', { command: 'eol.server.rescan' }),
+      c.sendRequest('workspace/executeCommand', { command: 'eol.server.rescan' }),
+    ]);
+    await settle(300);
+    expect(calls.slice(before)).toEqual(['register', 'unregister']);
   });
 });
 

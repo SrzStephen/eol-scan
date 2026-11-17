@@ -30,7 +30,11 @@ export interface InventoryItem {
   ignoredBy?: { kind: 'config'; index: number; line: number; hasReason: boolean } | { kind: 'inline' };
 }
 export interface ScanError { file: string; message: string }
-export interface ScanResult { items: InventoryItem[]; errors: ScanError[] }
+export interface ScanResult {
+  items: InventoryItem[]; errors: ScanError[];
+  /** Root-relative files detectors read beyond the collected ones (e.g. GitLab includes), so callers can watch them. */
+  watch?: string[];
+}
 export interface ScanOptions { root: string; files?: string[]; config: Config; catalog: Catalog; today: string; detectors?: Detector[];
   /** Extra Terraform state / `terraform show -json` documents scanned in addition to the files (path is a display name). */
   extraInputs?: SourceFile[] }
@@ -179,5 +183,7 @@ export async function scan(opts: ScanOptions): Promise<ScanResult> {
     cmp(a.anchorFile, b.anchorFile) || a.anchorRange.start.line - b.anchorRange.start.line
     || cmp(a.file, b.file) || a.range.start.line - b.range.start.line || a.range.start.character - b.range.start.character
     || cmp(a.id, b.id));
-  return { items, errors };
+  const collectedPaths = new Set(collected.map((c) => c.path));
+  const watch = [...textCache].filter(([k, v]) => v !== undefined && !collectedPaths.has(k)).map(([k]) => k).sort();
+  return { items, errors, ...(watch.length > 0 ? { watch } : {}) };
 }

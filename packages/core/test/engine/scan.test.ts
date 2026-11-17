@@ -161,6 +161,15 @@ describe('scan', () => {
       expect(e.map(x => x.path)).toEqual(['sub/.nvmrc']);
     });
   });
+  it('reports every file detectors read beyond the collected ones, even when it yields no finding', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'eol-gl-'));
+    writeFileSync(join(root, '.gitlab-ci.yml'), 'include:\n  - local: pipelines/quiet.gitlab\n');
+    mkdirSync(join(root, 'pipelines'));
+    writeFileSync(join(root, 'pipelines/quiet.gitlab'), 'job:\n  script: [echo]\n');
+    const r = await scan({ root, config: DEFAULT_CONFIG, catalog: cat, today: T });
+    expect(r.watch).toEqual(expect.arrayContaining(['pipelines/quiet.gitlab']));
+    expect(r.watch).not.toContain('.gitlab-ci.yml');
+  });
   it('items sorted by anchorFile then line', async () => {
     const r = await run([
       { file: 'b/x', product: 'nodejs', version: '16', source: 'image', range: pos(5) },

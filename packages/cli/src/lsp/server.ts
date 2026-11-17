@@ -95,19 +95,24 @@ export function startServer(connection: Connection, deps: ServerDeps): void {
 
   // The watched set depends on each folder's config.include and on files findings were read from, so it is
   // re-registered after scans when it changed.
-  async function syncWatchers(): Promise<void> {
-    if (!watchDynamic) return;
-    const globs = watcherGlobs(folders.values());
-    const key = globs.join('\n');
-    if (watching?.globs === key) return;
-    try {
-      const next = await connection.client.register(DidChangeWatchedFilesNotification.type, { watchers: globs.map((globPattern) => ({ globPattern })) });
-      const old = watching;
-      watching = { globs: key, dispose: () => next.dispose() };
-      await old?.dispose();
-    } catch (e) {
-      connection.console.warn(`Could not register file watchers: ${errorText(e)}`);
-    }
+  // Serialised: overlapping scans must not both pass the "changed" check and register twice.
+  let watchChain: Promise<void> = Promise.resolve();
+  function syncWatchers(): Promise<void> {
+    watchChain = watchChain.then(async () => {
+      if (!watchDynamic) return;
+      const globs = watcherGlobs(folders.values());
+      const key = globs.join('\n');
+      if (watching?.globs === key) return;
+      try {
+        const next = await connection.client.register(DidChangeWatchedFilesNotification.type, { watchers: globs.map((globPattern) => ({ globPattern })) });
+        const old = watching;
+        watching = { globs: key, dispose: () => next.dispose() };
+        await old?.dispose();
+      } catch (e) {
+        connection.console.warn(`Could not register file watchers: ${errorText(e)}`);
+      }
+    });
+    return watchChain;
   }
 
   function publish(f: FolderState): void {
