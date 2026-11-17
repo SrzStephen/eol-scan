@@ -29,9 +29,10 @@ import { wrapperDetectors } from './wrappers.js';
 import { langManifestDetectors } from './lang-manifests.js';
 import { aiModelDetectors } from './ai-models.js';
 import { aiConfigDetectors } from './ai-config.js';
+import { cdkDetectors } from './cdk.js';
 
 export * from './types.js';
 export { rangeAt, findOnLine } from './util/position.js';
 
-export const allDetectors: Detector[] = [...versionFileDetectors, ...dockerfileDetectors, ...yamlImageDetectors, ...devcontainerDetectors, ...gitlabCiDetectors, ...githubActionsDetectors, ...nodeManifestDetectors, ...pythonManifestDetectors, ...rubyManifestDetectors, ...phpManifestDetectors, ...dotnetProjectDetectors, ...mavenDetectors, ...gradleDetectors, ...jsLockfileDetectors, ...pythonLockfileDetectors, ...rubyLockfileDetectors, ...phpLockfileDetectors, ...nugetLockfileDetectors, ...terraformDetectors, ...tfstateDetectors, ...serverlessSamDetectors, ...cloudformationDetectors, ...ansibleDetectors, ...bicepArmDetectors, ...helmKustomizeDetectors, ...wrapperDetectors, ...langManifestDetectors, ...aiModelDetectors, ...aiConfigDetectors];
+export const allDetectors: Detector[] = [...versionFileDetectors, ...dockerfileDetectors, ...yamlImageDetectors, ...devcontainerDetectors, ...gitlabCiDetectors, ...githubActionsDetectors, ...nodeManifestDetectors, ...pythonManifestDetectors, ...rubyManifestDetectors, ...phpManifestDetectors, ...dotnetProjectDetectors, ...mavenDetectors, ...gradleDetectors, ...jsLockfileDetectors, ...pythonLockfileDetectors, ...rubyLockfileDetectors, ...phpLockfileDetectors, ...nugetLockfileDetectors, ...terraformDetectors, ...tfstateDetectors, ...serverlessSamDetectors, ...cloudformationDetectors, ...ansibleDetectors, ...bicepArmDetectors, ...helmKustomizeDetectors, ...wrapperDetectors, ...langManifestDetectors, ...aiModelDetectors, ...aiConfigDetectors, ...cdkDetectors];
 export { DETECTOR_PRODUCTS } from './products.js';

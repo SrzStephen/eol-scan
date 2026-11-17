@@ -127,6 +127,7 @@
     "workspaceContains:**/.claude/settings.json",
     "workspaceContains:**/.aider.conf.yml",
     "workspaceContains:**/promptfooconfig.{yml,yaml}",
+    "workspaceContains:**/*.{ts,js,mjs,cjs,py}",
     "workspaceContains:**/.eolrc.toml",
     "onView:eol.tree"
   ],

@@ -43,9 +43,9 @@
   },
   "npm": {
     "@angular/core": "angular", "vue": "vue", "electron": "electron",
-    "next": "nextjs", "nuxt": "nuxt", "react": "react"
+    "next": "nextjs", "nuxt": "nuxt", "react": "react", "aws-cdk-lib": "amazon-cdk"
   },
-  "pypi": { "django": "django" },
+  "pypi": { "django": "django", "aws-cdk-lib": "amazon-cdk" },
   "gem": { "rails": "rails" },
   "composer": {
     "laravel/framework": "laravel",
