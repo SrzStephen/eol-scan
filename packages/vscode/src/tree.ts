@@ -97,7 +97,7 @@ function milestone(item: InventoryItem, now: string): string {
       return item.until ? `${std} · extended until ${item.until}` : std;
     }
     case 'yellow':
-      return item.date ? `EOL ${item.date}${item.daysUntil !== undefined ? ` (in ${item.daysUntil} days)` : ''}` : 'EOL soon';
+      return item.date ? `${item.kind === 'eoes' ? 'Extended support ends' : 'EOL'} ${item.date}${item.daysUntil !== undefined ? ` (in ${item.daysUntil} days)` : ''}` : 'EOL soon';
     case 'orange':
       return item.date ? `Active support ended ${item.date}` : 'Active support ended';
     case 'ok':

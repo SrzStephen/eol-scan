@@ -40,6 +40,14 @@ describe('decorationSpecs', () => {
     expect(s.eoss).toEqual([{ range: eossEks.anchorRange, after: '● Extended support only until 2027-07-29' }]);
   });
 
+  it('eoss pre-warning says standard support ends in N days; yellow on eoes says extended support ends', () => {
+    const pre = item('eks2', 'eoss', 17, { kind: 'eol', date: '2026-12-18', until: '2027-12-18', daysUntil: 60 });
+    const y = item('eks3', 'yellow', 19, { kind: 'eoes', date: '2026-11-15', daysUntil: 27 });
+    const s = decorationSpecs([pre, y], TODAY, { inlineText: true });
+    expect(s.eoss).toEqual([{ range: pre.anchorRange, after: '● Standard support ends in 60 days' }]);
+    expect(s.yellow).toEqual([{ range: y.anchorRange, after: '● Extended support ends in 27 days' }]);
+  });
+
   it('inlineText off gives the same ranges and no after key', () => {
     const on = decorationSpecs(all, TODAY, { inlineText: true });
     const off = decorationSpecs(all, TODAY, { inlineText: false });

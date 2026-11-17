@@ -103,6 +103,8 @@ describe('itemLabel', () => {
   it('other tiers', () => {
     expect(itemLabel(item('y', 'yellow', { date: '2026-10-29', daysUntil: 10 }), 'status', '2026-10-19').description)
       .toBe('package.json:1 · EOL 2026-10-29 (in 10 days)');
+    expect(itemLabel(item('y2', 'yellow', { kind: 'eoes', date: '2026-10-29', daysUntil: 10 }), 'status', '2026-10-19').description)
+      .toBe('package.json:1 · Extended support ends 2026-10-29 (in 10 days)');
     expect(itemLabel(item('o', 'orange', { kind: 'eoas', date: '2026-01-01' }), 'status', '2026-10-19').description)
       .toBe('package.json:1 · Active support ended 2026-01-01');
     expect(itemLabel(item('e', 'eoss', { date: '2026-07-29', until: '2027-07-29' }), 'status', '2026-10-19').description)

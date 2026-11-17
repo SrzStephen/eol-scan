@@ -17,10 +17,17 @@ function afterText(item: InventoryItem, today: string): string {
   switch (item.tier) {
     case 'red':
       return item.date ? `● EOL ${ageString(item.date, today)}` : '● EOL';
-    case 'eoss':
+    case 'eoss': {
+      // Pre-warning: standard support has not ended yet.
+      if (item.daysUntil !== undefined || (item.date !== undefined && item.date > today)) {
+        const d = daysUntil(item, today)!;
+        return `● Standard support ends in ${d} ${d === 1 ? 'day' : 'days'}`;
+      }
       return item.until ? `● Extended support only until ${item.until}` : '● Extended support only';
+    }
     case 'yellow': {
       const d = daysUntil(item, today);
+      if (item.kind === 'eoes') return d === undefined ? '● Extended support ends soon' : `● Extended support ends in ${d} days`;
       return d === undefined ? '● EOL soon' : `● EOL in ${d} days`;
     }
     default:
