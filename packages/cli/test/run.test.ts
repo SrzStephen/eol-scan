@@ -82,6 +82,29 @@ describe('runCli', () => {
       expect(await cli([...TODAY, '--tfstate', '/nonexistent/x.tfstate', empty()])).toBe(2);
       expect(err()).toContain('--tfstate');
     });
+    describe('synthetic AWS + Azure state fixture', () => {
+      const fixture = repo('../tfstate/terraform.tfstate');
+      type Item = { context: string; product: string; tier: string; file: string };
+      const items = (): Item[] => (JSON.parse(out()) as { items: Item[] }).items;
+      const secrets = ['SYNTHETIC-SECRET-do-not-leak', 'SYNTHETIC-CERT-DATA', 'synthetic_admin'];
+      it('--tfstate reports AWS and Azure resources, fails on red, and leaks no secrets', async () => {
+        expect(await cli([...TODAY, '--format=json', '--fail-on=red', '--tfstate', fixture, empty()])).toBe(1);
+        const got = items();
+        expect(got.length).toBeGreaterThanOrEqual(30);
+        const products = new Set(got.map((i) => i.product));
+        for (const p of ['amazon-eks', 'amazon-rds-postgresql', 'aws-lambda', 'amazon-aurora-mysql', 'azure-kubernetes-service', 'azure-database-for-postgresql', 'dotnet'])
+          expect(products).toContain(p);
+        expect(got.some((i) => i.context === 'module.platform.module.db.aws_db_instance.this')).toBe(true);
+        expect(got.some((i) => i.context === 'azurerm_kubernetes_cluster.aks_lts')).toBe(true);
+        expect(out() + err()).not.toMatch(new RegExp(secrets.join('|')));
+      });
+      it('auto-detects the fixture directory and renders the table without secrets', async () => {
+        expect(await cli([...TODAY, '--fail-on=none', dirname(fixture)])).toBe(0);
+        expect(out()).toContain('azurerm_windows_web_app.web');
+        expect(out()).toContain('aws_rds_global_cluster.global');
+        expect(out() + err()).not.toMatch(new RegExp(secrets.join('|')));
+      });
+    });
   });
 
   it('--fail-on=yellow ignores orange-only repo', async () => expect(await cli([...TODAY, '--fail-on=yellow', repo('orange-only')])).toBe(0));
