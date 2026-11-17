@@ -1,4 +1,5 @@
-import { isAbsolute, relative, resolve } from 'node:path';
+import { statSync } from 'node:fs';
+import { isAbsolute, join, relative, resolve } from 'node:path';
 import picomatch from 'picomatch';
 import { glob } from 'tinyglobby';
 import { DEFAULT_EXCLUDES, type Config } from '../config/defaults.js';
@@ -12,6 +13,10 @@ function globsFor(d: Detector, config: Config): string[] {
   return d.id === 'yaml-images' ? [...d.globs, ...config.include] : d.globs;
 }
 
+/** Source scanners (spec section 9.2) skip build output, minified files and files over 1 MB. */
+export const SOURCE_MAX_BYTES = 1024 * 1024;
+const isSourceExcluded = picomatch(['**/build/**', '**/*.min.*'], { dot: true });
+
 export function excludePatterns(config: Config): string[] {
   return [...new Set([...DEFAULT_EXCLUDES, ...config.exclude])];
 }
@@ -19,8 +24,16 @@ export function excludePatterns(config: Config): string[] {
 export async function collectFiles(
   root: string, detectors: Detector[], config: Config, files?: string[], errors?: ScanError[],
 ): Promise<{ path: string; detectors: Detector[] }[]> {
+  detectors = detectors.filter((d) => d.scope !== 'ai-source' || config.ai.sourceScan);
   const matchers = detectors.map((d) => ({ d, m: picomatch(globsFor(d, config).map(norm), { dot: true }) }));
-  const assign = (path: string): Detector[] => matchers.filter((x) => x.m(path)).map((x) => x.d);
+  const sourceOk = (path: string): boolean => {
+    if (isSourceExcluded(path)) return false;
+    try { return statSync(join(root, path)).size <= SOURCE_MAX_BYTES; } catch { return true; } // unreadable: reported by scan
+  };
+  const assign = (path: string): Detector[] => {
+    let ok: boolean | undefined;
+    return matchers.filter((x) => x.m(path) && (x.d.scope === undefined || (ok ??= sourceOk(path)))).map((x) => x.d);
+  };
   const exclude = excludePatterns(config);
 
   let paths: string[];

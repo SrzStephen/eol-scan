@@ -61,11 +61,17 @@ export function buildCatalog(raw: RawCatalogFile): Catalog {
     for (const { r, k } of ks) for (const id of [...k.names, ...k.aliases]) if (!llmIndex.has(id)) llmIndex.set(id, { product: p, release: r });
   }
   const get = (name: string) => byName.get(name);
+  const llm = (modelId: string) => {
+    const id = modelId.trim().toLowerCase();
+    const m = /^(claude-.+)-\d{8}$/.exec(id);
+    return llmIndex.get(id) ?? (m ? llmIndex.get(m[1]!) : undefined);
+  };
   return {
     schemaVersion: raw.schema_version,
     generatedAt: raw.generated_at,
     get,
     resolve(ecosystem, name) {
+      if (ecosystem === 'model') return llm(name)?.product;
       let n = name;
       if (ecosystem === 'docker') n = n.replace(/^(index\.)?docker\.io\//, '').replace(/^library\//, '');
       const viaPurl = byPurl.get(normalisePurl(`pkg:${ecosystem}/${n}`));
@@ -80,11 +86,7 @@ export function buildCatalog(raw: RawCatalogFile): Catalog {
       const c = (aliases['codenames'] as Record<string, Record<string, string>>)[product];
       return c ? { ...c } : {};
     },
-    llm(modelId) {
-      const id = modelId.trim().toLowerCase();
-      const m = /^(claude-.+)-\d{8}$/.exec(id);
-      return llmIndex.get(id) ?? (m ? llmIndex.get(m[1]!) : undefined);
-    },
+    llm,
     all: () => products.slice(),
   };
 }

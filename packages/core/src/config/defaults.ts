@@ -9,6 +9,8 @@ export interface Config {
   apiBaseUrl: string;
   tiers: TierConfig;
   ignore: IgnoreRule[];
+  /** `[ai]`: `sourceScan` turns scanning source files for model ids on or off (config files are always scanned). */
+  ai: { sourceScan: boolean };
 }
 
 export const SCHEMA_URL = 'https://unpkg.com/eol-scan/schema/eolrc.schema.json';
@@ -32,4 +34,5 @@ export const DEFAULT_CONFIG: Config = {
     eoss: { enabled: true, severity: DEFAULT_SEVERITIES.eoss, days: 90 },
   },
   ignore: [],
+  ai: { sourceScan: true },
 };

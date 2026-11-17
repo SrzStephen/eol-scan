@@ -38,6 +38,14 @@
         }
       }
     },
+    "ai": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "AI model detection.",
+      "properties": {
+        "source_scan": { "type": "boolean", "default": true, "description": "Scan source files (Python, notebooks, JS/TS, C#, Java, Kotlin, Go) that use an AI SDK for model id string literals. AI config files are scanned either way." }
+      }
+    },
     "ignore": {
       "type": "array",
       "items": {

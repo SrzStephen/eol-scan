@@ -17,4 +17,6 @@ export const DETECTOR_PRODUCTS: string[] = [
   'cert-manager', 'istio',
   'kotlin', 'scala', 'elixir', 'erlang', 'perl', 'powershell', 'apache-maven', 'bazel', 'pnpm', 'yarn',
   'bellsoft-liberica', 'sapmachine', 'ibm-semeru-runtime', 'oracle-jdk', 'graalvm-ce', 'alibaba-dragonwell', 'gitlab', 'gitlab-runner',
+  // AI model detection resolves ids through the catalog's llm index (products tagged `llm`)
+  'claude', 'openai-api-models',
 ];

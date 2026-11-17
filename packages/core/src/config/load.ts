@@ -77,6 +77,7 @@ export function parseConfig(text: string, path: string): LoadedConfig {
       eoss: { ...d.tiers.eoss, ...t.eoss },
     },
     ignore,
+    ai: { sourceScan: data.ai?.source_scan ?? d.ai.sourceScan },
   };
   return { config, path, warnings };
 }

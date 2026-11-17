@@ -61,6 +61,18 @@ describe('config', () => {
   });
 });
 
+describe('[ai]', () => {
+  it('source_scan defaults to true', () => expect(DEFAULT_CONFIG.ai).toEqual({ sourceScan: true }));
+  it('parses [ai] source_scan = false', () => {
+    expect(parseConfig('[ai]\nsource_scan = false\n', '/r/.eolrc.toml').config.ai).toEqual({ sourceScan: false });
+    expect(parseConfig('', '/r/.eolrc.toml').config.ai).toEqual({ sourceScan: true });
+  });
+  it('rejects unknown [ai] keys and non-boolean source_scan', () => {
+    expect(() => parseConfig('[ai]\nmodels = 1\n', '/r/.eolrc.toml')).toThrow(/ai\.models/);
+    expect(() => parseConfig('[ai]\nsource_scan = "no"\n', '/r/.eolrc.toml')).toThrow(/ai\.source_scan/);
+  });
+});
+
 describe('tiers.eoss', () => {
   it('parses [tiers.eoss] over defaults', () => {
     const { config } = parseConfig('[tiers.eoss]\nseverity = "error"\ndays = 120\n', '/r/.eolrc.toml');

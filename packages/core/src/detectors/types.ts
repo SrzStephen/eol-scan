@@ -19,4 +19,12 @@ export interface Finding {
   /** Where `extendedSupport` came from, e.g. `upgrade_policy.support_type = STANDARD`. */
   extendedSupportReason?: string;
 }
-export interface Detector { id: string; globs: string[]; examples: string[]; detect(file: SourceFile, ctx: DetectContext): Finding[] }
+export interface Detector {
+  id: string; globs: string[]; examples: string[];
+  /**
+   * Source-code scanners: collection skips `build/` directories, `*.min.*` files and files over 1 MB for them.
+   * `ai-source` scanners are also turned off by `[ai] source_scan = false`.
+   */
+  scope?: 'source' | 'ai-source';
+  detect(file: SourceFile, ctx: DetectContext): Finding[];
+}
