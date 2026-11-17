@@ -109,6 +109,8 @@ To ignore a single finding inline, put `eol-ignore` in a comment on the same lin
 
 These globs are always excluded: `**/node_modules/**`, `**/.git/**`, `**/vendor/**`, `**/.venv/**`, `**/dist/**`, `**/.terraform/**`, `**/target/**`, `**/build/**`, `**/venv/**`, `**/.tox/**` and `**/bower_components/**`. `exclude` adds to them.
 
+`**/build/**` also skips Dockerfiles, CI files and manifests under any `build/` directory, such as the Go project layout's `build/package` and `build/ci`. Default excludes cannot be switched off. Excludes match paths relative to the scan root, so to scan such a directory, pass it as its own root (`eol-scan . build`) or, in VS Code, add it as a separate workspace folder.
+
 `respect_gitignore` defaults to `false` because Terraform state and `.env` files are often gitignored. When `true`, the `.gitignore` in the scan root and nested `.gitignore` files are applied; `.git/info/exclude` and global excludes are not read.
 
 ### AI source scanning
