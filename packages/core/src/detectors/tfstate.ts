@@ -80,7 +80,12 @@ export function isTerraformJson(text: string): boolean {
   try { return instances(JSON.parse(text)) !== undefined; } catch { return false; }
 }
 
-interface Instance { address: string; type: string; values: Json; key: string; keyIsAddress: boolean }
+/**
+ * `group` is the resource's ordinal in the document: its instances share one anchor line. `emit: false` marks a
+ * placeholder (a data source, or a resource with no instances) that is never reported but still occupies a
+ * `"type"` line, so the forward line search has to step past it.
+ */
+interface Instance { address: string; type: string; values: Json; key: string; keyIsAddress: boolean; group: number; emit: boolean }
 
 const addr = (module: string | undefined, type: string, name: string, index: Json): string => {
   const suffix = typeof index === 'number' ? `[${index}]` : typeof index === 'string' ? `[${JSON.stringify(index)}]` : '';
@@ -91,13 +96,16 @@ const addr = (module: string | undefined, type: string, name: string, index: Jso
 function fromState(doc: Record<string, Json>): Instance[] {
   const out: Instance[] = [];
   if (!Array.isArray(doc['resources'])) return out;
+  let group = 0;
   for (const r of doc['resources']) {
-    if (!isObj(r) || r['mode'] === 'data' || typeof r['type'] !== 'string' || typeof r['name'] !== 'string') continue;
+    if (!isObj(r) || typeof r['type'] !== 'string' || typeof r['name'] !== 'string') continue;
+    group++;
+    const base = { type: r['type'], key: r['type'], keyIsAddress: false, group };
+    // Terraform writes data sources before managed resources of the same type, so they must still advance the line search.
+    const insts = r['mode'] === 'data' ? [] : (Array.isArray(r['instances']) ? r['instances'] : []).filter(isObj);
+    if (insts.length === 0) { out.push({ ...base, address: '', values: undefined, emit: false }); continue; }
     const module = typeof r['module'] === 'string' ? r['module'] : undefined;
-    for (const inst of Array.isArray(r['instances']) ? r['instances'] : []) {
-      if (!isObj(inst)) continue;
-      out.push({ address: addr(module, r['type'], r['name'], inst['index_key']), type: r['type'], values: inst['attributes'], key: r['type'], keyIsAddress: false });
-    }
+    for (const inst of insts) out.push({ ...base, address: addr(module, r['type'], r['name'], inst['index_key']), values: inst['attributes'], emit: true });
   }
   return out;
 }
@@ -109,7 +117,7 @@ function fromShow(root: Json): Instance[] {
     if (!isObj(m) || depth > 32) return;
     for (const r of Array.isArray(m['resources']) ? m['resources'] : []) {
       if (!isObj(r) || r['mode'] === 'data' || typeof r['type'] !== 'string' || typeof r['address'] !== 'string') continue;
-      out.push({ address: r['address'], type: r['type'], values: r['values'], key: r['address'], keyIsAddress: true });
+      out.push({ address: r['address'], type: r['type'], values: r['values'], key: r['address'], keyIsAddress: true, group: out.length + 1, emit: true });
     }
     for (const c of Array.isArray(m['child_modules']) ? m['child_modules'] : []) visit(c, depth + 1);
   };
@@ -143,17 +151,24 @@ export const tfstateDetectors: Detector[] = [{
     const lines = file.text.split('\n');
     const synthetic = file.path === '<stdin>';
     let cursor = 0;
+    let group = -1;
+    let line = -1;
     const out: Finding[] = [];
     for (const inst of found) {
-      const needle = inst.keyIsAddress ? `"address"` : `"type"`;
-      const want = JSON.stringify(inst.key);
-      let line = -1;
-      for (let i = cursor; i < lines.length; i++) {
-        const l = lines[i]!;
-        const k = l.indexOf(needle);
-        if (k >= 0 && l.slice(k + needle.length).replace(/^\s*:\s*/, '').startsWith(want)) { line = i; break; }
+      if (inst.group !== group) {
+        // One forward search per resource; later instances of the same resource reuse its line.
+        group = inst.group;
+        line = -1;
+        const needle = inst.keyIsAddress ? `"address"` : `"type"`;
+        const want = JSON.stringify(inst.key);
+        for (let i = cursor; i < lines.length; i++) {
+          const l = lines[i]!;
+          const k = l.indexOf(needle);
+          if (k >= 0 && l.slice(k + needle.length).replace(/^\s*:\s*/, '').startsWith(want)) { line = i; break; }
+        }
+        if (line >= 0) cursor = line + 1; // step past it so the next resource of the same type finds its own line
       }
-      if (line >= 0) cursor = line; // a later instance of the same resource reuses its line
+      if (!inst.emit) continue;
       const range: Range = synthetic || line < 0
         ? { start: { line: 0, character: 0 }, end: { line: 0, character: 0 } }
         : { start: { line, character: lines[line]!.search(/\S|$/) }, end: { line, character: lines[line]!.replace(/\r$/, '').length } };
