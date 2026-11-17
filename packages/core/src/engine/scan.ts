@@ -56,16 +56,22 @@ export async function scan(opts: ScanOptions): Promise<ScanResult> {
   const errors: ScanError[] = [];
   const collected = await collectFiles(root, detectors, config, opts.files, errors);
 
+  // Text read through ctx.readFile (small: includes, sibling manifests). Collected files' text is released once
+  // their detectors have run, so a large workspace is never held in memory at once.
   const textCache = new Map<string, string | undefined>();
+  const extraText = new Map<string, string>();
+  const processed = new Set<string>();
   for (const x of opts.extraInputs ?? []) {
     // Explicit inputs: report unparseable or non-Terraform JSON instead of silently yielding nothing.
     let parsed = true;
     try { JSON.parse(x.text); } catch { parsed = false; }
     if (!parsed) { errors.push({ file: x.path, message: invalidJsonMessage(x.text) }); continue; }
     if (!isTerraformJson(x.text)) { errors.push({ file: x.path, message: 'JSON is not a Terraform state or `terraform show -json` document; nothing scanned' }); continue; }
-    textCache.set(x.path, x.text); collected.push({ path: x.path, detectors: tfstateDetectors });
+    extraText.set(x.path, x.text); collected.push({ path: x.path, detectors: tfstateDetectors });
   }
   const text = (rel: string): string | undefined => {
+    if (extraText.has(rel)) return extraText.get(rel);
+    if (processed.has(rel)) return readText(root, rel);
     if (!textCache.has(rel)) textCache.set(rel, readText(root, rel));
     return textCache.get(rel);
   };
@@ -91,13 +97,20 @@ export async function scan(opts: ScanOptions): Promise<ScanResult> {
   let findings: Finding[] = [];
   for (const { path, detectors: ds } of collected) {
     const content = text(path);
+    processed.add(path);
+    textCache.delete(path);
     if (content === undefined) { errors.push({ file: path, message: 'Could not read file' }); continue; }
+    const before = findings.length;
     for (const d of ds) {
       try {
         findings.push(...d.detect({ path, text: content }, ctx));
       } catch (e) {
         errors.push({ file: path, message: e instanceof Error ? e.message : String(e) });
       }
+    }
+    // Keep only the lines inline-ignore checks will need (files with findings anchored in them).
+    for (let k = before; k < findings.length; k++) {
+      if ((findings[k]!.anchor?.file ?? findings[k]!.file) === path) { lineCache.set(path, splitLines(content)); break; }
     }
   }
 

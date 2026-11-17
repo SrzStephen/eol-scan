@@ -100,6 +100,39 @@ describe('scan', () => {
     const r = await scan({ root: f.root, detectors: f.detectors, config: DEFAULT_CONFIG, catalog: cat, today: T });
     expect(r.items[0]!.ignoredBy).toEqual({ kind: 'inline' });
   });
+  it('does not retain collected file text after its detectors ran (only ctx.readFile reads are cached)', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'eol-cache-'));
+    writeFileSync(join(root, 'a.src'), 'old\n');
+    writeFileSync(join(root, 'b.src'), 'x\n');
+    writeFileSync(join(root, 'inc.txt'), 'inc\n');
+    const seen: (string | undefined)[] = [];
+    const d: Detector = {
+      id: 'probe', globs: ['*.src'], examples: ['a.src'],
+      detect: (f, ctx) => {
+        ctx?.readFile?.('inc.txt');
+        if (f.path === 'a.src') writeFileSync(join(root, 'a.src'), 'new\n');
+        else seen.push(ctx?.readFile?.('a.src'));
+        return [];
+      },
+    };
+    const r = await scan({ root, detectors: [d], config: DEFAULT_CONFIG, catalog: cat, today: T });
+    expect(seen).toEqual(['new\n']); // a.src's collected text was released, so the later read hits disk
+    expect(r.watch).toEqual(['inc.txt']);
+  });
+  it('inline ignore still works for findings anchored in an earlier-processed file', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'eol-cache-'));
+    writeFileSync(join(root, 'a.src'), '16 # eol-ignore\n');
+    writeFileSync(join(root, 'b.src'), 'x\n');
+    const d: Detector = {
+      id: 'probe', globs: ['*.src'], examples: ['a.src'],
+      detect: (f) => f.path !== 'b.src' ? [] : [{
+        detector: 'probe', ecosystem: 'runtime', name: 'nodejs', product: 'nodejs', version: '16', rawVersion: '16', range: pos(0), context: 'c',
+        source: 'versionfile', file: 'b.src', anchor: { file: 'a.src', range: pos(0) },
+      } as Finding],
+    };
+    const r = await scan({ root, detectors: [d], config: DEFAULT_CONFIG, catalog: cat, today: T });
+    expect(r.items[0]!.ignoredBy).toEqual({ kind: 'inline' });
+  });
   it('files option restricts scan and skips files no detector handles', async () => {
     const r = await scan({ root: repo('basic'), files: ['.nvmrc', 'README.md'], config: DEFAULT_CONFIG, catalog: cat, today: T });
     expect(r.items.map(i => i.file)).toEqual(['.nvmrc']);
