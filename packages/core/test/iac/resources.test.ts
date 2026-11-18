@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchResource, type Value } from '../../src/iac/resources.js';
+import { inheritsExtended, matchResource, type Getter, type Value } from '../../src/iac/resources.js';
 
 const attrs = (o: Record<string, string | string[]>) => (path: string): Value | Value[] | undefined => {
   const v = o[path];
@@ -98,5 +98,26 @@ describe('matchResource (terraform)', () => {
     const range = { start: { line: 3, character: 2 }, end: { line: 3, character: 6 } };
     const [h] = matchResource('terraform', 'aws_eks_cluster', (p) => (p === 'version' ? { text: '1.29', range, via: 'var.k8s' } : undefined));
     expect(h!.raw).toEqual({ text: '1.29', range, via: 'var.k8s' });
+  });
+});
+
+describe('matchResource parent inheritance', () => {
+  const g = (o: Record<string, string>): Getter => (p) => (o[p] !== undefined ? { text: o[p]! } : undefined);
+  const pool = g({ orchestrator_version: '1.28.5' });
+  it('node pool inherits the cluster status', () => {
+    expect(matchResource('terraform', 'azurerm_kubernetes_cluster_node_pool', pool,
+      { type: 'azurerm_kubernetes_cluster', get: g({ support_plan: 'AKSLongTermSupport' }), label: 'azurerm_kubernetes_cluster.main' })[0])
+      .toMatchObject({ version: '1.28', extendedSupport: 'enrolled' });
+    const d = matchResource('terraform', 'azurerm_kubernetes_cluster_node_pool', pool,
+      { type: 'azurerm_kubernetes_cluster', get: g({ support_plan: 'KubernetesOfficial' }), label: 'azurerm_kubernetes_cluster.main' })[0]!;
+    expect(d.extendedSupport).toBe('declined');
+    expect(d.extendedSupportReason).toBe('support_plan = KubernetesOfficial (from cluster azurerm_kubernetes_cluster.main)');
+  });
+  it('node pool without a parent makes no claim', () => {
+    const [h] = matchResource('terraform', 'azurerm_kubernetes_cluster_node_pool', pool);
+    expect(h!.extendedSupport).toBeUndefined();
+    expect(matchResource('arm', 'Microsoft.ContainerService/managedClusters/agentPools', g({ 'properties.orchestratorVersion': '1.28' }))[0]!.extendedSupport).toBeUndefined();
+    expect(inheritsExtended('terraform', 'azurerm_kubernetes_cluster_node_pool')).toBe(true);
+    expect(inheritsExtended('terraform', 'azurerm_kubernetes_cluster')).toBe(false);
   });
 });

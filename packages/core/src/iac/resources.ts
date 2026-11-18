@@ -12,6 +12,9 @@ export interface IacHit {
   extendedSupport?: ExtendedSupport; extendedSupportReason?: string;
 }
 
+/** The resource a child (e.g. an AKS node pool) inherits its extended-support status from. */
+export interface Parent { type: string; get: Getter; label: string }
+
 interface Extended { attr: string; declined?: string[]; enrolled?: string[]; default?: ExtendedSupport; defaultReason?: string }
 interface Row {
   attr: string; list?: boolean;
@@ -20,6 +23,7 @@ interface Row {
   prefix?: Record<string, [string, string]>;
   special?: 'beanstalk';
   extended?: Extended;
+  extendedFrom?: 'parent';
 }
 type Rows = Row[] | string;
 
@@ -116,13 +120,24 @@ function extendedOf(e: Extended | undefined, get: Getter): Pick<IacHit, 'extende
   return {};
 }
 
-export function matchResource(format: IacFormat, type: string, get: Getter): IacHit[] {
+/** True when a resource of this type takes its extended-support status from a parent; detectors then resolve one. */
+export function inheritsExtended(format: IacFormat, type: string): boolean {
+  return rowsFor(format, canonicalType(format, type)).some((r) => r.extendedFrom === 'parent');
+}
+
+function inheritedExtended(format: IacFormat, parent: Parent): Pick<IacHit, 'extendedSupport' | 'extendedSupportReason'> {
+  const rule = rowsFor(format, canonicalType(format, parent.type)).find((r) => r.extended)?.extended;
+  const ext = extendedOf(rule, parent.get);
+  return ext.extendedSupportReason !== undefined ? { ...ext, extendedSupportReason: `${ext.extendedSupportReason} (from cluster ${parent.label})` } : ext;
+}
+
+export function matchResource(format: IacFormat, type: string, get: Getter, parent?: Parent): IacHit[] {
   const hits: IacHit[] = [];
   for (const row of rowsFor(format, type)) {
     const got = get(row.attr);
     if (got === undefined) continue;
     const values = Array.isArray(got) ? (row.list ? got : got.slice(0, 1)) : [got];
-    const ext = extendedOf(row.extended, get);
+    const ext = row.extendedFrom === 'parent' ? (parent ? inheritedExtended(format, parent) : {}) : extendedOf(row.extended, get);
     for (const raw of values) {
       const candidates: { product: string; version: string | undefined }[] = [];
       if (row.special === 'beanstalk') {

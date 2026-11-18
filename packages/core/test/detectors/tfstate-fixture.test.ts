@@ -98,7 +98,7 @@ describe('synthetic terraform.tfstate fixture', () => {
       expect(findings.filter(isAzure).map(row)).toEqual([
         ['azurerm_kubernetes_cluster.aks', 'azure-kubernetes-service', '1.28', 'declined'],
         ['azurerm_kubernetes_cluster.aks_lts', 'azure-kubernetes-service', '1.27', 'enrolled'],
-        ['azurerm_kubernetes_cluster_node_pool.user', 'azure-kubernetes-service', '1.28', 'declined'],
+        ['azurerm_kubernetes_cluster_node_pool.user', 'azure-kubernetes-service', '1.28', null],
         ['azurerm_linux_function_app.fn', 'nodejs', '18', null],
         ['azurerm_linux_web_app.web', 'python', '3.9', null],
         ['azurerm_mysql_flexible_server.mysql', 'azure-database-for-mysql', '8.0', null],
@@ -108,10 +108,10 @@ describe('synthetic terraform.tfstate fixture', () => {
         ['azurerm_windows_web_app.web', 'dotnet', '6.0', null],
       ]);
     });
-    it('AKS: KubernetesOfficial and node pools are declined, AKSLongTermSupport is enrolled', () => {
+    it('AKS: KubernetesOfficial is declined, a node pool makes no claim, AKSLongTermSupport is enrolled', () => {
       const why = Object.fromEntries(findings.filter(isAzure).map(f => [f.context, f.extendedSupportReason]));
       expect(why['azurerm_kubernetes_cluster.aks']).toBe('support_plan = KubernetesOfficial');
-      expect(why['azurerm_kubernetes_cluster_node_pool.user']).toContain('support_plan');
+      expect(why['azurerm_kubernetes_cluster_node_pool.user']).toBeUndefined(); // no parent linked yet (Task 8)
       expect(why['azurerm_kubernetes_cluster.aks_lts']).toBeUndefined();
     });
     it('app stacks ignore the empty-string attributes Terraform writes for unset languages', () => {
@@ -180,7 +180,7 @@ describe('synthetic terraform.tfstate fixture', () => {
       expect(tiers()).toMatchObject({
         'azurerm_kubernetes_cluster.aks azure-kubernetes-service': ['1.28', 'red', 'declined'],
         'azurerm_kubernetes_cluster.aks_lts azure-kubernetes-service': ['1.27', 'red', 'enrolled'],
-        'azurerm_kubernetes_cluster_node_pool.user azure-kubernetes-service': ['1.28', 'red', 'declined'],
+        'azurerm_kubernetes_cluster_node_pool.user azure-kubernetes-service': ['1.28', 'red', null],
         'azurerm_linux_function_app.fn nodejs': ['18', 'red', null],
         'azurerm_linux_web_app.web python': ['3.9', 'red', null],
         'azurerm_mysql_flexible_server.mysql azure-database-for-mysql': ['8.0', 'eoss', null],
