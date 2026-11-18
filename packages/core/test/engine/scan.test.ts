@@ -10,6 +10,7 @@ import { allDetectors, type Detector, type Finding } from '../../src/detectors/i
 import { collectFiles } from '../../src/engine/collect.js';
 import { scan } from '../../src/engine/scan.js';
 import type { RawCatalogFile } from '../../src/types.js';
+import { scanFiles } from '../detectors/scan-helper.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = (n: string) => resolve(here, '../fixtures/repos', n);
@@ -278,6 +279,20 @@ describe('scan', () => {
     const r = await run([{ file: '.nvmrc', product: 'nodejs', version: '16', range: pos(3) }]);
     expect(r.items[0]!.anchorFile).toBe('.nvmrc');
     expect(r.items[0]!.anchorRange).toEqual(pos(3));
+  });
+});
+
+describe('scan dedupe and watch', () => {
+  it('findings sharing one written value but used from different places stay separate', async () => {
+    const r = await scanFiles({ 'main.tf': [
+      'variable "rt" {\n  default = "python3.8"\n}',
+      'resource "aws_lambda_function" "a" {\n  runtime = var.rt\n}',
+      'resource "aws_lambda_function" "b" {\n  runtime = var.rt\n}',
+    ].join('\n') });
+    const items = r.items.filter(i => i.product === 'aws-lambda');
+    expect(items).toHaveLength(2);
+    expect(new Set(items.map(i => i.anchorRange.start.line))).toEqual(new Set([4, 7]));
+    expect(new Set(items.map(i => i.id)).size).toBe(2);
   });
 });
 

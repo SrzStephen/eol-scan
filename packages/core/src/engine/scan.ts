@@ -141,10 +141,13 @@ export async function scan(opts: ScanOptions): Promise<ScanResult> {
   });
   findings = resolvePrecedence(findings);
   // Identical findings (e.g. two detectors, or one image reached twice) would share an item id: keep the first.
+  // Anchored findings that read one written value from different places stay separate.
   const seen = new Set<string>();
   findings = findings.filter((f) => {
     const r = f.range;
-    const k = [f.file, r.start.line, r.start.character, r.end.line, r.end.character, f.product ?? `${f.ecosystem}:${f.name}`, f.version ?? f.rawVersion].join('\0');
+    const a = f.anchor;
+    const k = [f.file, r.start.line, r.start.character, r.end.line, r.end.character, f.product ?? `${f.ecosystem}:${f.name}`, f.version ?? f.rawVersion,
+      a?.file ?? '', a?.range.start.line ?? '', a?.range.start.character ?? '', a?.range.end.line ?? '', a?.range.end.character ?? ''].join('\0');
     if (seen.has(k)) return false;
     seen.add(k);
     return true;
