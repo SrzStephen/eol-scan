@@ -156,6 +156,15 @@ describe('agent pools inherit their cluster (bicep and ARM)', () => {
     expect(p?.extendedSupport).toBe('declined');
     expect(p?.extendedSupportReason).toMatch(/\(from cluster \[parameters\('clusterName'\)\]\)$/);
   });
+  it('ARM existing cluster gives no claim (nested and cluster/pool literal)', () => {
+    const ex = { type: 'Microsoft.ContainerService/managedClusters', name: 'aks1', existing: true };
+    const nested = pool(run('azuredeploy.json', arm([{ ...ex, resources: [{ type: 'agentPools', name: 'user', properties: { orchestratorVersion: '1.27' } }] }])));
+    expect(nested).toBeDefined();
+    expect(nested?.extendedSupport).toBeUndefined();
+    const top = pool(run('azuredeploy.json', arm([ex, poolRes('aks1/user')])));
+    expect(top).toBeDefined();
+    expect(top?.extendedSupport).toBeUndefined();
+  });
   it('ARM expression name gives no parent', () => {
     const p = pool(run('azuredeploy.json', arm([aksRes(), poolRes("[concat(parameters('c'), '/user')]")])));
     expect(p).toBeDefined();

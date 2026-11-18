@@ -260,6 +260,11 @@ function detectArm(file: SourceFile, ctx: DetectContext): Finding[] {
     const n = ymap(res, 'name');
     return YAML.isScalar(n) ? String(n.value) : '';
   };
+  /** An `existing` cluster has no properties here, so a pool on it must make no extended-support claim. */
+  const isExisting = (res: YAML.Node): boolean => {
+    const e = ymap(res, 'existing');
+    return YAML.isScalar(e) && e.value === true;
+  };
   const clusterParent =(res: YAML.Node, scope: Scope): Parent => ({
     type: CLUSTER, label: rawName(res) || 'cluster',
     get: (path) => pack(ypath(res, path.split('.')).flatMap((n) => resolve(n, scope, undefined, 0))),
@@ -279,7 +284,7 @@ function detectArm(file: SourceFile, ctx: DetectContext): Finding[] {
           pack(ypath(res, path.split('.')).flatMap((n) => resolve(n, scope, undefined, 0)));
         let parent: Parent | undefined;
         if (inheritsExtended('arm', type)) {
-          if (enclosing && parentType && isCluster(parentType)) parent = clusterParent(enclosing, scope);
+          if (enclosing && parentType && isCluster(parentType) && !isExisting(enclosing)) parent = clusterParent(enclosing, scope);
           else {
             const lit = literalName(res);
             const cluster = lit?.includes('/') ? siblings.get(lit.slice(0, lit.indexOf('/')).toLowerCase()) : undefined;
@@ -309,7 +314,7 @@ function detectArm(file: SourceFile, ctx: DetectContext): Finding[] {
       if (!YAML.isNode(r)) continue;
       const type = ymap(r, 'type');
       const lit = literalName(r);
-      if (lit && YAML.isScalar(type) && isCluster(String(type.value))) siblings.set(lit.toLowerCase(), r);
+      if (lit && YAML.isScalar(type) && isCluster(String(type.value)) && !isExisting(r)) siblings.set(lit.toLowerCase(), r);
     }
     for (const { r, key } of items) if (YAML.isNode(r)) visit(r, key, parentType, scope, enclosing, siblings);
   };
