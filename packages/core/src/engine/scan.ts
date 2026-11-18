@@ -227,6 +227,6 @@ export async function scan(opts: ScanOptions): Promise<ScanResult> {
     || cmp(a.file, b.file) || a.range.start.line - b.range.start.line || a.range.start.character - b.range.start.character
     || cmp(a.id, b.id));
   const collectedPaths = new Set(collected.map((c) => c.path));
-  const watch = [...textCache].filter(([k, v]) => v !== undefined && !collectedPaths.has(k)).map(([k]) => k).sort();
+  const watch = [...textCache].filter(([k]) => !collectedPaths.has(k) && inside(root, k)).map(([k]) => k).sort();
   return { items, errors, ...(watch.length > 0 ? { watch } : {}) };
 }

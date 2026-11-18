@@ -294,6 +294,18 @@ describe('scan dedupe and watch', () => {
     expect(new Set(items.map(i => i.anchorRange.start.line))).toEqual(new Set([4, 7]));
     expect(new Set(items.map(i => i.id)).size).toBe(2);
   });
+
+  const gitlab = { '.gitlab-ci.yml': 'include:\n  - local: ci/build.yml\n  - local: ../shared/ci.yml\njob:\n  image: node:14\n  script: [x]\n' };
+
+  it('watches missing include targets', async () => {
+    const r = await scanFiles(gitlab);
+    expect(r.watch).toContain('ci/build.yml');
+  });
+
+  it('never watches missing paths outside the root', async () => {
+    const r = await scanFiles(gitlab);
+    expect((r.watch ?? []).some(w => w.startsWith('..'))).toBe(false);
+  });
 });
 
 describe('matchIgnore with cached matchers', () => {
