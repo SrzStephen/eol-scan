@@ -232,6 +232,26 @@ describe('includes', () => {
   });
 });
 
+it('parses each include once across root and include detection', () => {
+  const files: Record<string, string> = {
+    '.gitlab-ci.yml': 'include:\n  - local: .gitlab/ci/a.yml\n  - local: .gitlab/ci/b.yml\n',
+    '.gitlab/ci/a.yml': 'a:\n  image: node:18\n',
+    '.gitlab/ci/b.yml': 'b:\n  image: python:3.9\n',
+  };
+  const reads = new Map<string, number>();
+  const ctx = {
+    readFile: (p: string) => { reads.set(p, (reads.get(p) ?? 0) + 1); return files[p]; },
+    listDir: listDir(files),
+    warn: () => {},
+  };
+  const det = allDetectors.find(d => d.id === 'gitlab-ci')!;
+  const at = (path: string) => det.detect({ path, text: files[path]! }, ctx);
+  expect(at('.gitlab/ci/a.yml')).toEqual([]);
+  expect(at('.gitlab-ci.yml').length).toBeGreaterThan(0);
+  expect(at('.gitlab/ci/b.yml')).toEqual([]);
+  expect(reads.get('.gitlab/ci/a.yml')).toBe(1);
+  expect(reads.get('.gitlab/ci/b.yml')).toBe(1);
+});
 it('yaml-images skips .gitlab-ci.yml files', () => {
   const f = run('deploy/.gitlab-ci.yml', 'j:\n  image: node:16\n');
   expect(f.map(x => x.detector)).toEqual(['gitlab-ci']);

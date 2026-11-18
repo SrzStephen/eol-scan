@@ -111,30 +111,38 @@ function usedBy(uses: Use[]): string {
   return ` (used by ${[...groups].map(([v, jobs]) => `${jobs.join(', ')}${v ? ` via ${v}` : ''}`).join('; ')})`;
 }
 
+/** A root pipeline loaded once per scan: whichever of the root's `detect` or an included file's check runs first loads it. */
+const roots = new WeakMap<DetectContext, Map<string, { loaded?: Loaded; error?: unknown }>>();
+function rootPipeline(root: string, ctx: DetectContext): { loaded?: Loaded; error?: unknown } {
+  let memo = roots.get(ctx);
+  if (!memo) roots.set(ctx, (memo = new Map()));
+  let r = memo.get(root);
+  if (!r) {
+    r = {};
+    const t = ctx.readFile(root);
+    if (t !== undefined) {
+      try { r.loaded = loadPipeline(root, t, ctx, (f, m) => ctx.warn?.(f, m)); } catch (error) { r.error = error; }
+    }
+    memo.set(root, r);
+  }
+  return r;
+}
+
 /** Files a root-level `.gitlab-ci.yml` includes are reported through that root, not on their own. */
-const closures = new WeakMap<DetectContext, Map<string, Set<string>>>();
 function includedByRoot(path: string, ctx: DetectContext): boolean {
   if (ROOTS.includes(path)) return false;
-  let memo = closures.get(ctx);
-  if (!memo) closures.set(ctx, (memo = new Map()));
-  for (const r of ROOTS) {
-    let set = memo.get(r);
-    if (!set) {
-      const t = ctx.readFile(r);
-      set = new Set();
-      if (t !== undefined) {
-        try { for (const f of loadPipeline(r, t, ctx, () => {}).files) set.add(f.file.path); } catch { /* an unparseable root includes nothing */ }
-      }
-      memo.set(r, set);
-    }
-    if (set.has(path)) return true;
-  }
-  return false;
+  return ROOTS.some((r) => rootPipeline(r, ctx).loaded?.files.some((f) => f.file.path === path));
 }
 
 function detect(path: string, src: string, ctx: DetectContext): Finding[] {
   if (includedByRoot(path, ctx)) return [];
-  const loaded = loadPipeline(path, src, ctx, (file, message) => ctx.warn?.(file, message));
+  let loaded: Loaded | undefined;
+  if (ROOTS.includes(path)) {
+    const r = rootPipeline(path, ctx);
+    if (r.error !== undefined) throw r.error;
+    loaded = r.loaded;
+  }
+  loaded ??= loadPipeline(path, src, ctx, (file, message) => ctx.warn?.(file, message));
   const pl = new Pipeline(loaded.top);
   const written = writtenRefs(loaded);
   const uses = new Map<Written, Use[]>();
