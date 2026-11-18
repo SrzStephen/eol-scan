@@ -61,7 +61,7 @@ function expand(pattern: string, ctx: DetectContext): string[] | undefined {
 const canonicalInputs = (inputs: Map<string, string>): string =>
   JSON.stringify([...inputs].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
 
-const firstLine =(e: unknown): string => (e instanceof Error ? e.message : String(e)).split('\n')[0]!;
+const firstLine = (e: unknown): string => (e instanceof Error ? e.message : String(e)).split('\n')[0]!;
 
 /** Loads a root pipeline file and everything it includes, resolving `spec: inputs` and merging top-level keys. */
 export function loadPipeline(rootPath: string, rootText: string, ctx: DetectContext, warn: Warn): Loaded {

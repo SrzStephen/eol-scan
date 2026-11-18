@@ -265,7 +265,7 @@ function detectArm(file: SourceFile, ctx: DetectContext): Finding[] {
     const e = ymap(res, 'existing');
     return YAML.isScalar(e) && e.value === true;
   };
-  const clusterParent =(res: YAML.Node, scope: Scope): Parent => ({
+  const clusterParent = (res: YAML.Node, scope: Scope): Parent => ({
     type: CLUSTER, label: rawName(res) || 'cluster',
     get: (path) => pack(ypath(res, path.split('.')).flatMap((n) => resolve(n, scope, undefined, 0))),
   });

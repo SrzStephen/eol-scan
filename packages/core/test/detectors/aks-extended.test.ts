@@ -5,7 +5,7 @@ import { scanFiles } from './scan-helper.js';
 const aks = (items: { product?: string; tier: string; extendedSupport?: string }[]) =>
   items.filter((i) => i.product === 'azure-kubernetes-service').map((i) => [i.tier, i.extendedSupport]);
 
-describe('AKS pools follow the cluster: default declined', () => {
+describe('AKS pools follow their cluster; no claim without one', () => {
   it('azurerm_kubernetes_cluster_node_pool 1.32 → no extended claim without a parent', async () => {
     const r = await scanFiles({ 'main.tf': 'resource "azurerm_kubernetes_cluster_node_pool" "p" {\n  orchestrator_version = "1.32"\n}\n' });
     expect(aks(r.items)).toEqual([['eoss', undefined]]);

@@ -137,6 +137,7 @@ function includedByRoot(path: string, ctx: DetectContext): boolean {
 function detect(path: string, src: string, ctx: DetectContext): Finding[] {
   if (includedByRoot(path, ctx)) return [];
   let loaded: Loaded | undefined;
+  // The root text comes from ctx.readFile, not `src`: equivalent, as the scan engine and the LSP serve the same text to both.
   if (ROOTS.includes(path)) {
     const r = rootPipeline(path, ctx);
     if (r.error !== undefined) throw r.error;
