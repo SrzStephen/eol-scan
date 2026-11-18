@@ -256,8 +256,12 @@ function detectArm(file: SourceFile, ctx: DetectContext): Finding[] {
     const n = ymap(res, 'name');
     return YAML.isScalar(n) && typeof n.value === 'string' && !n.value.startsWith('[') ? n.value : undefined;
   };
-  const clusterParent = (res: YAML.Node, scope: Scope): Parent => ({
-    type: CLUSTER, label: literalName(res) ?? '',
+  const rawName = (res: YAML.Node): string => {
+    const n = ymap(res, 'name');
+    return YAML.isScalar(n) ? String(n.value) : '';
+  };
+  const clusterParent =(res: YAML.Node, scope: Scope): Parent => ({
+    type: CLUSTER, label: rawName(res) || 'cluster',
     get: (path) => pack(ypath(res, path.split('.')).flatMap((n) => resolve(n, scope, undefined, 0))),
   });
   const visit = (res: YAML.Node, label: string, parentType: string | undefined, scope: Scope, enclosing: YAML.Node | undefined, siblings: Map<string, YAML.Node>): void => {

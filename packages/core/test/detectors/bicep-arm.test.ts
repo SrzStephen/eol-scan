@@ -142,6 +142,20 @@ describe('agent pools inherit their cluster (bicep and ARM)', () => {
   it('ARM top-level pool with literal cluster/pool name', () => {
     expect(pool(run('azuredeploy.json', arm([aksRes(), poolRes('aks1/user')])))?.extendedSupport).toBe('enrolled');
   });
+  it('ARM declined pool names its literal-named cluster', () => {
+    const cl = aksRes({ properties: { supportPlan: 'KubernetesOfficial' } });
+    const nested = pool(run('azuredeploy.json', arm([{ ...cl, resources: [{ type: 'agentPools', name: 'user', properties: { orchestratorVersion: '1.27' } }] }])));
+    expect(nested?.extendedSupport).toBe('declined');
+    expect(nested?.extendedSupportReason).toMatch(/\(from cluster aks1\)$/);
+    const top = pool(run('azuredeploy.json', arm([cl, poolRes('aks1/user')])));
+    expect(top?.extendedSupportReason).toMatch(/\(from cluster aks1\)$/);
+  });
+  it('ARM declined pool names an expression-named cluster by its raw name', () => {
+    const cl = aksRes({ name: "[parameters('clusterName')]", properties: { supportPlan: 'KubernetesOfficial' }, resources: [{ type: 'agentPools', name: 'user', properties: { orchestratorVersion: '1.27' } }] });
+    const p = pool(run('azuredeploy.json', arm([cl])));
+    expect(p?.extendedSupport).toBe('declined');
+    expect(p?.extendedSupportReason).toMatch(/\(from cluster \[parameters\('clusterName'\)\]\)$/);
+  });
   it('ARM expression name gives no parent', () => {
     const p = pool(run('azuredeploy.json', arm([aksRes(), poolRes("[concat(parameters('c'), '/user')]")])));
     expect(p).toBeDefined();
