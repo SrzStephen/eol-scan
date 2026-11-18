@@ -19,7 +19,7 @@ const dir = fileURLToPath(new URL('../fixtures/tfstate/', import.meta.url));
 const text = readFileSync(`${dir}terraform.tfstate`, 'utf8');
 const lines = text.split('\n');
 const table = JSON.parse(readFileSync(new URL('../../src/iac/resources.json', import.meta.url), 'utf8')) as { terraform: Record<string, unknown> };
-const SECRETS = ['SYNTHETIC-SECRET-do-not-leak', 'SYNTHETIC-CERT-DATA', 'synthetic_admin', 'eyJzY2hlbWFfdmVyc2lvbiI6IjEifQ=='];
+const SECRETS = ['SYNTHETIC-SECRET-do-not-leak', 'SYNTHETIC-CERT-DATA', 'synthetic_admin', 'eyJzY2hlbWFfdmVyc2lvbiI6IjEifQ==', 'managedClusters/aks-'];
 
 const findings: Finding[] = tfstateDetectors[0]!.detect({ path: 'terraform.tfstate', text }, { readFile: () => undefined });
 const row = (f: Finding) => [f.context, f.product, f.version, f.extendedSupport ?? null];
@@ -35,7 +35,7 @@ describe('synthetic terraform.tfstate fixture', () => {
   it('is a well-formed v4 state that every finding comes from', () => {
     const doc = JSON.parse(text) as { version: number; resources: unknown[] };
     expect(doc.version).toBe(4);
-    expect(findings).toHaveLength(39);
+    expect(findings).toHaveLength(40);
     expect(findings.every(f => isAws(f) || isAzure(f))).toBe(true);
     expect(findings.every(f => f.detector === 'tfstate' && f.source === 'iac' && f.file === 'terraform.tfstate')).toBe(true);
   });
@@ -98,7 +98,8 @@ describe('synthetic terraform.tfstate fixture', () => {
       expect(findings.filter(isAzure).map(row)).toEqual([
         ['azurerm_kubernetes_cluster.aks', 'azure-kubernetes-service', '1.28', 'declined'],
         ['azurerm_kubernetes_cluster.aks_lts', 'azure-kubernetes-service', '1.27', 'enrolled'],
-        ['azurerm_kubernetes_cluster_node_pool.user', 'azure-kubernetes-service', '1.28', null],
+        ['azurerm_kubernetes_cluster_node_pool.lts', 'azure-kubernetes-service', '1.27', 'enrolled'],
+        ['azurerm_kubernetes_cluster_node_pool.user', 'azure-kubernetes-service', '1.28', 'declined'],
         ['azurerm_linux_function_app.fn', 'nodejs', '18', null],
         ['azurerm_linux_web_app.web', 'python', '3.9', null],
         ['azurerm_mysql_flexible_server.mysql', 'azure-database-for-mysql', '8.0', null],
@@ -108,10 +109,10 @@ describe('synthetic terraform.tfstate fixture', () => {
         ['azurerm_windows_web_app.web', 'dotnet', '6.0', null],
       ]);
     });
-    it('AKS: KubernetesOfficial is declined, a node pool makes no claim, AKSLongTermSupport is enrolled', () => {
+    it('AKS: KubernetesOfficial is declined, a node pool inherits its cluster status, AKSLongTermSupport is enrolled', () => {
       const why = Object.fromEntries(findings.filter(isAzure).map(f => [f.context, f.extendedSupportReason]));
       expect(why['azurerm_kubernetes_cluster.aks']).toBe('support_plan = KubernetesOfficial');
-      expect(why['azurerm_kubernetes_cluster_node_pool.user']).toBeUndefined(); // no parent linked yet (Task 8)
+      expect(why['azurerm_kubernetes_cluster_node_pool.user']).toBe('support_plan = KubernetesOfficial (from cluster azurerm_kubernetes_cluster.aks)');
       expect(why['azurerm_kubernetes_cluster.aks_lts']).toBeUndefined();
     });
     it('app stacks ignore the empty-string attributes Terraform writes for unset languages', () => {
@@ -180,7 +181,8 @@ describe('synthetic terraform.tfstate fixture', () => {
       expect(tiers()).toMatchObject({
         'azurerm_kubernetes_cluster.aks azure-kubernetes-service': ['1.28', 'red', 'declined'],
         'azurerm_kubernetes_cluster.aks_lts azure-kubernetes-service': ['1.27', 'red', 'enrolled'],
-        'azurerm_kubernetes_cluster_node_pool.user azure-kubernetes-service': ['1.28', 'red', null],
+        'azurerm_kubernetes_cluster_node_pool.lts azure-kubernetes-service': ['1.27', 'red', 'enrolled'],
+        'azurerm_kubernetes_cluster_node_pool.user azure-kubernetes-service': ['1.28', 'red', 'declined'],
         'azurerm_linux_function_app.fn nodejs': ['18', 'red', null],
         'azurerm_linux_web_app.web python': ['3.9', 'red', null],
         'azurerm_mysql_flexible_server.mysql azure-database-for-mysql': ['8.0', 'eoss', null],

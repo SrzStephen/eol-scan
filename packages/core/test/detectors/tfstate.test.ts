@@ -134,4 +134,16 @@ describe('tfstate', () => {
     const [f] = run('a.tfstate', text);
     expect(text.split('\n')[f!.range.start.line]).toMatch(/^\s*"type": "aws_db_instance",$/);
   });
+  it('plan JSON: a node pool whose cluster id is unknown at plan time inherits nothing', () => {
+    const id = '/subscriptions/s/resourceGroups/r/providers/Microsoft.ContainerService/managedClusters/c';
+    const text = JSON.stringify({ planned_values: { root_module: { resources: [
+      { address: 'azurerm_kubernetes_cluster.c', mode: 'managed', type: 'azurerm_kubernetes_cluster', name: 'c', values: { kubernetes_version: '1.28.5', support_plan: 'KubernetesOfficial' } },
+      { address: 'azurerm_kubernetes_cluster_node_pool.p', mode: 'managed', type: 'azurerm_kubernetes_cluster_node_pool', name: 'p', values: { orchestrator_version: '1.28.5', kubernetes_cluster_id: id } },
+    ] } } }, null, 2);
+    const f = allDetectors.find(x => x.id === 'tfstate')!.detect({ path: 'plan.json', text }, { readFile: () => undefined });
+    expect(f.find(x => x.context === 'azurerm_kubernetes_cluster.c')!.extendedSupport).toBe('declined');
+    const pool = f.find(x => x.context === 'azurerm_kubernetes_cluster_node_pool.p')!;
+    expect(pool.extendedSupport).toBeUndefined();
+    expect(JSON.stringify(f)).not.toContain('managedClusters');
+  });
 });

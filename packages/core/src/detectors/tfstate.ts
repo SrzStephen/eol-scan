@@ -1,4 +1,4 @@
-import { hasResource, matchResource, type Value } from '../iac/resources.js';
+import { hasResource, inheritsExtended, matchResource, type Parent, type Value } from '../iac/resources.js';
 import type { Position, Range } from '../types.js';
 import type { Detector, Finding, SourceFile } from './types.js';
 
@@ -189,6 +189,13 @@ export const tfstateDetectors: Detector[] = [{
     let group = -1;
     let hit: { start: number; end: number } | undefined;
     const out: Finding[] = [];
+    // Managed clusters by their `id` attribute, so a node pool's `kubernetes_cluster_id` can find its cluster.
+    const clusters = new Map<string, Instance>();
+    for (const c of found) {
+      if (!c.emit || c.type !== 'azurerm_kubernetes_cluster') continue;
+      const [id] = collect(c.values, ['id']);
+      if (id) clusters.set(id, c);
+    }
     for (const inst of found) {
       if (inst.group !== group) {
         // One forward search per resource; later instances of the same resource reuse its anchor.
@@ -201,13 +208,19 @@ export const tfstateDetectors: Detector[] = [{
         ? { start: posAt(lineStarts, hit.start), end: posAt(lineStarts, hit.end) }
         : { start: { line: 0, character: 0 }, end: { line: 0, character: 0 } };
       if (!hasResource('terraform', inst.type)) continue;
-      const get = (path: string): Value | Value[] | undefined => {
-        const vals = collect(inst.values, path.split('.'));
+      const getter = (values: Json) => (path: string): Value | Value[] | undefined => {
+        const vals = collect(values, path.split('.'));
         if (vals.length === 0) return undefined;
         const mk = (text: string): Value => ({ text, range, file: file.path });
         return vals.length === 1 ? mk(vals[0]!) : vals.map(mk);
       };
-      for (const hit of matchResource('terraform', inst.type, get)) {
+      let parent: Parent | undefined;
+      if (inheritsExtended('terraform', inst.type)) {
+        const [cid] = collect(inst.values, ['kubernetes_cluster_id']);
+        const cluster = cid ? clusters.get(cid) : undefined;
+        if (cluster) parent = { type: cluster.type, get: getter(cluster.values), label: cluster.address };
+      }
+      for (const hit of matchResource('terraform', inst.type, getter(inst.values), parent)) {
         const f: Finding = {
           detector: 'tfstate', ecosystem: 'runtime', name: hit.product, product: hit.product, version: hit.version,
           rawVersion: hit.raw.text, source: 'iac', file: file.path, range, context: inst.address,
