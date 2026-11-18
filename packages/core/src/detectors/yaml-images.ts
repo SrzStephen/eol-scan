@@ -62,7 +62,7 @@ const compose: Detector = {
 /** True when the file sits in a Helm chart's templates/ directory (a sibling of Chart.yaml): those are Go templates, not YAML. */
 function inChartTemplates(path: string, ctx: DetectContext): boolean {
   const segs = path.split('/');
-  for (let i = segs.length - 2; i >= 1; i--) {
+  for (let i = segs.length - 2; i >= 0; i--) {
     if (segs[i] !== 'templates') continue;
     const chartDir = segs.slice(0, i).join('/');
     if (ctx.readFile(chartDir ? `${chartDir}/Chart.yaml` : 'Chart.yaml') !== undefined) return true;

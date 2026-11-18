@@ -16,7 +16,7 @@ function chartFinding(detector: string, file: { path: string; text: string }, it
   const raw = text(verNode);
   const product = name ? helmProducts[name] : undefined;
   if (!product || raw === undefined || !YAML.isScalar(verNode)) return [];
-  const version = /^[v^~=]*(\d+(?:\.\d+)*)$/.exec(raw.trim())?.[1];
+  const version = /^v?=?(\d+(?:\.\d+)*)$/.exec(raw.trim())?.[1];
   if (!version) return [];
   return [{
     detector, ecosystem: 'runtime', name: product, product, version, rawVersion: raw, source: 'iac',

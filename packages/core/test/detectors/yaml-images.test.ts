@@ -7,6 +7,7 @@ import { buildCatalog } from '../../src/catalog.js';
 import { DEFAULT_CONFIG } from '../../src/config/load.js';
 import { allDetectors } from '../../src/detectors/index.js';
 import { scan } from '../../src/engine/scan.js';
+import { scanFiles } from './scan-helper.js';
 
 const run = (path: string, text: string, files: Record<string, string> = {}) =>
   allDetectors.filter(d => picomatch.isMatch(path, d.globs, { dot: true }))
@@ -83,4 +84,11 @@ it('chart template with valid YAML is skipped only under a Chart.yaml directory'
 it('image strings with template expressions yield no finding', () => {
   expect(run('k8s/a.yaml', 'spec:\n  image: "{{ .Values.image }}"\n  other:\n    image: "{{ .Values.repo }}:1.2"\n')).toEqual([]);
   expect(run('charts/x/values.yaml', 'image:\n  repository: "{{ .Values.r }}"\n  tag: "1.2"\n')).toEqual([]);
+});
+it('a root Chart.yaml marks templates/ as Go templates', async () => {
+  const files = { 'Chart.yaml': 'apiVersion: v2\nname: x\nversion: 1.0.0\n', 'templates/deployment.yaml': '{{- if .Values.on }}\nimage: node:14\n{{- end }}\n' };
+  expect(run('templates/deployment.yaml', files['templates/deployment.yaml'], { 'Chart.yaml': files['Chart.yaml'] })).toEqual([]);
+  const r = await scanFiles(files, { include: ['templates/*.yaml'] });
+  expect(r.errors).toEqual([]);
+  expect(r.items.filter(i => i.product === 'nodejs')).toEqual([]);
 });

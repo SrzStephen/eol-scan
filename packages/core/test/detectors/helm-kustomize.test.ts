@@ -12,7 +12,13 @@ it('Chart.yaml dependency maps chart version to a product cycle source', () => {
 });
 it('Chart.yaml ranges and non-numeric versions yield nothing', () => {
   expect(run('Chart.yaml', 'dependencies:\n  - name: cert-manager\n    version: "*"\n')).toEqual([]);
-  expect(run('Chart.yaml', 'dependencies:\n  - name: cert-manager\n    version: "~1.12.0"\n')[0]).toMatchObject({ version: '1.12.0' });
+  expect(run('Chart.yaml', 'dependencies:\n  - name: cert-manager\n    version: "~1.12.0"\n')).toEqual([]);
+});
+it('Chart.yaml version ranges are skipped; exact and v-prefixed versions are kept', () => {
+  const dep = (v: string) => run('Chart.yaml', `dependencies:\n  - name: cert-manager\n    version: "${v}"\n`);
+  for (const v of ['~1.11', '^1.11', '>=1.2']) expect(dep(v)).toEqual([]);
+  expect(dep('1.11.0')[0]).toMatchObject({ product: 'cert-manager', version: '1.11.0' });
+  expect(dep('v1.11.0')[0]).toMatchObject({ product: 'cert-manager', version: '1.11.0' });
 });
 it('kustomization helmCharts and images', () => {
   const t = 'helmCharts:\n  - name: cert-manager\n    version: v1.12.0\nimages:\n  - name: app\n    newName: registry.example.com/app\n    newTag: "2.1"\n  - name: nginx\n    newTag: 1.20\n  - name: skip\n';
