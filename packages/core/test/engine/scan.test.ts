@@ -306,6 +306,18 @@ describe('scan dedupe and watch', () => {
     const r = await scanFiles(gitlab);
     expect((r.watch ?? []).some(w => w.startsWith('..'))).toBe(false);
   });
+
+  it('watch keeps in-root lookups and drops outside-root ones (stub detector)', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'eol-watch-'));
+    writeFileSync(join(root, 'a.txt'), 'x\n');
+    const stub: Detector = {
+      id: 'stub', globs: ['a.txt'], examples: ['a.txt'],
+      detect: (_f, ctx) => { ctx.readFile('../outside.yml'); ctx.readFile('inside-missing.yml'); return []; },
+    };
+    const r = await scan({ root, detectors: [stub], config: DEFAULT_CONFIG, catalog: cat, today: T });
+    expect(r.watch).toContain('inside-missing.yml');
+    expect((r.watch ?? []).some(w => w.startsWith('..'))).toBe(false);
+  });
 });
 
 describe('matchIgnore with cached matchers', () => {
