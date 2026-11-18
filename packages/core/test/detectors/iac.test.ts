@@ -1,6 +1,7 @@
 import picomatch from 'picomatch';
 import { expect, it } from 'vitest';
 import { allDetectors } from '../../src/detectors/index.js';
+import { scanFiles } from './scan-helper.js';
 
 const run = (path: string, text: string, files: Record<string, string> = {}) =>
   allDetectors.filter(d => picomatch.isMatch(path, d.globs, { dot: true })).flatMap(d => d.detect({ path, text }, { readFile: (p) => files[p] }));
@@ -154,13 +155,13 @@ it('cloudformation: Lambda LayerVersion CompatibleRuntimes (list), and non-templ
   expect(run('template.yaml', 'Resources:\n  K:\n    Type: AWS::EKS::Cluster\n    Properties:\n      Version: "1.20"\n').filter(x => x.detector === 'cloudformation')).toHaveLength(1);
 });
 
-it('cloudformation: JSON template reports Lambda Function Runtime; YAML is reported once (sam only)', () => {
+it('cloudformation: JSON template reports Lambda Function Runtime; YAML is also reported by sam (the engine merges the pair)', () => {
   const j = JSON.stringify({ AWSTemplateFormatVersion: '2010-09-09', Resources: { F: { Type: 'AWS::Lambda::Function', Properties: { Runtime: 'python3.8' } } } }, null, 2);
   const f = run('template.json', j);
   expect(f.map(x => [x.detector, x.product, x.version])).toEqual([['cloudformation', 'aws-lambda', 'python3.8']]);
   expect(j.split('\n')[f[0]!.range.start.line]).toContain('Runtime');
   const y = cfn(['AWSTemplateFormatVersion: "2010-09-09"', 'Resources:', '  F:', '    Type: AWS::Lambda::Function', '    Properties:', '      Runtime: python3.8']);
-  expect(run('template.yaml', y).map(x => [x.detector, x.version])).toEqual([['sam', 'python3.8']]);
+  expect(run('template.yaml', y).map(x => [x.detector, x.version])).toEqual([['sam', 'python3.8'], ['cloudformation', 'python3.8']]);
 });
 
 it('cloudformation: malformed input returns [] without throwing', () => {
@@ -196,4 +197,14 @@ it('cloudformation: Lambda runtime in cloudformation.yaml (not a SAM glob) is re
   for (const p of ['cloudformation.yaml', 'infra/cloudformation.yml']) {
     expect(run(p, y).map(x => [x.detector, x.product, x.version])).toEqual([['cloudformation', 'aws-lambda', 'python3.8']]);
   }
+});
+
+const samHead = 'AWSTemplateFormatVersion: "2010-09-09"\nTransform: AWS::Serverless-2016-10-31\n';
+it('SAM template: !Ref runtime resolves through the parameter default', async () => {
+  const r = await scanFiles({ 'template.yaml': `${samHead}Parameters:\n  Rt:\n    Type: String\n    Default: python3.8\nResources:\n  Fn:\n    Type: AWS::Lambda::Function\n    Properties:\n      Runtime: !Ref Rt\n` });
+  expect(r.items.filter(i => i.product === 'aws-lambda').map(i => i.version)).toEqual(['python3.8']);
+});
+it('SAM template: a literal runtime is reported once', async () => {
+  const r = await scanFiles({ 'template.yaml': `${samHead}Resources:\n  Fn:\n    Type: AWS::Lambda::Function\n    Properties:\n      Runtime: python3.8\n` });
+  expect(r.items.filter(i => i.product === 'aws-lambda')).toHaveLength(1);
 });

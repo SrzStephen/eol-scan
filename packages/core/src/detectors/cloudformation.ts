@@ -1,4 +1,3 @@
-import picomatch from 'picomatch';
 import YAML from 'yaml';
 import { hasResource, matchResource, type Value } from '../iac/resources.js';
 import type { Detector, Finding, SourceFile } from './types.js';
@@ -80,8 +79,6 @@ export const cloudformationDetectors: Detector[] = [{
     }
     if (!isTemplate(root)) return [];
     const params = at(root, 'Parameters');
-    // The SAM detector already reports Lambda runtimes in YAML templates it recognises; it does not read JSON.
-    const samCovers = picomatch.isMatch(file.path, SAM_GLOBS, { dot: true }) && (root.has('AWSTemplateFormatVersion') || root.has('Transform'));
     const resources = root.get('Resources', true);
     if (!YAML.isMap(resources)) return [];
     const out: Finding[] = [];
@@ -91,7 +88,6 @@ export const cloudformationDetectors: Detector[] = [{
       if (!YAML.isMap(res)) continue;
       const type = res.get('Type');
       if (typeof type !== 'string' || !hasResource('cloudformation', type)) continue;
-      if (samCovers && type === 'AWS::Lambda::Function') continue;
       const props = res.get('Properties', true);
       const get = (path: string): Value | Value[] | undefined => {
         const node = at(props, path);
