@@ -1,4 +1,4 @@
-import { hasResource, matchResource, terraformModule, type IacHit, type Value } from '../iac/resources.js';
+import { hasResource, inheritsExtended, matchResource, terraformModule, type IacHit, type Parent, type Value } from '../iac/resources.js';
 import { bodyGetter, dirOf, loadDir, normalisePath, type DirModel, type Scope } from '../iac/tf-resolve.js';
 import { lowerBound } from '../ranges.js';
 import type { Range } from '../types.js';
@@ -40,11 +40,28 @@ function finding(hit: IacHit, anchorFile: string, anchorExpr: HclExpr | undefine
 
 const via = (v: Value): string => (v.via ? ` (${v.via})` : '');
 
+const CLUSTER_REF = /^azurerm_kubernetes_cluster\.([A-Za-z_][\w-]*)(?:\[[^\]]*\])?\.id$/;
+
+/** The cluster a standalone node pool points at, when it is a resource in the same module directory. */
+function clusterParent(block: HclBlock, scope: Scope): Parent | undefined {
+  const ref = block.body.attrs.get('kubernetes_cluster_id')?.text.trim();
+  const name = ref && CLUSTER_REF.exec(ref)?.[1];
+  if (!name) return undefined;
+  for (const f of scope.model.files) {
+    for (const b of f.body.blocks) {
+      if (b.type === 'resource' && b.labels[0] === 'azurerm_kubernetes_cluster' && b.labels[1] === name) {
+        return { type: 'azurerm_kubernetes_cluster', get: bodyGetter(b.body, f.path, scope), label: `azurerm_kubernetes_cluster.${name}` };
+      }
+    }
+  }
+  return undefined;
+}
+
 function resourceFindings(block: HclBlock, file: string, scope: Scope, ctxPrefix: string, onlyFromOutside?: string): Finding[] {
   const [type, name] = block.labels;
   if (!type || !hasResource('terraform', type)) return [];
   const out: Finding[] = [];
-  for (const hit of matchResource('terraform', type, bodyGetter(block.body, file, scope))) {
+  for (const hit of matchResource('terraform', type, bodyGetter(block.body, file, scope), inheritsExtended('terraform', type) ? clusterParent(block, scope) : undefined)) {
     if (onlyFromOutside !== undefined && hit.raw.file !== undefined && dirOf(hit.raw.file) === onlyFromOutside) continue;
     const f = finding(hit, file, exprAt(block.body, hit.attrPath), `${ctxPrefix}${type}.${name} ${hit.attrPath} ${hit.raw.text}${via(hit.raw)}`);
     if (f) out.push(f);

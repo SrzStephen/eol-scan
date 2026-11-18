@@ -27,3 +27,36 @@ describe('AKS pools follow the cluster: default declined', () => {
     expect(aks(r.items)).toEqual([['red', 'declined']]);
   });
 });
+
+describe('terraform node pools inherit the linked cluster', () => {
+  const cluster = (plan: string) => `variable "plan" {\n  default = "${plan}"\n}\nresource "azurerm_kubernetes_cluster" "main" {\n  support_plan = var.plan\n}\n`;
+  const pool = (id: string) => `resource "azurerm_kubernetes_cluster_node_pool" "p" {\n  kubernetes_cluster_id = ${id}\n  orchestrator_version = "1.27"\n}\n`;
+  const poolItem = (items: { product?: string; extendedSupport?: string; message?: string }[]) =>
+    items.filter((i) => i.product === 'azure-kubernetes-service');
+  it('enrolled cluster across files', async () => {
+    const r = await scanFiles({ 'cluster.tf': cluster('AKSLongTermSupport'), 'pools.tf': pool('azurerm_kubernetes_cluster.main.id') });
+    expect(poolItem(r.items).map((i) => i.extendedSupport)).toEqual(['enrolled']);
+  });
+  it('declined cluster names the cluster', async () => {
+    const r = await scanFiles({ 'cluster.tf': cluster('KubernetesOfficial'), 'pools.tf': pool('azurerm_kubernetes_cluster.main.id') });
+    const p = poolItem(r.items);
+    expect(p.map((i) => i.extendedSupport)).toEqual(['declined']);
+    expect(p[0]!.message).toMatch(/\(from cluster azurerm_kubernetes_cluster\.main\)/);
+  });
+  it('indexed cluster reference links', async () => {
+    const r = await scanFiles({ 'cluster.tf': cluster('AKSLongTermSupport'), 'pools.tf': pool('azurerm_kubernetes_cluster.main[0].id') });
+    expect(poolItem(r.items).map((i) => i.extendedSupport)).toEqual(['enrolled']);
+  });
+  it('data source cluster makes no claim', async () => {
+    const r = await scanFiles({ 'cluster.tf': cluster('AKSLongTermSupport'), 'pools.tf': pool('data.azurerm_kubernetes_cluster.x.id') });
+    expect(poolItem(r.items).map((i) => i.extendedSupport)).toEqual([undefined]);
+  });
+  it('local child module links its own cluster', async () => {
+    const r = await scanFiles({
+      'main.tf': 'module "aks" {\n  source = "./modules/aks"\n}\n',
+      'modules/aks/cluster.tf': cluster('AKSLongTermSupport'),
+      'modules/aks/pools.tf': pool('azurerm_kubernetes_cluster.main.id'),
+    });
+    expect(poolItem(r.items).map((i) => i.extendedSupport)).toEqual(['enrolled']);
+  });
+});
