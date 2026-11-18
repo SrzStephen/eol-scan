@@ -57,13 +57,20 @@ function expand(pattern: string, ctx: DetectContext): string[] | undefined {
   return out;
 }
 
-const firstLine = (e: unknown): string => (e instanceof Error ? e.message : String(e)).split('\n')[0]!;
+/** Stable text for an include's `inputs:`, so `inputs: {}` and no `inputs` compare equal. */
+const canonicalInputs = (inputs: Map<string, string>): string =>
+  JSON.stringify([...inputs].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+
+const firstLine =(e: unknown): string => (e instanceof Error ? e.message : String(e)).split('\n')[0]!;
 
 /** Loads a root pipeline file and everything it includes, resolving `spec: inputs` and merging top-level keys. */
 export function loadPipeline(rootPath: string, rootText: string, ctx: DetectContext, warn: Warn): Loaded {
   const files: Loaded['files'] = [];
   const hints: Hint[] = [];
-  const visited = new Set<string>([rootPath]);
+  /** Files on the current include chain; including one again is a cycle. */
+  const stack = new Set<string>([rootPath]);
+  /** Loaded `path + inputs` pairs: one template loads once per distinct inputs. */
+  const seen = new Set<string>();
 
   const toVal = (n: unknown, file: GlFile, doc: YAML.Document.Parsed, depth: number): Val | undefined => {
     if (depth > 64) return undefined;
@@ -78,8 +85,9 @@ export function loadPipeline(rootPath: string, rootText: string, ctx: DetectCont
       const m = new Map<string, Val>();
       const merges: Val[] = [];
       for (const p of n.items) {
-        const k = text(p.key);
-        if (k === undefined) continue;
+        const rawKey = text(p.key);
+        if (rawKey === undefined) continue;
+        const k = interpolate(rawKey, file.inputs);
         const v = toVal(p.value, file, doc, depth + 1);
         if (v === undefined) continue;
         if (k === '<<') merges.push(...(v.t === 'seq' ? v.items : [v]));
@@ -131,11 +139,14 @@ export function loadPipeline(rootPath: string, rootText: string, ctx: DetectCont
 
     let acc: Val | undefined;
     const take = (p: string, inputs: Map<string, string>): void => {
-      if (visited.has(p)) return;
-      visited.add(p);
+      const key = `${p}\0${canonicalInputs(inputs)}`;
+      if (stack.has(p) || seen.has(key)) return;
+      seen.add(key);
       const t = ctx.readFile(p);
       if (t === undefined) { warn(path, `include ${p} not found`); return; }
+      stack.add(p);
       const sub = load(p, t, inputs, false);
+      stack.delete(p);
       if (sub) acc = deepMerge(acc, sub);
     };
     const hint = (node: unknown, kind: string, extra?: string): void => {

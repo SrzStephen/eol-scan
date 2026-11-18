@@ -214,6 +214,22 @@ describe('includes', () => {
     expect(w).toHaveLength(1);
     expect(w[0]).toMatch(/^ci\/bad\.yml: /);
   });
+  const tpl = 'spec:\n  inputs:\n    job:\n    img:\n---\n"$[[ inputs.job ]]":\n  image: $[[ inputs.img ]]\n  script: [x]\n';
+  it('includes one template twice with different inputs', () => {
+    const root = 'include:\n  - local: tpl.yml\n    inputs: { job: a, img: "node:14" }\n  - local: tpl.yml\n    inputs: { job: b, img: "python:3.7" }\n';
+    expect(run('.gitlab-ci.yml', root, { 'tpl.yml': tpl }).map((f) => `${f.name} ${f.version}`).sort()).toEqual(['node 14', 'python 3.7']);
+  });
+  it('identical inputs (and inputs: {} vs none) load once', () => {
+    const plain = 'job:\n  image: node:14\n  script: [x]\n';
+    const root = 'include:\n  - local: p.yml\n  - local: p.yml\n    inputs: {}\n';
+    expect(run('.gitlab-ci.yml', root, { 'p.yml': plain })).toHaveLength(1);
+  });
+  it('a self-include still terminates', () => {
+    const warnings: string[] = [];
+    const f = run('.gitlab-ci.yml', 'include:\n  - local: .gitlab-ci.yml\njob:\n  image: node:14\n  script: [x]\n', {}, warnings);
+    expect(f).toHaveLength(1);
+    expect(warnings).toEqual([]);
+  });
 });
 
 it('yaml-images skips .gitlab-ci.yml files', () => {
