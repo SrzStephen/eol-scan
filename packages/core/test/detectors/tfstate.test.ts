@@ -115,4 +115,23 @@ describe('tfstate', () => {
     expect(msg2).toMatch(/^Not valid JSON/);
     expect(msg2).not.toContain('SENTINEL');
   });
+  it('minified show-json gives every resource its own position (file and stdin)', () => {
+    const lam = (n: string) => ({ address: `aws_lambda_function.${n}`, mode: 'managed', type: 'aws_lambda_function', name: n, values: { runtime: 'python3.8' } });
+    const text = JSON.stringify({ values: { root_module: { resources: ['a', 'b', 'c'].map(lam) } } });
+    const d = allDetectors.find(x => x.id === 'tfstate')!;
+    for (const path of ['plan.json', '<stdin>']) {
+      const f = d.detect({ path, text }, { readFile: () => undefined });
+      expect(f.map(x => x.range.start.line)).toEqual([0, 0, 0]);
+      expect(new Set(f.map(x => x.range.start.character)).size).toBe(3);
+      for (const x of f) expect(text.slice(x.range.start.character, x.range.end.character)).toBe(`"address":"${x.context}"`);
+    }
+  });
+  it('never anchors on a key inside an escaped string value', () => {
+    const text = state([
+      { mode: 'managed', type: 'aws_iam_policy', name: 'p', instances: [{ attributes: { policy: '{"type": "aws_db_instance"}' } }] },
+      { mode: 'managed', type: 'aws_db_instance', name: 'db', instances: [{ attributes: { engine: 'mysql', engine_version: '8.0.35' } }] },
+    ]);
+    const [f] = run('a.tfstate', text);
+    expect(text.split('\n')[f!.range.start.line]).toMatch(/^\s*"type": "aws_db_instance",$/);
+  });
 });

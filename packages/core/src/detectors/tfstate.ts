@@ -1,5 +1,5 @@
 import { hasResource, matchResource, type Value } from '../iac/resources.js';
-import type { Range } from '../types.js';
+import type { Position, Range } from '../types.js';
 import type { Detector, Finding, SourceFile } from './types.js';
 
 type Json = unknown;
@@ -81,9 +81,9 @@ export function isTerraformJson(text: string): boolean {
 }
 
 /**
- * `group` is the resource's ordinal in the document: its instances share one anchor line. `emit: false` marks a
+ * `group` is the resource's ordinal in the document: its instances share one anchor. `emit: false` marks a
  * placeholder (a data source, or a resource with no instances) that is never reported but still occupies a
- * `"type"` line, so the forward line search has to step past it.
+ * `"type"` key, so the forward search has to step past it.
  */
 interface Instance { address: string; type: string; values: Json; key: string; keyIsAddress: boolean; group: number; emit: boolean }
 
@@ -135,6 +135,40 @@ function instances(doc: Json): Instance[] | undefined {
   return undefined;
 }
 
+/**
+ * The next real JSON key `key` at or after `from` whose value starts with `want` (a JSON-encoded string).
+ * `start` is the key's opening quote, `end` just past the value's closing quote. A key must follow `{` or `,`
+ * (after whitespace) and precede `:`, so text inside string values is never matched.
+ */
+export function findKey(text: string, from: number, key: '"type"' | '"address"', want: string): { start: number; end: number } | undefined {
+  let at = text.indexOf(key, from);
+  while (at >= 0) {
+    let b = at - 1;
+    while (b >= 0 && ' \t\r\n'.includes(text[b]!)) b--;
+    const prev = b >= 0 ? text[b] : undefined;
+    if (prev === '{' || prev === ',') {
+      const m = /^\s*:\s*/.exec(text.slice(at + key.length, at + key.length + 64));
+      if (m) {
+        const v = at + key.length + m[0].length;
+        if (text.startsWith(want, v)) return { start: at, end: v + want.length };
+      }
+    }
+    at = text.indexOf(key, at + 1);
+  }
+  return undefined;
+}
+
+/** Line/character of `offset`, by binary search over precomputed line starts. */
+export function posAt(lineStarts: number[], offset: number): Position {
+  let lo = 0;
+  let hi = lineStarts.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (lineStarts[mid]! <= offset) lo = mid; else hi = mid - 1;
+  }
+  return { line: lo, character: offset - lineStarts[lo]! };
+}
+
 export const tfstateDetectors: Detector[] = [{
   id: 'tfstate',
   globs: ['**/*.tfstate', '**/*.tfstate.backup'],
@@ -148,30 +182,24 @@ export const tfstateDetectors: Detector[] = [{
     }
     const found = instances(doc);
     if (!found) return [];
-    const lines = file.text.split('\n');
-    const synthetic = file.path === '<stdin>';
+    const text = file.text;
+    const lineStarts = [0];
+    for (let k = 0; k < text.length; k++) if (text.charCodeAt(k) === 10) lineStarts.push(k + 1);
     let cursor = 0;
     let group = -1;
-    let line = -1;
+    let hit: { start: number; end: number } | undefined;
     const out: Finding[] = [];
     for (const inst of found) {
       if (inst.group !== group) {
-        // One forward search per resource; later instances of the same resource reuse its line.
+        // One forward search per resource; later instances of the same resource reuse its anchor.
         group = inst.group;
-        line = -1;
-        const needle = inst.keyIsAddress ? `"address"` : `"type"`;
-        const want = JSON.stringify(inst.key);
-        for (let i = cursor; i < lines.length; i++) {
-          const l = lines[i]!;
-          const k = l.indexOf(needle);
-          if (k >= 0 && l.slice(k + needle.length).replace(/^\s*:\s*/, '').startsWith(want)) { line = i; break; }
-        }
-        if (line >= 0) cursor = line + 1; // step past it so the next resource of the same type finds its own line
+        hit = findKey(text, cursor, inst.keyIsAddress ? '"address"' : '"type"', JSON.stringify(inst.key));
+        if (hit) cursor = hit.end; // step past it so the next resource of the same type finds its own key
       }
       if (!inst.emit) continue;
-      const range: Range = synthetic || line < 0
-        ? { start: { line: 0, character: 0 }, end: { line: 0, character: 0 } }
-        : { start: { line, character: lines[line]!.search(/\S|$/) }, end: { line, character: lines[line]!.replace(/\r$/, '').length } };
+      const range: Range = hit
+        ? { start: posAt(lineStarts, hit.start), end: posAt(lineStarts, hit.end) }
+        : { start: { line: 0, character: 0 }, end: { line: 0, character: 0 } };
       if (!hasResource('terraform', inst.type)) continue;
       const get = (path: string): Value | Value[] | undefined => {
         const vals = collect(inst.values, path.split('.'));

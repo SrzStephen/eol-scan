@@ -131,7 +131,7 @@ describe('synthetic terraform.tfstate fixture', () => {
       expect(lines[at - 1], f.context).toContain('"mode": "managed"');
       if (module) expect(lines[at - 2], f.context).toContain(`"module": "${module}"`);
       else expect(lines[at - 2], f.context).not.toContain('"module"');
-      expect(lines[at]!.slice(f.range.start.character, f.range.end.character)).toBe(`"type": "${type}",`);
+      expect(lines[at]!.slice(f.range.start.character, f.range.end.character)).toBe(`"type": "${type}"`);
     }
   });
 
