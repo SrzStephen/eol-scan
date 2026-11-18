@@ -107,3 +107,44 @@ describe('ARM json', () => {
     expect(run('azuredeploy.json', 'not json')).toEqual([]);
   });
 });
+
+describe('agent pools inherit their cluster (bicep and ARM)', () => {
+  const T = 'Microsoft.ContainerService/managedClusters@2024-02-01';
+  const P = 'Microsoft.ContainerService/managedClusters/agentPools@2024-02-01';
+  const cluster = (plan: string) => `resource aks '${T}' = {\n  properties: { supportPlan: '${plan}', kubernetesVersion: '1.27' }\n}\n`;
+  // the cluster's own finding carries the supportPlan too, so pick the pool by its context
+  const pool = (fs: ReturnType<typeof run>) => fs.find(f => /pool|user/.test(f.context));
+  const poolBicep = `resource pool '${P}' = {\n  parent: aks\n  properties: { orchestratorVersion: '1.27' }\n}\n`;
+
+  it('bicep parent: symbol', () => {
+    expect(pool(run('main.bicep', cluster('AKSLongTermSupport') + poolBicep))?.extendedSupport).toBe('enrolled');
+    const d = pool(run('main.bicep', cluster('KubernetesOfficial') + poolBicep));
+    expect(d?.extendedSupport).toBe('declined');
+    expect(d?.extendedSupportReason).toMatch(/\(from cluster aks\)$/);
+  });
+  it('bicep pool nested in the cluster body', () => {
+    const text = `resource aks '${T}' = {\n  properties: { supportPlan: 'AKSLongTermSupport' }\n  resource pool 'agentPools' = {\n    properties: { orchestratorVersion: '1.27' }\n  }\n}\n`;
+    expect(pool(run('main.bicep', text))?.extendedSupport).toBe('enrolled');
+  });
+  it('bicep existing parent gives no claim', () => {
+    const p = pool(run('main.bicep', `resource aks '${T}' existing = {\n  name: 'x'\n}\n${poolBicep}`));
+    expect(p).toBeDefined();
+    expect(p?.extendedSupport).toBeUndefined();
+  });
+
+  const arm = (resources: unknown[]) => JSON.stringify({ $schema: 'https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#', resources });
+  const aksRes = (extra: object = {}) => ({ type: 'Microsoft.ContainerService/managedClusters', name: 'aks1', properties: { supportPlan: 'AKSLongTermSupport', kubernetesVersion: '1.27' }, ...extra });
+  const poolRes = (name: string) => ({ type: 'Microsoft.ContainerService/managedClusters/agentPools', name, properties: { orchestratorVersion: '1.27' } });
+  it('ARM nested pool', () => {
+    const fs = run('azuredeploy.json', arm([aksRes({ resources: [{ type: 'agentPools', name: 'user', properties: { orchestratorVersion: '1.27' } }] })]));
+    expect(pool(fs)?.extendedSupport).toBe('enrolled');
+  });
+  it('ARM top-level pool with literal cluster/pool name', () => {
+    expect(pool(run('azuredeploy.json', arm([aksRes(), poolRes('aks1/user')])))?.extendedSupport).toBe('enrolled');
+  });
+  it('ARM expression name gives no parent', () => {
+    const p = pool(run('azuredeploy.json', arm([aksRes(), poolRes("[concat(parameters('c'), '/user')]")])));
+    expect(p).toBeDefined();
+    expect(p?.extendedSupport).toBeUndefined();
+  });
+});

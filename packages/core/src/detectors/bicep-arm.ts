@@ -1,8 +1,8 @@
 import YAML from 'yaml';
-import { canonicalType, hasResource, matchResource, type Value } from '../iac/resources.js';
+import { canonicalType, hasResource, inheritsExtended, matchResource, type Getter, type Parent, type Value } from '../iac/resources.js';
 import type { Range } from '../types.js';
 import type { DetectContext, Detector, Finding, SourceFile } from './types.js';
-import { lookup, parseBicep, type BNode } from './util/bicep.js';
+import { lookup, parseBicep, type BicepResource, type BNode } from './util/bicep.js';
 import { scalarRange } from './util/yaml.js';
 
 /** Where a parameter value was written by a parameter file; `null` when it is not a plain literal. */
@@ -131,8 +131,8 @@ function paramValues(name: string, def: Value | undefined, overrides: Override[]
 
 // ---- emit -------------------------------------------------------------------------------------
 
-function emit(file: SourceFile, symbol: string, type: string, get: (path: string) => Value | Value[] | undefined, out: Finding[]): void {
-  for (const hit of matchResource('arm', type, get)) {
+function emit(file: SourceFile, symbol: string, type: string, get: (path: string) => Value | Value[] | undefined, out: Finding[], parent?: Parent): void {
+  for (const hit of matchResource('arm', type, get, parent)) {
     const raw = hit.raw;
     if (!raw.range) continue;
     const f: Finding = {
@@ -147,6 +147,9 @@ function emit(file: SourceFile, symbol: string, type: string, get: (path: string
     out.push(f);
   }
 }
+
+const CLUSTER = 'Microsoft.ContainerService/managedClusters';
+const isCluster = (type: string): boolean => type.toLowerCase() === CLUSTER.toLowerCase();
 
 const pack = (vals: Value[]): Value | Value[] | undefined => (vals.length === 0 ? undefined : vals.length === 1 ? vals[0] : vals);
 
@@ -182,14 +185,28 @@ function detectBicep(file: SourceFile, ctx: DetectContext): Finding[] {
     }
   };
 
+  const getOf = (r: BicepResource): Getter => (path) =>
+    pack(lookup(r.body, path.split('.')).flatMap((n) => resolve(n, undefined, 0)));
+  const bySymbol = new Map<string, BicepResource>();
+  const enclosing = new Map<BicepResource, BicepResource>();
+  for (const r of model.resources) {
+    bySymbol.set(r.symbol, r);
+    for (const n of r.nested) enclosing.set(n, r);
+  }
+  /** The cluster a pool belongs to: its `parent:` symbol, else the resource it is declared inside. */
+  const clusterOf = (r: BicepResource): Parent | undefined => {
+    const ref = lookup(r.body, ['parent'])[0];
+    const target = ref?.kind === 'ref' ? bySymbol.get(ref.name) : enclosing.get(r);
+    if (!target || target.existing || target.body === undefined || !isCluster(target.type)) return undefined;
+    return { type: CLUSTER, get: getOf(target), label: target.symbol };
+  };
+
   const out: Finding[] = [];
   for (const r of model.resources) {
     if (r.existing || r.body === undefined) continue;
     const type = canonicalType('arm', r.type);
     if (!hasResource('arm', type)) continue;
-    const get = (path: string): Value | Value[] | undefined =>
-      pack(lookup(r.body, path.split('.')).flatMap((n) => resolve(n, undefined, 0)));
-    emit(file, r.symbol, type, get, out);
+    emit(file, r.symbol, type, getOf(r), out, inheritsExtended('arm', type) ? clusterOf(r) : undefined);
   }
   return out;
 }
@@ -235,7 +252,15 @@ function detectArm(file: SourceFile, ctx: DetectContext): Finding[] {
   };
 
   const out: Finding[] = [];
-  const visit = (res: YAML.Node, label: string, parentType: string | undefined, scope: Scope): void => {
+  const literalName = (res: YAML.Node): string | undefined => {
+    const n = ymap(res, 'name');
+    return YAML.isScalar(n) && typeof n.value === 'string' && !n.value.startsWith('[') ? n.value : undefined;
+  };
+  const clusterParent = (res: YAML.Node, scope: Scope): Parent => ({
+    type: CLUSTER, label: literalName(res) ?? '',
+    get: (path) => pack(ypath(res, path.split('.')).flatMap((n) => resolve(n, scope, undefined, 0))),
+  });
+  const visit = (res: YAML.Node, label: string, parentType: string | undefined, scope: Scope, enclosing: YAML.Node | undefined, siblings: Map<string, YAML.Node>): void => {
     if (!YAML.isMap(res)) return;
     const t = ymap(res, 'type');
     const rawType = YAML.isScalar(t) && typeof t.value === 'string' ? t.value : undefined;
@@ -248,7 +273,16 @@ function detectArm(file: SourceFile, ctx: DetectContext): Finding[] {
       if (hasResource('arm', type)) {
         const get = (path: string): Value | Value[] | undefined =>
           pack(ypath(res, path.split('.')).flatMap((n) => resolve(n, scope, undefined, 0)));
-        emit(file, nameText || type, type, get, out);
+        let parent: Parent | undefined;
+        if (inheritsExtended('arm', type)) {
+          if (enclosing && parentType && isCluster(parentType)) parent = clusterParent(enclosing, scope);
+          else {
+            const lit = literalName(res);
+            const cluster = lit?.includes('/') ? siblings.get(lit.slice(0, lit.indexOf('/')).toLowerCase()) : undefined;
+            if (cluster) parent = clusterParent(cluster, scope);
+          }
+        }
+        emit(file, nameText || type, type, get, out, parent);
       }
       if (type.toLowerCase() === 'microsoft.resources/deployments') {
         const inner = ypath(res, ['properties', 'template'])[0];
@@ -257,16 +291,23 @@ function detectArm(file: SourceFile, ctx: DetectContext): Finding[] {
         const next: Scope = isInner && inner
           ? { params: ymap(inner, 'parameters'), variables: ymap(inner, 'variables'), overrides: [] }
           : scope;
-        if (inner) forEach(ymap(inner, 'resources'), full, next);
+        if (inner) forEach(ymap(inner, 'resources'), full, next, res);
       }
     }
-    forEach(ymap(res, 'resources'), full, scope);
+    forEach(ymap(res, 'resources'), full, scope, res);
   };
-  const forEach = (list: YAML.Node | undefined, parentType: string | undefined, scope: Scope): void => {
-    if (YAML.isSeq(list)) list.items.forEach((r) => YAML.isNode(r) && visit(r, '', parentType, scope));
-    else if (YAML.isMap(list)) { // languageVersion 2.0: symbolic names
-      for (const p of list.items) if (YAML.isNode(p.value)) visit(p.value, YAML.isScalar(p.key) ? String(p.key.value) : '', parentType, scope);
+  const forEach = (list: YAML.Node | undefined, parentType: string | undefined, scope: Scope, enclosing?: YAML.Node): void => {
+    const items = YAML.isSeq(list) ? list.items.map((r) => ({ r, key: '' }))
+      : YAML.isMap(list) ? list.items.map((p) => ({ r: p.value, key: YAML.isScalar(p.key) ? String(p.key.value) : '' })) // languageVersion 2.0: symbolic names
+      : [];
+    const siblings = new Map<string, YAML.Node>();
+    for (const { r } of items) {
+      if (!YAML.isNode(r)) continue;
+      const type = ymap(r, 'type');
+      const lit = literalName(r);
+      if (lit && YAML.isScalar(type) && isCluster(String(type.value))) siblings.set(lit.toLowerCase(), r);
     }
+    for (const { r, key } of items) if (YAML.isNode(r)) visit(r, key, parentType, scope, enclosing, siblings);
   };
   forEach(ymap(root, 'resources'), undefined, outer);
   return out;
