@@ -217,12 +217,9 @@ Where to anchor the diagnostic:
 ## 6. Configuration — `.eolrc.toml`
 
 Found by walking up from the scan root (or each workspace folder) to the git root.
-Parsed with `smol-toml`, then validated with `schema/eolrc.schema.json`. The schema is also
-published so Taplo / Even Better TOML provide autocomplete via `#:schema`.
+Parsed with `smol-toml`, then validated with `schema/eolrc.schema.json`.
 
 ```toml
-#:schema https://unpkg.com/eol-scan/schema/eolrc.schema.json
-
 cache_ttl_hours = 48
 unrecognised = "off"          # off | hint
 include = []                  # extra globs for YAML files that may contain image: keys
