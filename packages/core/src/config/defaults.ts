@@ -15,8 +15,6 @@ export interface Config {
   ai: { sourceScan: boolean };
 }
 
-export const SCHEMA_URL = 'https://unpkg.com/eol-scan/schema/eolrc.schema.json';
-
 export const DEFAULT_SEVERITIES: Record<ReportTier, Severity> = {
   red: 'error', eoss: 'warning', yellow: 'warning', orange: 'information',
 };

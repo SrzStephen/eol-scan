@@ -65,8 +65,6 @@ See [docs/pre-commit.md](docs/pre-commit.md) for prek and pre-commit hooks, plai
 Put a `.eolrc.toml` at the repository root. Command-line flags override it, and it overrides the built-in defaults.
 
 ```toml
-#:schema https://unpkg.com/eol-scan/schema/eolrc.schema.json
-
 cache_ttl_hours = 48
 unrecognised = "off"          # off | hint
 include = []                  # extra globs for YAML files that may contain image: keys

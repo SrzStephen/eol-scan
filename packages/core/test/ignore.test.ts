@@ -11,9 +11,9 @@ describe('ignore', () => {
   it('until is inclusive on the last day', () => expect(matchIgnore({ product: 'python', cycle: '3.9', file: 'Dockerfile' }, rules, '2027-01-31')?.index).toBe(0));
   it('all given selectors must match', () => expect(matchIgnore({ product: 'python', cycle: '3.8', file: 'Dockerfile' }, rules, '2026-10-19')).toBeUndefined());
   it('matchIgnore normalises separators', () => expect(matchIgnore({ file: 'legacy\\svc\\Dockerfile' }, rules, '2026-10-19')?.index).toBe(1));
-  it('appendIgnore creates file with schema header', () => {
+  it('appendIgnore creates a new file', () => {
     expect(appendIgnore(undefined, { product: 'python', cycle: '3.9', until: '2027-01-31', reason: 'OPS-1' })).toBe(
-      '#:schema https://unpkg.com/eol-scan/schema/eolrc.schema.json\n\n[[ignore]]\nproduct = "python"\ncycle = "3.9"\nuntil = 2027-01-31\nreason = "OPS-1"\n');
+      '[[ignore]]\nproduct = "python"\ncycle = "3.9"\nuntil = 2027-01-31\nreason = "OPS-1"\n');
   });
   it('appendIgnore preserves existing text and comments', () => {
     const out = appendIgnore('# team config\ncache_ttl_hours = 24', { product: 'nodejs' });
