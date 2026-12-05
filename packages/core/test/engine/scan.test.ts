@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,6 +10,7 @@ import { allDetectors, type Detector, type Finding } from '../../src/detectors/i
 import { collectFiles } from '../../src/engine/collect.js';
 import { scan } from '../../src/engine/scan.js';
 import type { RawCatalogFile } from '../../src/types.js';
+import { scanFiles } from '../detectors/scan-helper.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = (n: string) => resolve(here, '../fixtures/repos', n);
@@ -100,6 +101,58 @@ describe('scan', () => {
     const r = await scan({ root: f.root, detectors: f.detectors, config: DEFAULT_CONFIG, catalog: cat, today: T });
     expect(r.items[0]!.ignoredBy).toEqual({ kind: 'inline' });
   });
+  it('does not retain collected file text after its detectors ran (only ctx.readFile reads are cached)', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'eol-cache-'));
+    writeFileSync(join(root, 'a.src'), 'old\n');
+    writeFileSync(join(root, 'b.src'), 'x\n');
+    writeFileSync(join(root, 'inc.txt'), 'inc\n');
+    const seen: (string | undefined)[] = [];
+    const d: Detector = {
+      id: 'probe', globs: ['*.src'], examples: ['a.src'],
+      detect: (f, ctx) => {
+        ctx?.readFile?.('inc.txt');
+        if (f.path === 'a.src') writeFileSync(join(root, 'a.src'), 'new\n');
+        else seen.push(ctx?.readFile?.('a.src'));
+        return [];
+      },
+    };
+    const r = await scan({ root, detectors: [d], config: DEFAULT_CONFIG, catalog: cat, today: T });
+    expect(seen).toEqual(['new\n']); // a.src's collected text was released, so the later read hits disk
+    expect(r.watch).toEqual(['inc.txt']);
+  });
+  it.skipIf(process.platform === 'win32')('ctx.readFile / listDir do not follow symlinks out of the root', async () => {
+    const outside = mkdtempSync(join(tmpdir(), 'eol-outside-'));
+    writeFileSync(join(outside, 'secret.txt'), 'SECRET\n');
+    const root = mkdtempSync(join(tmpdir(), 'eol-root-'));
+    writeFileSync(join(root, 'a.src'), 'x\n');
+    writeFileSync(join(root, 'ok.txt'), 'ok\n');
+    symlinkSync(join(outside, 'secret.txt'), join(root, 'link.txt'));
+    symlinkSync(outside, join(root, 'linkdir'));
+    const got: unknown[] = [];
+    const d: Detector = {
+      id: 'probe', globs: ['*.src'], examples: ['a.src'],
+      detect: (_f, ctx) => {
+        got.push(ctx?.readFile?.('link.txt'), ctx?.readFile?.('linkdir/secret.txt'), ctx?.listDir?.('linkdir'), ctx?.readFile?.('ok.txt'));
+        return [];
+      },
+    };
+    await scan({ root, detectors: [d], config: DEFAULT_CONFIG, catalog: cat, today: T });
+    expect(got).toEqual([undefined, undefined, [], 'ok\n']);
+  });
+  it('inline ignore still works for findings anchored in an earlier-processed file', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'eol-cache-'));
+    writeFileSync(join(root, 'a.src'), '16 # eol-ignore\n');
+    writeFileSync(join(root, 'b.src'), 'x\n');
+    const d: Detector = {
+      id: 'probe', globs: ['*.src'], examples: ['a.src'],
+      detect: (f) => f.path !== 'b.src' ? [] : [{
+        detector: 'probe', ecosystem: 'runtime', name: 'nodejs', product: 'nodejs', version: '16', rawVersion: '16', range: pos(0), context: 'c',
+        source: 'versionfile', file: 'b.src', anchor: { file: 'a.src', range: pos(0) },
+      } as Finding],
+    };
+    const r = await scan({ root, detectors: [d], config: DEFAULT_CONFIG, catalog: cat, today: T });
+    expect(r.items[0]!.ignoredBy).toEqual({ kind: 'inline' });
+  });
   it('files option restricts scan and skips files no detector handles', async () => {
     const r = await scan({ root: repo('basic'), files: ['.nvmrc', 'README.md'], config: DEFAULT_CONFIG, catalog: cat, today: T });
     expect(r.items.map(i => i.file)).toEqual(['.nvmrc']);
@@ -130,6 +183,46 @@ describe('scan', () => {
     const c = await collectFiles(repo('basic'), allDetectors, DEFAULT_CONFIG, ['node_modules/x/.nvmrc', '.nvmrc']);
     expect(c.map(x => x.path)).toEqual(['.nvmrc']);
   });
+  it('default excludes cover terraform, target, build, venv, tox and bower directories', async () => {
+    const paths = ['.terraform/modules/x/.nvmrc', 'a/target/.nvmrc', 'build/.nvmrc', 'venv/.nvmrc', '.tox/py/.nvmrc', 'bower_components/b/.nvmrc', 'ok/.nvmrc'];
+    const root = mkdtempSync(join(tmpdir(), 'eol-excl-'));
+    for (const p of paths) { mkdirSync(dirname(join(root, p)), { recursive: true }); writeFileSync(join(root, p), '14\n'); }
+    const c = await collectFiles(root, allDetectors, DEFAULT_CONFIG);
+    expect(c.map(x => x.path)).toEqual(['ok/.nvmrc']);
+    const e = await collectFiles(root, allDetectors, DEFAULT_CONFIG, paths);
+    expect(e.map(x => x.path)).toEqual(['ok/.nvmrc']);
+  });
+  describe('respect_gitignore', () => {
+    const mk = (): string => {
+      const root = mkdtempSync(join(tmpdir(), 'eol-gi-'));
+      for (const p of ['.nvmrc', 'gen/.nvmrc', 'sub/.nvmrc', 'sub/local/.nvmrc', 'keep/.nvmrc', 'x.tfstate']) {
+        mkdirSync(dirname(join(root, p)), { recursive: true }); writeFileSync(join(root, p), '14\n');
+      }
+      writeFileSync(join(root, '.gitignore'), '# c\n/gen/\n*.tfstate\n');
+      writeFileSync(join(root, 'sub/.gitignore'), 'local/\n');
+      return root;
+    };
+    it('default does not apply .gitignore', async () => {
+      const c = await collectFiles(mk(), allDetectors, DEFAULT_CONFIG);
+      expect(c.map(x => x.path)).toEqual(['.nvmrc', 'gen/.nvmrc', 'keep/.nvmrc', 'sub/.nvmrc', 'sub/local/.nvmrc', 'x.tfstate']);
+    });
+    it('true skips ignored files, nested .gitignore included', async () => {
+      const config = { ...DEFAULT_CONFIG, respectGitignore: true };
+      const c = await collectFiles(mk(), allDetectors, config);
+      expect(c.map(x => x.path)).toEqual(['.nvmrc', 'keep/.nvmrc', 'sub/.nvmrc']);
+      const e = await collectFiles(mk(), allDetectors, config, ['gen/.nvmrc', 'sub/.nvmrc']);
+      expect(e.map(x => x.path)).toEqual(['sub/.nvmrc']);
+    });
+  });
+  it('reports every file detectors read beyond the collected ones, even when it yields no finding', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'eol-gl-'));
+    writeFileSync(join(root, '.gitlab-ci.yml'), 'include:\n  - local: pipelines/quiet.gitlab\n');
+    mkdirSync(join(root, 'pipelines'));
+    writeFileSync(join(root, 'pipelines/quiet.gitlab'), 'job:\n  script: [echo]\n');
+    const r = await scan({ root, config: DEFAULT_CONFIG, catalog: cat, today: T });
+    expect(r.watch).toEqual(expect.arrayContaining(['pipelines/quiet.gitlab']));
+    expect(r.watch).not.toContain('.gitlab-ci.yml');
+  });
   it('items sorted by anchorFile then line', async () => {
     const r = await run([
       { file: 'b/x', product: 'nodejs', version: '16', source: 'image', range: pos(5) },
@@ -137,10 +230,93 @@ describe('scan', () => {
       { file: 'a/y', product: 'python', version: '3.13', source: 'image', range: pos(2) }]);
     expect(r.items.map(i => [i.file, i.range.start.line])).toEqual([['a/y', 2], ['a/y', 9], ['b/x', 5]]);
   });
+  it('identical (file, range, product, version) findings are collapsed so ids are unique', async () => {
+    const r = await run([
+      { file: 'Dockerfile', product: 'nodejs', version: '16', source: 'image' },
+      { file: 'Dockerfile', product: 'nodejs', version: '16', source: 'image', context: 'other' },
+      { file: 'Dockerfile', product: 'nodejs', version: '18', source: 'image' }]);
+    expect(r.items.map(i => i.id)).toEqual(['Dockerfile:0:nodejs:16', 'Dockerfile:0:nodejs:18']);
+  });
+  it('distinct findings on one line with the same product and version get unique ids', async () => {
+    const at = (c: number) => ({ start: { line: 0, character: c }, end: { line: 0, character: c + 4 } });
+    const r = await run([
+      { file: 'Dockerfile', product: 'nodejs', version: '16', source: 'image', range: at(2) },
+      { file: 'Dockerfile', product: 'nodejs', version: '16', source: 'image', range: at(10) },
+      { file: 'Dockerfile', product: 'nodejs', version: '18', source: 'image', range: at(20) }]);
+    expect(r.items.map(i => i.id)).toEqual(['Dockerfile:0:nodejs:16:2', 'Dockerfile:0:nodejs:16:10', 'Dockerfile:0:nodejs:18']);
+  });
+  it('gitlab flow-style includes on one line keep both hints with unique ids', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'eol-gl-'));
+    writeFileSync(join(root, '.gitlab-ci.yml'), 'include: [{project: a, file: x.yml}, {project: a, file: y.yml}]\nj:\n  services: [postgres:13, postgres:13]\n');
+    const r = await scan({ root, config: DEFAULT_CONFIG, catalog: cat, today: T });
+    const ids = r.items.map(i => i.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(r.items.filter(i => i.name === 'gitlab include')).toHaveLength(2);
+    expect(r.items.filter(i => i.name === 'postgres')).toHaveLength(2);
+  });
+  it('readFile refuses paths outside the root', async () => {
+    const outer = mkdtempSync(join(tmpdir(), 'eol-outer-'));
+    const root = join(outer, 'root');
+    mkdirSync(root);
+    writeFileSync(join(outer, 'secret.txt'), 'x\n');
+    writeFileSync(join(root, 'probe.txt'), 'x\n');
+    const seen: (string | undefined)[] = [];
+    const d: Detector = { id: 'probe', globs: ['probe.txt'], examples: ['probe.txt'], detect: (_f, ctx) => {
+      seen.push(ctx.readFile('../secret.txt'), ctx.readFile(join(outer, 'secret.txt')), ctx.readFile('probe.txt'));
+      return [];
+    } };
+    await scan({ root, detectors: [d], config: DEFAULT_CONFIG, catalog: cat, today: T });
+    expect(seen).toEqual([undefined, undefined, 'x\n']);
+  });
+  it('gitlab includes outside the root become scan warnings', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'eol-gl-'));
+    writeFileSync(join(root, '.gitlab-ci.yml'), 'include:\n  - local: ../../x.yml\nj:\n  image: node:16\n');
+    const r = await scan({ root, config: DEFAULT_CONFIG, catalog: cat, today: T });
+    expect(r.errors).toEqual([{ file: '.gitlab-ci.yml', message: 'include ../../x.yml resolves outside the repository; not scanned' }]);
+    expect(r.items.map(i => i.name)).toEqual(['node']);
+  });
   it('anchor defaults to file and range', async () => {
     const r = await run([{ file: '.nvmrc', product: 'nodejs', version: '16', range: pos(3) }]);
     expect(r.items[0]!.anchorFile).toBe('.nvmrc');
     expect(r.items[0]!.anchorRange).toEqual(pos(3));
+  });
+});
+
+describe('scan dedupe and watch', () => {
+  it('findings sharing one written value but used from different places stay separate', async () => {
+    const r = await scanFiles({ 'main.tf': [
+      'variable "rt" {\n  default = "python3.8"\n}',
+      'resource "aws_lambda_function" "a" {\n  runtime = var.rt\n}',
+      'resource "aws_lambda_function" "b" {\n  runtime = var.rt\n}',
+    ].join('\n') });
+    const items = r.items.filter(i => i.product === 'aws-lambda');
+    expect(items).toHaveLength(2);
+    expect(new Set(items.map(i => i.anchorRange.start.line))).toEqual(new Set([4, 7]));
+    expect(new Set(items.map(i => i.id)).size).toBe(2);
+  });
+
+  const gitlab = { '.gitlab-ci.yml': 'include:\n  - local: ci/build.yml\n  - local: ../shared/ci.yml\njob:\n  image: node:14\n  script: [x]\n' };
+
+  it('watches missing include targets', async () => {
+    const r = await scanFiles(gitlab);
+    expect(r.watch).toContain('ci/build.yml');
+  });
+
+  it('never watches missing paths outside the root', async () => {
+    const r = await scanFiles(gitlab);
+    expect((r.watch ?? []).some(w => w.startsWith('..'))).toBe(false);
+  });
+
+  it('watch keeps in-root lookups and drops outside-root ones (stub detector)', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'eol-watch-'));
+    writeFileSync(join(root, 'a.txt'), 'x\n');
+    const stub: Detector = {
+      id: 'stub', globs: ['a.txt'], examples: ['a.txt'],
+      detect: (_f, ctx) => { ctx.readFile('../outside.yml'); ctx.readFile('inside-missing.yml'); return []; },
+    };
+    const r = await scan({ root, detectors: [stub], config: DEFAULT_CONFIG, catalog: cat, today: T });
+    expect(r.watch).toContain('inside-missing.yml');
+    expect((r.watch ?? []).some(w => w.startsWith('..'))).toBe(false);
   });
 });
 

@@ -4,7 +4,7 @@ import type { InventoryStore } from './inventory-store.js';
 import { todayIso } from './today.js';
 import { ageString } from './tree.js';
 
-type DecoTier = 'red' | 'yellow' | 'orange';
+type DecoTier = 'red' | 'eoss' | 'yellow' | 'orange';
 export interface DecorationSpec { range: Range; after?: string }
 
 function daysUntil(item: InventoryItem, today: string): number | undefined {
@@ -17,8 +17,17 @@ function afterText(item: InventoryItem, today: string): string {
   switch (item.tier) {
     case 'red':
       return item.date ? `● EOL ${ageString(item.date, today)}` : '● EOL';
+    case 'eoss': {
+      // Pre-warning: standard support has not ended yet.
+      if (item.daysUntil !== undefined || (item.date !== undefined && item.date > today)) {
+        const d = daysUntil(item, today)!;
+        return `● Standard support ends in ${d} ${d === 1 ? 'day' : 'days'}`;
+      }
+      return item.until ? `● Extended support only until ${item.until}` : '● Extended support only';
+    }
     case 'yellow': {
       const d = daysUntil(item, today);
+      if (item.kind === 'eoes') return d === undefined ? '● Extended support ends soon' : `● Extended support ends in ${d} days`;
       return d === undefined ? '● EOL soon' : `● EOL in ${d} days`;
     }
     default:
@@ -26,18 +35,18 @@ function afterText(item: InventoryItem, today: string): string {
   }
 }
 
-/** Pure: one entry per non-ignored red/yellow/orange item, on its anchor range. */
+/** Pure: one entry per non-ignored red/eoss/yellow/orange item, on its anchor range. */
 export function decorationSpecs(items: InventoryItem[], today: string, opts: { inlineText: boolean }): Record<DecoTier, DecorationSpec[]> {
-  const out: Record<DecoTier, DecorationSpec[]> = { red: [], yellow: [], orange: [] };
+  const out: Record<DecoTier, DecorationSpec[]> = { red: [], eoss: [], yellow: [], orange: [] };
   for (const item of items) {
     if (item.ignoredBy) continue;
-    if (item.tier !== 'red' && item.tier !== 'yellow' && item.tier !== 'orange') continue;
+    if (item.tier !== 'red' && item.tier !== 'eoss' && item.tier !== 'yellow' && item.tier !== 'orange') continue;
     out[item.tier].push(opts.inlineText ? { range: item.anchorRange, after: afterText(item, today) } : { range: item.anchorRange });
   }
   return out;
 }
 
-const TIERS: DecoTier[] = ['red', 'yellow', 'orange'];
+const TIERS: DecoTier[] = ['red', 'eoss', 'yellow', 'orange'];
 
 export class EolDecorations implements vscode.Disposable {
   private types: Record<DecoTier, vscode.TextEditorDecorationType> | undefined;
@@ -72,7 +81,7 @@ export class EolDecorations implements vscode.Disposable {
         after: { color, margin: '0 0 0 2em', fontStyle: 'italic' },
       });
     };
-    this.types = { red: make('red'), yellow: make('yellow'), orange: make('orange') };
+    this.types = { red: make('red'), eoss: make('eoss'), yellow: make('yellow'), orange: make('orange') };
   }
 
   private applyAll(): void {

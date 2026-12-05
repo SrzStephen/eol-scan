@@ -26,7 +26,7 @@
   - **Urgency order** for `--fail-on`: orange < yellow < red.
 - **Defaults:** cache TTL 48 h; yellow `days` 30; API base `https://endoflife.date/api/v1`; catalog endpoint `{api_base_url}/products/full`.
 - **Cache directory:** `EOL_SCAN_CACHE_DIR` if set. Otherwise `$XDG_CACHE_HOME/eol-scan` or `~/.cache/eol-scan` (Linux), `~/Library/Caches/eol-scan` (macOS), `%LOCALAPPDATA%\eol-scan` (Windows).
-- **Config file:** `.eolrc.toml`, keys in snake_case. Schema URL `https://unpkg.com/eol-scan/schema/eolrc.schema.json`; the schema file is shipped inside the `eol-scan` npm package at `schema/eolrc.schema.json`.
+- **Config file:** `.eolrc.toml`, keys in snake_case. The schema file lives in the repo at `schema/eolrc.schema.json`.
 - **Names:**
   - npm package `eol-scan` (bins `eol-scan`, `eol-lsp`); core package `@eol-scan/core` (private, bundled).
   - VS Code extension `eol-scan`, publisher `eol-scan`. The user must own that publisher id to publish; packaging a `.vsix` does not need it.
@@ -364,7 +364,6 @@ export interface IgnoreRule { product?: string; cycle?: string; file?: string; u
 export interface Config { cacheTtlHours: number; unrecognised: 'off' | 'hint'; include: string[]; exclude: string[]; apiBaseUrl: string; tiers: TierConfig; ignore: IgnoreRule[] }
 export const DEFAULT_CONFIG: Config;
 export const DEFAULT_SEVERITIES: Record<'red' | 'yellow' | 'orange', Severity>; // { red: 'error', yellow: 'warning', orange: 'information' }
-export const SCHEMA_URL = 'https://unpkg.com/eol-scan/schema/eolrc.schema.json';
 export interface ConfigWarning { message: string; line: number }
 export class ConfigError extends Error { constructor(message: string, public path: string, public line?: number, public column?: number) }
 export interface LoadedConfig { config: Config; path?: string; warnings: ConfigWarning[] }
@@ -419,9 +418,9 @@ it('matches product+cycle before expiry', () => expect(matchIgnore({ product: 'p
 it('expired until no longer matches', () => expect(matchIgnore({ product: 'python', cycle: '3.9', file: 'Dockerfile' }, rules, '2027-02-01')).toBeUndefined());
 it('all given selectors must match', () => expect(matchIgnore({ product: 'python', cycle: '3.8', file: 'Dockerfile' }, rules, '2026-10-19')).toBeUndefined());
 it('matchIgnore normalises separators', () => expect(matchIgnore({ file: 'legacy\\svc\\Dockerfile' }, rules, '2026-10-19')?.index).toBe(1));
-it('appendIgnore creates file with schema header', () => {
+it('appendIgnore creates a new file', () => {
   expect(appendIgnore(undefined, { product: 'python', cycle: '3.9', until: '2027-01-31', reason: 'OPS-1' })).toBe(
-    '#:schema https://unpkg.com/eol-scan/schema/eolrc.schema.json\n\n[[ignore]]\nproduct = "python"\ncycle = "3.9"\nuntil = 2027-01-31\nreason = "OPS-1"\n');
+    '[[ignore]]\nproduct = "python"\ncycle = "3.9"\nuntil = 2027-01-31\nreason = "OPS-1"\n');
 });
 it('appendIgnore preserves existing text and comments', () => {
   const out = appendIgnore('# team config\ncache_ttl_hours = 24', { product: 'nodejs' });

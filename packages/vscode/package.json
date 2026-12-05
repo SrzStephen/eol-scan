@@ -6,7 +6,7 @@
   "categories": ["Linters", "Other"],
   "keywords": ["end of life", "eol", "endoflife.date", "deprecated", "runtime", "docker", "node", "python", "security", "lifecycle"],
   "galleryBanner": { "color": "#1f2430", "theme": "dark" },
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -85,9 +85,49 @@
     "workspaceContains:**/composer.lock",
     "workspaceContains:**/packages.lock.json",
     "workspaceContains:**/*.tf",
+    "workspaceContains:**/*.tf.json",
+    "workspaceContains:**/*.tofu",
+    "workspaceContains:**/*.tfstate",
+    "workspaceContains:**/*.tfstate.backup",
     "workspaceContains:**/serverless.{yml,yaml}",
     "workspaceContains:**/template.{yml,yaml}",
     "workspaceContains:**/*.template.{yml,yaml}",
+    "workspaceContains:**/template.json",
+    "workspaceContains:**/*.template.json",
+    "workspaceContains:**/cloudformation.{yml,yaml}",
+    "workspaceContains:**/cloudformation.json",
+    "workspaceContains:**/playbooks/**/*.{yml,yaml}",
+    "workspaceContains:**/roles/*/{tasks,handlers}/**/*.{yml,yaml}",
+    "workspaceContains:**/site.{yml,yaml}",
+    "workspaceContains:**/playbook*.{yml,yaml}",
+    "workspaceContains:**/meta/runtime.{yml,yaml}",
+    "workspaceContains:**/*.{yml,yaml}",
+    "workspaceContains:**/*.bicep",
+    "workspaceContains:**/azuredeploy.json",
+    "workspaceContains:**/*.arm.json",
+    "workspaceContains:**/mainTemplate.json",
+    "workspaceContains:**/Chart.{yml,yaml}",
+    "workspaceContains:**/kustomization.{yml,yaml}",
+    "workspaceContains:**/gradle/wrapper/gradle-wrapper.properties",
+    "workspaceContains:**/.mvn/wrapper/maven-wrapper.properties",
+    "workspaceContains:**/.bazelversion",
+    "workspaceContains:**/.terraform-version",
+    "workspaceContains:**/.opentofu-version",
+    "workspaceContains:**/build.sbt",
+    "workspaceContains:**/mix.exs",
+    "workspaceContains:**/*.ps1",
+    "workspaceContains:**/*.psm1",
+    "workspaceContains:**/*.psd1",
+    "workspaceContains:**/cpanfile",
+    "workspaceContains:**/*.{py,ipynb,ts,tsx,js,jsx,mjs,cjs,cs,java,kt,go}",
+    "workspaceContains:**/.env*",
+    "workspaceContains:**/config.yaml",
+    "workspaceContains:**/application*.{yml,yaml}",
+    "workspaceContains:**/application*.properties",
+    "workspaceContains:**/.claude/settings.json",
+    "workspaceContains:**/.aider.conf.yml",
+    "workspaceContains:**/promptfooconfig.{yml,yaml}",
+    "workspaceContains:**/*.{ts,js,mjs,cjs,py}",
     "workspaceContains:**/.eolrc.toml",
     "onView:eol.tree"
   ],
@@ -201,6 +241,15 @@
         }
       },
       {
+        "id": "eol.eossColor",
+        "description": "Items on paid extended support only (standard support has ended)",
+        "defaults": {
+          "dark": "#a371f7",
+          "light": "#8250df",
+          "highContrast": "#a371f7"
+        }
+      },
+      {
         "id": "eol.yellowColor",
         "description": "Items whose security support ends soon",
         "defaults": {
@@ -223,6 +272,17 @@
           ],
           "default": "error",
           "description": "Diagnostic severity for expired items."
+        },
+        "eol.severity.eoss": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning",
+            "information",
+            "hint"
+          ],
+          "default": "warning",
+          "description": "Diagnostic severity for items whose standard support has ended and only paid extended support remains."
         },
         "eol.severity.yellow": {
           "type": "string",

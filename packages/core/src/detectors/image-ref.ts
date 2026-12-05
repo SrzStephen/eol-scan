@@ -11,6 +11,8 @@ const CODENAMES: Record<string, string> = {
   jammy: 'ubuntu', noble: 'ubuntu', focal: 'ubuntu',
 };
 const NAMED_VERSIONS = new Set(['lts', 'latest', 'stable']);
+// `v17.3.0`, `alpine-v17.3.0`, `jdk-21-glibc`, `open-17-jdk`: a version after a known descriptor prefix.
+const PREFIXED = /^(?:(?:alpine|jdk|jre|open|certified)-)*v?(\d+(?:\.\d+)*)/;
 const JDK = /(?:^|-)(eclipse-temurin|temurin|corretto)-(\d+(?:\.\d+)*)(?=-|$)/;
 const JDK_PRODUCT: Record<string, string> = { 'eclipse-temurin': 'eclipse-temurin', temurin: 'eclipse-temurin', corretto: 'amazon-corretto' };
 
@@ -38,6 +40,7 @@ export function parseImageRef(ref: string): ImageRef | undefined {
   const first = segs[0]!;
   const numeric = /^\d+(\.\d+)*/.exec(tag);
   if (numeric) out.version = numeric[0];
+  else if (PREFIXED.test(tag)) out.version = PREFIXED.exec(tag)![1];
   else if (NAMED_VERSIONS.has(tag) || CODENAMES[tag]) out.version = tag;
   else out.version = first;
 

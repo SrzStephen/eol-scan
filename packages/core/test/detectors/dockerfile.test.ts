@@ -1,5 +1,8 @@
 import picomatch from 'picomatch';
 import { expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { buildCatalog } from '../../src/catalog.js';
+import { matchCycle } from '../../src/matcher.js';
 import { allDetectors } from '../../src/detectors/index.js';
 
 const run = (path: string, text: string) => allDetectors.filter(d => picomatch.isMatch(path, d.globs, { dot: true })).flatMap(d => d.detect({ path, text }, { readFile: () => undefined }));
@@ -24,3 +27,34 @@ it('Dockerfile.prod and api.Dockerfile are matched', () => {
   for (const p of ['README.md', 'src/index.ts', 'image.png'])
     expect(picomatch.isMatch(p, d.globs, { dot: true }), p).toBe(false);
 });
+
+const catalog = buildCatalog(JSON.parse(readFileSync(new URL('../fixtures/catalog.json', import.meta.url), 'utf8')));
+const resolved = (image: string) => run('Dockerfile', `FROM ${image}\n`).map(f => {
+  const product = catalog.resolve(f.ecosystem, f.name);
+  return [product?.name, product && f.version ? matchCycle(product, f.version)?.name : undefined];
+});
+it.each([
+  ['gitlab/gitlab-ce:19.5.5-ce.0', 'gitlab', '19.5'],
+  ['gitlab/gitlab-ee:19.5.5-ee.0', 'gitlab', '19.5'],
+  ['gitlab/gitlab-runner:alpine-v17.3.0', 'gitlab-runner', '17.3'],
+  ['gitlab/gitlab-runner:v17.3.0', 'gitlab-runner', '17.3'],
+  ['amazonlinux:2', 'amazon-linux', '2'],
+  ['amazonlinux:2023', 'amazon-linux', '2023'],
+  ['bellsoft/liberica-openjdk-debian:17.0.9', 'bellsoft-liberica', '17'],
+  ['bellsoft/liberica-openjdk-alpine:21', 'bellsoft-liberica', '21'],
+  ['bellsoft/liberica-runtime-container:jdk-21-glibc', 'bellsoft-liberica', '21'],
+  ['sapmachine:17', 'sapmachine', '17'],
+  ['ibm-semeru-runtimes:open-17-jdk', 'ibm-semeru-runtime', '17'],
+  ['mcr.microsoft.com/openjdk/jdk:17-ubuntu', 'microsoft-build-of-openjdk', '17'],
+  ['container-registry.oracle.com/java/openjdk:21', 'oracle-jdk', '21'],
+  ['container-registry.oracle.com/java/jdk:17', 'oracle-jdk', '17'],
+  ['ghcr.io/graalvm/graalvm-community:21', 'graalvm-ce', '21'],
+  ['ghcr.io/graalvm/jdk-community:21', 'graalvm-ce', '21'],
+  ['alibabadragonwell/dragonwell:17', 'alibaba-dragonwell', '17'],
+])('image %s -> %s %s', (image, product, cycle) => expect(resolved(image)[0]).toEqual([product, cycle]));
+it('gitlab-runner tags carry the numeric version', () => {
+  expect(run('Dockerfile', 'FROM gitlab/gitlab-runner:alpine-v17.3.0\n')[0]).toMatchObject({ name: 'gitlab/gitlab-runner', version: '17.3.0' });
+  expect(run('Dockerfile', 'FROM gitlab/gitlab-runner:v17.3.0\n')[0]).toMatchObject({ version: '17.3.0' });
+  expect(run('Dockerfile', 'FROM gitlab/gitlab-ee:19.5.5-ee.0\n')[0]).toMatchObject({ name: 'gitlab/gitlab-ee', version: '19.5.5' });
+});
+it('spec example gitlab-ee 19.5.5-ee.0 resolves to cycle 19.5', () => expect(resolved('gitlab/gitlab-ee:19.5.5-ee.0')[0]).toEqual(['gitlab', '19.5']));

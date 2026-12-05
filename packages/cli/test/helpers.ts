@@ -23,6 +23,7 @@ export interface CliOptions {
   isTTY?: boolean;
   stderrIsTTY?: boolean;
   loadCatalog?: typeof loadCatalog;
+  stdin?: string;
 }
 
 export async function cli(argv: string[], opts: CliOptions = {}): Promise<number> {
@@ -36,6 +37,7 @@ export async function cli(argv: string[], opts: CliOptions = {}): Promise<number
     env: opts.env ?? {},
     cwd: opts.cwd ?? process.cwd(),
     now: () => new Date(2026, 9, 19, 12),
+    ...(opts.stdin !== undefined ? { readStdin: () => opts.stdin! } : {}),
   };
   const stub: typeof loadCatalog = async (): Promise<CatalogLoad> => ({ raw: fixtureCatalog, fetchedAt: '2026-10-19T00:00:00.000Z', stale: false });
   return runCli(argv, io, { loadCatalog: opts.loadCatalog ?? stub });

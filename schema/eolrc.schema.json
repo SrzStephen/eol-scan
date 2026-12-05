@@ -1,6 +1,5 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://unpkg.com/eol-scan/schema/eolrc.schema.json",
   "title": "eol-scan configuration (.eolrc.toml)",
   "type": "object",
   "additionalProperties": false,
@@ -9,6 +8,7 @@
     "unrecognised": { "enum": ["off", "hint"], "default": "off", "description": "Whether to report images/packages that are not in the catalog." },
     "include": { "type": "array", "items": { "type": "string" }, "default": [], "description": "Extra globs for YAML files that may contain `image:` keys (e.g. Kubernetes manifests with custom names)." },
     "exclude": { "type": "array", "items": { "type": "string" }, "default": [], "description": "Extra globs to exclude from scanning." },
+    "respect_gitignore": { "type": "boolean", "default": false, "description": "Skip files matched by .gitignore files under the scan root. Off by default because Terraform state files and .env files are often ignored." },
     "api_base_url": { "type": "string", "default": "https://endoflife.date/api/v1", "description": "Base URL of the endoflife.date API." },
     "tiers": {
       "type": "object",
@@ -25,7 +25,25 @@
             "days": { "type": "integer", "minimum": 0, "default": 30 }
           }
         },
-        "orange": { "$ref": "#/$defs/tier" }
+        "orange": { "$ref": "#/$defs/tier" },
+        "eoss": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Standard support has ended (or ends within `days`) and only paid extended support remains. Disabling it reports these releases as red.",
+          "properties": {
+            "enabled": { "type": "boolean", "default": true },
+            "severity": { "$ref": "#/$defs/severity" },
+            "days": { "type": "integer", "minimum": 0, "default": 90 }
+          }
+        }
+      }
+    },
+    "ai": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "AI model detection.",
+      "properties": {
+        "source_scan": { "type": "boolean", "default": true, "description": "Scan source files (Python, notebooks, JS/TS, C#, Java, Kotlin, Go) that use an AI SDK for model id string literals. AI config files are scanned either way." }
       }
     },
     "ignore": {

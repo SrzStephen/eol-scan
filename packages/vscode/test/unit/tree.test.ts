@@ -24,14 +24,14 @@ const redPython38 = item('py', 'red', {
 describe('buildTree', () => {
   it('status grouping order and counts; Supported and Unrecognised collapsed', () => {
     const items = [
-      ...[1, 2].map((i) => item(`r${i}`, 'red')), ...[1, 2].map((i) => item(`y${i}`, 'yellow')), item('o1', 'orange'),
+      ...[1, 2].map((i) => item(`r${i}`, 'red')), item('e1', 'eoss'), ...[1, 2].map((i) => item(`y${i}`, 'yellow')), item('o1', 'orange'),
       ...Array.from({ length: 9 }, (_, i) => item(`ok${i}`, 'ok')), ...[1, 2, 3].map((i) => item(`u${i}`, 'unknown')),
     ];
     const m = buildTree(single(items), 'status');
     expect(m.roots.map((n) => n.kind === 'group' && [n.label, n.count])).toEqual([
-      ['End of life', 2], ['Expiring soon', 2], ['Active support ended', 1], ['Supported', 9], ['Unrecognised', 3]]);
-    expect(m.roots.map((n) => n.kind === 'group' && n.tier)).toEqual(['red', 'yellow', 'orange', 'ok', 'unknown']);
-    expect(m.roots.map((n) => n.kind === 'group' && !!n.collapsed)).toEqual([false, false, false, true, true]);
+      ['End of life', 2], ['Extended support only', 1], ['Expiring soon', 2], ['Active support ended', 1], ['Supported', 9], ['Unrecognised', 3]]);
+    expect(m.roots.map((n) => n.kind === 'group' && n.tier)).toEqual(['red', 'eoss', 'yellow', 'orange', 'ok', 'unknown']);
+    expect(m.roots.map((n) => n.kind === 'group' && !!n.collapsed)).toEqual([false, false, false, false, true, true]);
     expect(labels(m.children(m.roots[0]!))).toEqual(['r1', 'r2']);
   });
 
@@ -103,8 +103,14 @@ describe('itemLabel', () => {
   it('other tiers', () => {
     expect(itemLabel(item('y', 'yellow', { date: '2026-10-29', daysUntil: 10 }), 'status', '2026-10-19').description)
       .toBe('package.json:1 · EOL 2026-10-29 (in 10 days)');
+    expect(itemLabel(item('y2', 'yellow', { kind: 'eoes', date: '2026-10-29', daysUntil: 10 }), 'status', '2026-10-19').description)
+      .toBe('package.json:1 · Extended support ends 2026-10-29 (in 10 days)');
     expect(itemLabel(item('o', 'orange', { kind: 'eoas', date: '2026-01-01' }), 'status', '2026-10-19').description)
       .toBe('package.json:1 · Active support ended 2026-01-01');
+    expect(itemLabel(item('e', 'eoss', { date: '2026-07-29', until: '2027-07-29' }), 'status', '2026-10-19').description)
+      .toBe('package.json:1 · Standard support ended 2026-07-29 · extended until 2027-07-29');
+    expect(itemLabel(item('e2', 'eoss', { date: '2026-12-18', until: '2027-12-18', daysUntil: 60 }), 'status', '2026-10-19').description)
+      .toBe('package.json:1 · Standard support ends 2026-12-18 (in 60 days) · extended until 2027-12-18');
     expect(itemLabel(item('k', 'ok'), 'status', '2026-10-19').description).toBe('package.json:1 · Supported');
     expect(itemLabel(item('u', 'unknown'), 'status', '2026-10-19').description).toBe('package.json:1 · Unrecognised');
   });
@@ -128,8 +134,8 @@ describe('upgradeSuggestion', () => {
 });
 
 describe('badge and footer', () => {
-  it('badge is red + yellow', () => {
-    expect(badgeFor({ red: 2, yellow: 3, orange: 4 })).toEqual({ value: 5, tooltip: '2 end of life, 3 expiring soon' });
+  it('badge is red + eoss + yellow', () => {
+    expect(badgeFor({ red: 2, yellow: 3, eoss: 1 })).toEqual({ value: 6, tooltip: '2 end of life, 1 extended support only, 3 expiring soon' });
   });
   it('footer', () => {
     const fetchedAt = '2026-10-19T08:00:00.000Z';

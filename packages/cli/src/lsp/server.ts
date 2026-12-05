@@ -31,6 +31,7 @@ export function startServer(connection: Connection, deps: ServerDeps): void {
   let catalogInfo: InventoryPayload['catalog'] = { stale: false };
   let lastError: string | undefined;
   let watchDynamic = false;
+  let watching: { globs: string; dispose(): unknown } | undefined;
   let checkTimer: NodeJS.Timeout | undefined;
   let checking = false;
 
@@ -92,6 +93,28 @@ export function startServer(connection: Connection, deps: ServerDeps): void {
     }
   }
 
+  // The watched set depends on each folder's config.include and on files findings were read from, so it is
+  // re-registered after scans when it changed.
+  // Serialised: overlapping scans must not both pass the "changed" check and register twice.
+  let watchChain: Promise<void> = Promise.resolve();
+  function syncWatchers(): Promise<void> {
+    watchChain = watchChain.then(async () => {
+      if (!watchDynamic) return;
+      const globs = watcherGlobs(folders.values());
+      const key = globs.join('\n');
+      if (watching?.globs === key) return;
+      try {
+        const next = await connection.client.register(DidChangeWatchedFilesNotification.type, { watchers: globs.map((globPattern) => ({ globPattern })) });
+        const old = watching;
+        watching = { globs: key, dispose: () => next.dispose() };
+        await old?.dispose();
+      } catch (e) {
+        connection.console.warn(`Could not register file watchers: ${errorText(e)}`);
+      }
+    });
+    return watchChain;
+  }
+
   function publish(f: FolderState): void {
     send(folderDiagnostics(f, display.severity));
   }
@@ -118,6 +141,7 @@ export function startServer(connection: Connection, deps: ServerDeps): void {
   async function refresh(list: FolderState[]): Promise<void> {
     await Promise.all(list.map(rescan));
     notify(INVENTORY_CHANGED);
+    await syncWatchers();
   }
 
   function schedule(f: FolderState): void {
@@ -153,13 +177,7 @@ export function startServer(connection: Connection, deps: ServerDeps): void {
   });
 
   connection.onInitialized(async () => {
-    if (watchDynamic) {
-      try {
-        await connection.client.register(DidChangeWatchedFilesNotification.type, { watchers: watcherGlobs().map((globPattern) => ({ globPattern })) });
-      } catch (e) {
-        connection.console.warn(`Could not register file watchers: ${errorText(e)}`);
-      }
-    }
+    await syncWatchers(); // baseline watchers; refined after the first scan
     for (const f of folders.values()) reloadConfig(f, DEFAULT_CONFIG);
     try {
       await loadCat();
@@ -190,7 +208,9 @@ export function startServer(connection: Connection, deps: ServerDeps): void {
   connection.onDidChangeConfiguration((e) => {
     const settings = (e.settings as { eol?: DisplaySettings } | null | undefined)?.eol;
     if (!settings) return;
-    display = { ...display, ...settings, ...(settings.severity ? { severity: { ...display.severity, ...settings.severity } } : {}) };
+    // The client sends the complete set of user-set display settings each time: replace, so a removed setting
+    // stops overriding `.eolrc.toml` instead of lingering.
+    display = settings;
     for (const f of folders.values()) publish(f);
   });
 

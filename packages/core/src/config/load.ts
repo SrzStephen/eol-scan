@@ -69,13 +69,16 @@ export function parseConfig(text: string, path: string): LoadedConfig {
     unrecognised: data.unrecognised ?? d.unrecognised,
     include: data.include ?? [...d.include],
     exclude: data.exclude ?? [...d.exclude],
+    respectGitignore: data.respect_gitignore ?? d.respectGitignore,
     apiBaseUrl: data.api_base_url ?? d.apiBaseUrl,
     tiers: {
       red: { ...d.tiers.red, ...t.red },
       yellow: { ...d.tiers.yellow, ...t.yellow },
       orange: { ...d.tiers.orange, ...t.orange },
+      eoss: { ...d.tiers.eoss, ...t.eoss },
     },
     ignore,
+    ai: { sourceScan: data.ai?.source_scan ?? d.ai.sourceScan },
   };
   return { config, path, warnings };
 }

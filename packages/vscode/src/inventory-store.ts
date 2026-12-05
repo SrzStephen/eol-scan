@@ -26,12 +26,12 @@ export class InventoryStore {
   }
 
   /** Active findings only: ignored items and unknown/ok tiers are not counted. */
-  counts(): { red: number; yellow: number; orange: number } {
-    const c = { red: 0, yellow: 0, orange: 0 };
+  counts(): { red: number; yellow: number; orange: number; eoss: number } {
+    const c = { red: 0, yellow: 0, orange: 0, eoss: 0 };
     for (const folder of this.current?.folders ?? []) {
       for (const item of folder.items) {
         if (item.ignoredBy) continue;
-        if (item.tier === 'red' || item.tier === 'yellow' || item.tier === 'orange') c[item.tier]++;
+        if (item.tier === 'red' || item.tier === 'eoss' || item.tier === 'yellow' || item.tier === 'orange') c[item.tier]++;
       }
     }
     return c;

@@ -13,6 +13,10 @@ it.each([
   ['ghcr.io/org/app:1.2@sha256:abc', { image: 'ghcr.io/org/app', version: '1.2', digest: 'sha256:abc' }],
   ['mcr.microsoft.com/dotnet/aspnet:6.0', { image: 'mcr.microsoft.com/dotnet/aspnet', version: '6.0' }],
   ['localhost:5000/x:2', { image: 'localhost:5000/x', version: '2' }],
+  ['python:latest', { version: 'latest' }],
+  ['debian:bookworm', { image: 'debian', version: 'bookworm' }],
+  ['python:3.11-slim', { version: '3.11' }],
+  ['node:1.2.3-alpine3.18', { version: '1.2.3', osProduct: 'alpine-linux', osVersion: '3.18' }],
 ])('parseImageRef(%s)', (ref, exp) => expect(parseImageRef(ref)).toMatchObject(exp));
 
 it('scratch and unresolved vars -> undefined', () => {

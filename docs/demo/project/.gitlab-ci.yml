@@ -1,0 +1,10 @@
+.base:
+  image: python:3.8
+
+test:
+  extends: .base
+  script: pytest
+
+build:
+  extends: .base
+  script: make build

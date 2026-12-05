@@ -3,17 +3,10 @@ import * as vscode from 'vscode';
 import { LanguageClient, Trace, TransportKind, type LanguageClientOptions, type ServerOptions } from 'vscode-languageclient/node';
 import { dropServerIgnoreAction } from './code-action-filter.js';
 import type { InventoryStore } from './inventory-store.js';
+import { displaySettingsFrom, displaySettingsListener } from './settings.js';
 
 export function readDisplaySettings(): DisplaySettings {
-  const cfg = vscode.workspace.getConfiguration('eol');
-  return {
-    severity: {
-      red: cfg.get('severity.red', 'error'),
-      yellow: cfg.get('severity.yellow', 'warning'),
-      orange: cfg.get('severity.orange', 'information'),
-    },
-    offline: cfg.get('offline', false),
-  } as DisplaySettings;
+  return displaySettingsFrom(vscode.workspace.getConfiguration('eol'));
 }
 
 const TRACE: Record<string, Trace> = { off: Trace.Off, messages: Trace.Messages, verbose: Trace.Verbose };
@@ -28,7 +21,6 @@ export function createClient(context: vscode.ExtensionContext, store: InventoryS
   const clientOptions: LanguageClientOptions = {
     documentSelector: [{ scheme: 'file' }],
     initializationOptions: readDisplaySettings(),
-    synchronize: { configurationSection: 'eol' },
     middleware: {
       provideCodeActions: async (document, range, ctx, token, next) => {
         const actions = await next(document, range, ctx, token);
@@ -38,6 +30,10 @@ export function createClient(context: vscode.ExtensionContext, store: InventoryS
   };
   const client = new LanguageClient('eol-scan', 'eol-scan', serverOptions, clientOptions);
   client.onNotification(INVENTORY_CHANGED, () => { void pull(client, store); });
+  // Not `synchronize.configurationSection`: that sends package.json defaults too, overriding `.eolrc.toml` severities.
+  context.subscriptions.push(vscode.workspace.onDidChangeConfiguration(displaySettingsListener(readDisplaySettings, (payload) => {
+    if (client.isRunning()) client.sendNotification('workspace/didChangeConfiguration', payload).catch(() => undefined);
+  })));
   return client;
 }
 

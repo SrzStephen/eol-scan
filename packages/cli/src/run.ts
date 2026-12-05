@@ -1,11 +1,11 @@
-import { existsSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { Command, CommanderError, Option } from 'commander';
 import {
   buildCaBundle, buildCatalog, CaError, CatalogUnavailableError, ConfigError, createFetch, defaultCacheDir,
   loadCatalog as coreLoadCatalog, loadConfig, scan, todayIso,
-  type Config, type InventoryItem, type LoadedConfig, type ScanResult,
+  type Config, type InventoryItem, type LoadedConfig, type ReportTier, type ScanResult, type Severity,
 } from '@eol-scan/core';
 import pkg from '../package.json' with { type: 'json' };
 import { formatJson } from './format/json.js';
@@ -16,11 +16,11 @@ export { formatTable, TIER_RANK } from './format/table.js';
 export { formatJson } from './format/json.js';
 export { formatSarif } from './format/sarif.js';
 
-export interface CliIo { stdout(s: string): void; stderr(s: string): void; isTTY: boolean; stderrIsTTY?: boolean; env: Record<string, string | undefined>; cwd: string; now(): Date }
+export interface CliIo { stdout(s: string): void; stderr(s: string): void; isTTY: boolean; stderrIsTTY?: boolean; env: Record<string, string | undefined>; cwd: string; now(): Date; readStdin?(): string }
 export interface CliDeps { loadCatalog?: typeof coreLoadCatalog }
 
 interface Options {
-  failOn: 'none' | 'orange' | 'yellow' | 'red';
+  failOn: 'none' | ReportTier;
   format: 'table' | 'json' | 'sarif';
   output?: string;
   offline?: boolean;
@@ -28,6 +28,7 @@ interface Options {
   config?: string;
   today?: string;
   debugTls?: boolean;
+  tfstate: string[];
 }
 
 class UsageError extends Error {}
@@ -58,13 +59,14 @@ function parseArgs(argv: string[], io: CliIo): Promise<{ paths: string[]; opts: 
   program
     .description('Scan a repository for end-of-life software versions')
     .argument('[paths...]', 'directories or files to scan (default: current directory)')
-    .addOption(new Option('--fail-on <level>', 'exit 1 when findings at or above this level exist').choices(['none', 'orange', 'yellow', 'red']).default('none'))
+    .addOption(new Option('--fail-on <level>', 'exit 1 when findings at or above this level exist').choices(['none', 'orange', 'yellow', 'eoss', 'red']).default('none'))
     .addOption(new Option('--format <fmt>', 'output format').choices(['table', 'json', 'sarif']).default('table'))
     .option('--output <file>', 'write the report to a file instead of stdout')
     .option('--offline', 'use cached endoflife.date data only')
     .option('--refresh', 'ignore the cache TTL and refetch')
     .option('--config <path>', 'path to an .eolrc.toml')
     .option('--today <date>', 'treat this YYYY-MM-DD date as today')
+    .option('--tfstate <file>', 'also scan a Terraform state or `terraform show -json` file (repeatable; - reads stdin)', (v: string, prev: string[]) => [...prev, v], [] as string[])
     .option('--debug-tls', 'print the TLS trust sources to stderr')
     .version(pkg.version)
     .exitOverride()
@@ -75,7 +77,7 @@ function parseArgs(argv: string[], io: CliIo): Promise<{ paths: string[]; opts: 
     });
   return new Promise((done) => {
     program.action((paths: string[], o: Record<string, unknown>) => {
-      done({ paths, opts: { failOn: o['failOn'], format: o['format'], output: o['output'], offline: o['offline'], refresh: o['refresh'], config: o['config'], today: o['today'], debugTls: o['debugTls'] } as Options });
+      done({ paths, opts: { failOn: o['failOn'], format: o['format'], output: o['output'], offline: o['offline'], refresh: o['refresh'], config: o['config'], today: o['today'], debugTls: o['debugTls'], tfstate: o['tfstate'] } as Options });
     });
     program.parseAsync(argv, { from: 'user' }).then(() => done({ exit: 0 }), (e: unknown) => {
       if (e instanceof CommanderError) done({ exit: e.exitCode === 0 ? 0 : 2 });
@@ -101,6 +103,10 @@ function planTargets(paths: string[], io: CliIo): { base: string; targets: Targe
   if (files.length > 0) targets.push({ root: base, files, prefix: '' });
   return { base, targets };
 }
+
+const severities = (c: Config): Record<ReportTier, Severity> => ({
+  red: c.tiers.red.severity, eoss: c.tiers.eoss.severity, yellow: c.tiers.yellow.severity, orange: c.tiers.orange.severity,
+});
 
 const withPrefix = (prefix: string, p: string): string => (prefix === '' ? p : `${prefix}/${p}`);
 
@@ -136,36 +142,70 @@ export async function runCli(argv: string[], io: CliIo, deps: CliDeps = {}): Pro
       if (io.stderrIsTTY && !progressShown) { progressShown = true; io.stderr('fetching endoflife.date data…'); }
       return baseFetch(...args);
     };
-    const loaded = await load({
-      dir: defaultCacheDir(io.env, process.platform, homedir()),
-      ttlHours: catalogConfig.cacheTtlHours,
-      apiBaseUrl: catalogConfig.apiBaseUrl,
-      fetch: progressFetch,
-      now: io.now,
-      ...(opts.offline ? { offline: true } : {}),
-      ...(opts.refresh ? { refresh: true } : {}),
-    }).finally(() => { if (progressShown) io.stderr('\r\x1b[2K'); });
-    if (loaded.warning) io.stderr(`eol-scan: warning: ${loaded.warning}\n`);
-    const catalog = buildCatalog(loaded.raw);
+    // Each target loads the catalog its own config asks for; targets sharing a TTL and API base URL share one load.
+    const catalogs = new Map<string, { catalog: ReturnType<typeof buildCatalog>; fetchedAt: string; stale: boolean }>();
+    const catalogFor = async (config: Config): Promise<{ catalog: ReturnType<typeof buildCatalog>; fetchedAt: string; stale: boolean }> => {
+      const key = `${config.apiBaseUrl}\0${config.cacheTtlHours}`;
+      let hit = catalogs.get(key);
+      if (!hit) {
+        const loaded = await load({
+          dir: defaultCacheDir(io.env, process.platform, homedir()),
+          ttlHours: config.cacheTtlHours,
+          apiBaseUrl: config.apiBaseUrl,
+          fetch: progressFetch,
+          now: io.now,
+          ...(opts.offline ? { offline: true } : {}),
+          ...(opts.refresh ? { refresh: true } : {}),
+        }).finally(() => { if (progressShown) { io.stderr('\r\x1b[2K'); progressShown = false; } });
+        if (loaded.warning) io.stderr(`eol-scan: warning: ${loaded.warning}\n`);
+        hit = { catalog: buildCatalog(loaded.raw), fetchedAt: loaded.fetchedAt, stale: loaded.stale };
+        catalogs.set(key, hit);
+      }
+      return hit;
+    };
+    const first = await catalogFor(catalogConfig);
+
+    const extraInputs: { path: string; text: string; abs?: string }[] = [];
+    for (const p of [...new Set(opts.tfstate)]) {
+      try {
+        if (p === '-') extraInputs.push({ path: '<stdin>', text: io.readStdin ? io.readStdin() : readFileSync(0, 'utf8') });
+        else extraInputs.push({ path: posix(p), text: readFileSync(resolve(io.cwd, p), 'utf8'), abs: resolve(io.cwd, p) });
+      } catch (e) {
+        throw new UsageError(`Could not read --tfstate ${p}: ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
 
     const result: ScanResult = { items: [], errors: [] };
+    const itemSeverities = new Map<InventoryItem, Record<ReportTier, Severity>>();
+    // Files a target scan already reported (items or errors), so a --tfstate naming one is not scanned twice.
+    const reported = new Set<string>();
     for (const [n, t] of targets.entries()) {
       const config = configs[n]!.config;
-      const r = await scan({ root: t.root, config, catalog, today, ...(t.files ? { files: t.files } : {}) });
+      const r = await scan({ root: t.root, config, catalog: (await catalogFor(config)).catalog, today, ...(t.files ? { files: t.files } : {}) });
+      for (const x of [...r.items, ...r.errors]) reported.add(resolve(t.root, x.file));
       const items = r.items
         .filter((i) => i.tier !== 'unknown' || config.unrecognised === 'hint')
         .map((i): InventoryItem => (t.prefix === '' ? i : { ...i, file: withPrefix(t.prefix, i.file), anchorFile: withPrefix(t.prefix, i.anchorFile) }));
+      for (const i of items) itemSeverities.set(i, severities(config));
       result.items.push(...items);
       result.errors.push(...r.errors.map((e) => ({ ...e, file: withPrefix(t.prefix, e.file) })));
+    }
+    const extras = extraInputs.filter((x) => x.abs === undefined || !reported.has(x.abs)).map(({ path, text }) => ({ path, text }));
+    if (extras.length > 0) {
+      const config = configs[0]!.config;
+      const r = await scan({ root: base, config, catalog: first.catalog, today, files: [], extraInputs: extras });
+      const kept = r.items.filter((i) => i.tier !== 'unknown' || config.unrecognised === 'hint');
+      for (const i of kept) itemSeverities.set(i, severities(config));
+      result.items.push(...kept);
+      result.errors.push(...r.errors);
     }
     for (const e of result.errors) io.stderr(`eol-scan: warning: ${e.file}: ${e.message}\n`);
 
     const color = io.isTTY && !io.env['NO_COLOR'] && opts.output === undefined;
-    const t = catalogConfig.tiers;
     const text = opts.format === 'json'
-      ? formatJson(result, { fetchedAt: loaded.fetchedAt, stale: loaded.stale })
+      ? formatJson(result, { fetchedAt: first.fetchedAt, stale: first.stale })
       : opts.format === 'sarif'
-        ? `${JSON.stringify(formatSarif(result, { toolVersion: pkg.version, severities: { red: t.red.severity, yellow: t.yellow.severity, orange: t.orange.severity } }), null, 2)}\n`
+        ? `${JSON.stringify(formatSarif(result, { toolVersion: pkg.version, severities: severities(catalogConfig), itemSeverities: (i) => itemSeverities.get(i) ?? severities(catalogConfig) }), null, 2)}\n`
         : formatTable(result, { color, hint: io.isTTY && opts.output === undefined });
     if (opts.output !== undefined) {
       const file = isAbsolute(opts.output) ? opts.output : resolve(io.cwd, opts.output);
@@ -175,7 +215,7 @@ export async function runCli(argv: string[], io: CliIo, deps: CliDeps = {}): Pro
     }
 
     const threshold = opts.failOn === 'none' ? Infinity : TIER_RANK[opts.failOn];
-    const failing = result.items.some((i) => !i.ignoredBy && i.tier in TIER_RANK && TIER_RANK[i.tier as 'red' | 'yellow' | 'orange'] >= threshold);
+    const failing = result.items.some((i) => !i.ignoredBy && i.tier in TIER_RANK && TIER_RANK[i.tier as ReportTier] >= threshold);
     return failing ? 1 : 0;
   } catch (e) {
     if (e instanceof ConfigError) io.stderr(`eol-scan: ${describeConfigError(e)}\n`);

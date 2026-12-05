@@ -1,5 +1,5 @@
 import { DiagnosticSeverity, type Diagnostic } from 'vscode-languageserver/node';
-import type { ConfigError, ConfigWarning, DiagnosticData, InventoryItem, Severity } from '@eol-scan/core';
+import type { ConfigError, ConfigWarning, DiagnosticData, InventoryItem, ReportTier, Severity } from '@eol-scan/core';
 
 const SEVERITY: Record<Severity, DiagnosticSeverity> = {
   error: DiagnosticSeverity.Error,
@@ -7,7 +7,7 @@ const SEVERITY: Record<Severity, DiagnosticSeverity> = {
   information: DiagnosticSeverity.Information,
   hint: DiagnosticSeverity.Hint,
 };
-const CODES = { red: 'EOL001', orange: 'EOL002', yellow: 'EOL003', unknown: 'EOL000' } as const;
+const CODES = { red: 'EOL001', orange: 'EOL002', yellow: 'EOL003', eoss: 'EOL004', unknown: 'EOL000' } as const;
 
 export const DIAGNOSTIC_SOURCE = 'eol-scan';
 
@@ -19,7 +19,7 @@ export function fileUri(folderUri: string, relPath: string): string {
 export function toDiagnostics(
   items: InventoryItem[],
   folderUri: string,
-  severities: Record<'red' | 'yellow' | 'orange', Severity>,
+  severities: Record<ReportTier, Severity>,
   unrecognised: 'off' | 'hint',
 ): Map<string, Diagnostic[]> {
   const out = new Map<string, Diagnostic[]>();
@@ -27,7 +27,7 @@ export function toDiagnostics(
     if (item.ignoredBy) continue;
     let severity: DiagnosticSeverity;
     let code: string;
-    if (item.tier === 'red' || item.tier === 'yellow' || item.tier === 'orange') {
+    if (item.tier === 'red' || item.tier === 'eoss' || item.tier === 'yellow' || item.tier === 'orange') {
       severity = SEVERITY[severities[item.tier]];
       code = CODES[item.tier];
     } else if (item.tier === 'unknown' && unrecognised === 'hint') {

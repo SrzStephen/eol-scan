@@ -6,7 +6,7 @@ import { parseYamlDoc, scalarRange } from './util/yaml.js';
 
 const javaVendors: Record<string, string> = aliasData.javaVendors;
 const RUNNER_PRODUCT = 'github-actions-runner-images';
-const RUNNER = /^(ubuntu|windows|macos)-\d/;
+const RUNNER = /^(?:(?:ubuntu|windows|macos)-\d|ubuntu-slim$)/;
 const MATRIX_REF = /^\$\{\{\s*matrix\.([\w-]+)\s*\}\}$/;
 
 /** action name -> [product, version input] */
@@ -56,6 +56,14 @@ function expand(src: string, node: unknown, jobMatrix: Map<string, Val[]>, all: 
   return v.raw.includes('${{') ? [] : [v];
 }
 
+/** Map a `runs-on` label to the catalog cycle name (arm, xlarge, large and intel variants). */
+export function normaliseRunner(label: string): string {
+  return label.trim()
+    .replace(/^(macos-\d+)-xlarge$/, '$1-arm64')
+    .replace(/^(macos-\d+)-(?:large|intel)$/, '$1')
+    .replace(/-arm$/, '-arm64');
+}
+
 function normalise(raw: string): string | undefined {
   const v = raw.trim().replace(/\.x$/i, '').replace(/\.\*$/, '');
   return /^\d/.test(v) ? v : undefined;
@@ -88,7 +96,7 @@ const detector: Detector = {
         const targets = YAML.isSeq(runsOn) ? runsOn.items : [runsOn];
         for (const t of targets) {
           for (const v of expand(src, t, jobMatrix, all)) {
-            if (RUNNER.test(v.raw)) push(RUNNER_PRODUCT, RUNNER_PRODUCT, v, v.raw, `job "${id}" runs-on ${v.raw}`);
+            if (RUNNER.test(v.raw)) push(RUNNER_PRODUCT, RUNNER_PRODUCT, v, normaliseRunner(v.raw), `job "${id}" runs-on ${v.raw}`);
           }
         }
         const steps = job.get('steps', true);

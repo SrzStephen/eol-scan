@@ -5,7 +5,7 @@ import { createClient, startClient } from './client.js';
 import { EolDecorations } from './decorations.js';
 import { InventoryStore } from './inventory-store.js';
 import { IgnoreUntilProvider, UpgradeProvider, ignoreInFile, ignoreUntil } from './quickfix.js';
-import { createStatusBar } from './statusbar.js';
+import { countSummary, createStatusBar } from './statusbar.js';
 import { EolTreeProvider, badgeFor, footerText, upgradeSuggestion, viewMessage, type GroupBy, type Node } from './tree.js';
 
 let client: LanguageClient | undefined;
@@ -41,7 +41,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ stor
     view.badge = cur ? badgeFor(store.counts()) : undefined;
     const c = store.counts();
     const catalogError = !!cur?.catalog.error;
-    const clean = !!cur && !catalogError && c.red + c.yellow + c.orange === 0;
+    const clean = !!cur && !catalogError && c.red + c.eoss + c.yellow + c.orange === 0;
     view.message = cur ? viewMessage(clean, provider.getChildren().length > 0, footerText(cur.catalog, new Date())) : undefined;
     void vscode.commands.executeCommand('setContext', 'eol.clean', clean);
     void vscode.commands.executeCommand('setContext', 'eol.catalogError', catalogError);
@@ -71,7 +71,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ stor
     vscode.commands.registerCommand('eol.showSummary', async () => {
       const c = store.counts();
       const pick = await vscode.window.showInformationMessage(
-        `${c.red} end of life, ${c.yellow} ending soon, ${c.orange} newer cycle available`, 'Open tree');
+        countSummary(c), 'Open tree');
       if (pick === 'Open tree') await vscode.commands.executeCommand('workbench.view.extension.eol');
     }),
     vscode.commands.registerCommand('eol.openOnSite', async (node?: Node) => {

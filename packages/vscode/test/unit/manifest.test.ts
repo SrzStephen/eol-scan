@@ -27,13 +27,13 @@ describe('package.json contributions', () => {
   it('declares colours', () => {
     const colours = Object.fromEntries(pkg.contributes.colors.map((c: { id: string; defaults: unknown }) => [c.id, c.defaults]));
     const same = (hex: string) => ({ dark: hex, light: hex, highContrast: hex });
-    expect(colours).toEqual({ 'eol.redColor': same('#e51400'), 'eol.orangeColor': same('#f48c06'), 'eol.yellowColor': same('#e5c400') });
+    expect(colours).toEqual({ 'eol.redColor': same('#e51400'), 'eol.orangeColor': same('#f48c06'), 'eol.yellowColor': same('#e5c400'), 'eol.eossColor': { dark: '#a371f7', light: '#8250df', highContrast: '#a371f7' } });
   });
   it('declares configuration defaults', () => {
     const props = pkg.contributes.configuration.properties;
     const defaults = Object.fromEntries(Object.entries(props).map(([k, v]) => [k, (v as { default: unknown }).default]));
     expect(defaults).toEqual({
-      'eol.severity.red': 'error', 'eol.severity.yellow': 'warning', 'eol.severity.orange': 'information',
+      'eol.severity.red': 'error', 'eol.severity.yellow': 'warning', 'eol.severity.orange': 'information', 'eol.severity.eoss': 'warning',
       'eol.decorations.gutter': true, 'eol.decorations.overviewRuler': true, 'eol.decorations.inlineText': true,
       'eol.tree.groupBy': 'status', 'eol.serverPath': '', 'eol.offline': false, 'eol.trace.server': 'off',
     });
@@ -56,6 +56,7 @@ describe('package.json contributions', () => {
       'eol.redColor': 'End-of-life (expired) items',
       'eol.orangeColor': 'Items whose active support has ended (security fixes only)',
       'eol.yellowColor': 'Items whose security support ends soon',
+      'eol.eossColor': 'Items on paid extended support only (standard support has ended)',
     });
     const props = pkg.contributes.configuration.properties;
     expect(props['eol.severity.yellow'].description).toBe('Diagnostic severity for items approaching end of life.');

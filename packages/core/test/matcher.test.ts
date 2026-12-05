@@ -17,3 +17,36 @@ it.each([
 it('ubuntu codename via aliases', () => expect(matchCycle(cat.get('ubuntu')!, 'jammy', cat.codenames('ubuntu'))?.name).toBe('22.04'));
 it('does not match across dot boundary', () => expect(matchCycle(cat.get('python')!, '3.1')?.name).toBe('3.1'));
 it('unknown version', () => expect(matchCycle(cat.get('python')!, '9.9')).toBeUndefined());
+
+const MODELS = 'openai-api-models';
+it('openai alias → cycle', () => expect(matchCycle(cat.get(MODELS)!, 'gpt-4o-2024-08-06')?.name).toBe('gpt-4o'));
+it('openai cycle name exact', () => expect(matchCycle(cat.get(MODELS)!, 'GPT-4o')?.name).toBe('gpt-4o'));
+it('llm: no prefix fallback', () => {
+  const trimmed = { ...cat.get(MODELS)!, releases: cat.get(MODELS)!.releases.filter((r) => r.name !== 'gpt-4-turbo') };
+  expect(matchCycle(trimmed, 'gpt-4-turbo')).toBeUndefined();
+  expect(matchCycle(cat.get(MODELS)!, 'gpt-4o-mini-foo')).toBeUndefined();
+  expect(matchCycle(cat.get(MODELS)!, 'gpt-4o-mini')?.name).toBe('gpt-4o-mini');
+  expect(matchCycle(cat.get(MODELS)!, 'gpt-5-foo')).toBeUndefined();
+});
+it('llm: no dot-boundary / latest / lts shortcuts', () => {
+  expect(matchCycle(cat.get(MODELS)!, 'latest')).toBeUndefined();
+  expect(matchCycle(cat.get('claude')!, 'claude-sonnet-4-5-20250929-extra')).toBeUndefined();
+});
+it('claude dated ↔ undated, both directions', () => {
+  expect(matchCycle(cat.get('claude')!, 'claude-sonnet-4-5')?.name).toBe('claude-sonnet-4-5-20250929');
+  expect(matchCycle(cat.get('claude')!, 'claude-sonnet-4-5-20250929')?.name).toBe('claude-sonnet-4-5-20250929');
+  expect(matchCycle(cat.get('claude')!, 'claude-sonnet-5-5-20261101')?.name).toBe('claude-sonnet-5-5');
+});
+it('alias list with whitespace and empty entries', () => {
+  const p = { ...cat.get(MODELS)!, releases: [{ ...cat.get(MODELS)!.releases[0]!, name: 'm-x', custom: { aliases: ' , m-a ,,  m-b  ,' } }] };
+  expect(matchCycle(p, 'm-a')?.name).toBe('m-x');
+  expect(matchCycle(p, 'M-B')?.name).toBe('m-x');
+  expect(matchCycle(p, '')).toBeUndefined();
+});
+it('catalog.llm index', () => {
+  expect(cat.llm('gpt-4o-2024-08-06')?.product.name).toBe(MODELS);
+  expect(cat.llm('claude-sonnet-4-5')?.release.name).toBe('claude-sonnet-4-5-20250929');
+  expect(cat.llm('claude-sonnet-4-5-20250929')?.product.name).toBe('claude');
+  expect(cat.llm('gpt-4-turbo-preview')).toBeUndefined();
+  expect(cat.llm('python')).toBeUndefined();
+});

@@ -19,10 +19,20 @@ import { rubyLockfileDetectors } from './ruby-lockfile.js';
 import { phpLockfileDetectors } from './php-lockfile.js';
 import { nugetLockfileDetectors } from './nuget-lockfile.js';
 import { terraformDetectors } from './terraform.js';
+import { tfstateDetectors } from './tfstate.js';
+import { ansibleDetectors } from './ansible.js';
 import { serverlessSamDetectors } from './serverless-sam.js';
+import { cloudformationDetectors } from './cloudformation.js';
+import { bicepArmDetectors } from './bicep-arm.js';
+import { helmKustomizeDetectors } from './helm-kustomize.js';
+import { wrapperDetectors } from './wrappers.js';
+import { langManifestDetectors } from './lang-manifests.js';
+import { aiModelDetectors } from './ai-models.js';
+import { aiConfigDetectors } from './ai-config.js';
+import { cdkDetectors } from './cdk.js';
 
 export * from './types.js';
 export { rangeAt, findOnLine } from './util/position.js';
 
-export const allDetectors: Detector[] = [...versionFileDetectors, ...dockerfileDetectors, ...yamlImageDetectors, ...devcontainerDetectors, ...gitlabCiDetectors, ...githubActionsDetectors, ...nodeManifestDetectors, ...pythonManifestDetectors, ...rubyManifestDetectors, ...phpManifestDetectors, ...dotnetProjectDetectors, ...mavenDetectors, ...gradleDetectors, ...jsLockfileDetectors, ...pythonLockfileDetectors, ...rubyLockfileDetectors, ...phpLockfileDetectors, ...nugetLockfileDetectors, ...terraformDetectors, ...serverlessSamDetectors];
+export const allDetectors: Detector[] = [...versionFileDetectors, ...dockerfileDetectors, ...yamlImageDetectors, ...devcontainerDetectors, ...gitlabCiDetectors, ...githubActionsDetectors, ...nodeManifestDetectors, ...pythonManifestDetectors, ...rubyManifestDetectors, ...phpManifestDetectors, ...dotnetProjectDetectors, ...mavenDetectors, ...gradleDetectors, ...jsLockfileDetectors, ...pythonLockfileDetectors, ...rubyLockfileDetectors, ...phpLockfileDetectors, ...nugetLockfileDetectors, ...terraformDetectors, ...tfstateDetectors, ...serverlessSamDetectors, ...cloudformationDetectors, ...ansibleDetectors, ...bicepArmDetectors, ...helmKustomizeDetectors, ...wrapperDetectors, ...langManifestDetectors, ...aiModelDetectors, ...aiConfigDetectors, ...cdkDetectors];
 export { DETECTOR_PRODUCTS } from './products.js';

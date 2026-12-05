@@ -1,7 +1,7 @@
 import pc from 'picocolors';
-import type { InventoryItem, ScanResult } from '@eol-scan/core';
+import type { InventoryItem, ReportTier, ScanResult } from '@eol-scan/core';
 
-export const TIER_RANK: Record<'orange' | 'yellow' | 'red', number> = { orange: 1, yellow: 2, red: 3 };
+export const TIER_RANK: Record<ReportTier, number> = { orange: 1, yellow: 2, eoss: 3, red: 4 };
 
 export interface TableOptions { color: boolean; catalogWarning?: string; hint?: boolean }
 
@@ -45,6 +45,7 @@ export function formatTable(result: ScanResult, opts: TableOptions): string {
 
   const groups: { title: string; tier: InventoryItem['tier']; paint: (s: string) => string }[] = [
     { title: 'End of life', tier: 'red', paint: c.red },
+    { title: 'Extended support only', tier: 'eoss', paint: c.magenta },
     { title: 'Expiring soon', tier: 'yellow', paint: c.yellow },
     { title: 'Active support ended', tier: 'orange', paint: (s) => c.yellow(c.dim(s)) },
     { title: 'Unrecognised', tier: 'unknown', paint: c.dim },
@@ -74,8 +75,8 @@ export function formatTable(result: ScanResult, opts: TableOptions): string {
     for (const i of noReason) lines.push(row(i, `${i.product ?? i.name} ${i.cycle ?? i.rawVersion}`));
     lines.push('');
   }
-  lines.push(`${counts['red']} end of life · ${counts['yellow']} expiring soon · ${counts['orange']} active support ended · ${ignored.length} ignored (${noReason.length} without reason)`);
-  if (opts.hint && live.length > 0) lines.push(c.dim('Gate CI with --fail-on red · ignore inline with an eol-ignore comment'));
+  lines.push(`${counts['red']} end of life · ${counts['eoss'] ? `${counts['eoss']} extended support only · ` : ''}${counts['yellow']} expiring soon · ${counts['orange']} active support ended · ${ignored.length} ignored (${noReason.length} without reason)`);
+  if (opts.hint && live.length > 0) lines.push(c.dim('Gate CI with --fail-on eoss · ignore inline with an eol-ignore comment'));
   if (opts.catalogWarning) lines.push(c.dim(`Note: ${opts.catalogWarning}`));
   return `${lines.join('\n')}\n`;
 }

@@ -4,6 +4,8 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DiagnosticSeverity } from 'vscode-languageserver/node';
 import { CatalogUnavailableError, INVENTORY_CHANGED, INVENTORY_REQUEST, type CatalogLoad, type InventoryPayload, type loadCatalog } from '@eol-scan/core';
+import { newFolder, watcherGlobs } from '../../src/lsp/workspace.js';
+import { DEFAULT_CONFIG } from '@eol-scan/core';
 import { fixtureCatalog } from '../helpers.js';
 import { repo, startTestClient, uri, type TestClient } from './client.js';
 
@@ -25,6 +27,34 @@ function tmpCopy(name: string): string {
   return dir;
 }
 const settle = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+
+describe('watcherGlobs', () => {
+  it('covers .env, tfvars, tfstate, config.include and included GitLab files', () => {
+    const f = newFolder('file:///w', 'w', structuredClone(DEFAULT_CONFIG));
+    f.config.include = ['k8s/**/*.yaml'];
+    f.watch = ['ci/build.yml', 'ci/no-findings.yml'];
+    const g = watcherGlobs([f]);
+    for (const x of ['**/.env*', '**/*.tfvars', '**/*.tfvars.json', '**/*.tfstate', '**/k8s/**/*.yaml', '**/ci/build.yml', '**/ci/no-findings.yml']) expect(g).toContain(x);
+  });
+});
+
+describe('watcher registration', () => {
+  it('two concurrent rescans after a config.include change register one new set', async () => {
+    const dir = tmpCopy('basic');
+    const calls: string[] = [];
+    const c = await start({ rootUri: uri(dir), onCapability: async (kind) => { calls.push(kind); await settle(40); } });
+    await c.nextNotification(INVENTORY_CHANGED);
+    await settle(300);
+    const before = calls.length;
+    writeFileSync(join(dir, '.eolrc.toml'), 'include = ["k8s/**/*.yaml"]\n');
+    await Promise.all([
+      c.sendRequest('workspace/executeCommand', { command: 'eol.server.rescan' }),
+      c.sendRequest('workspace/executeCommand', { command: 'eol.server.rescan' }),
+    ]);
+    await settle(300);
+    expect(calls.slice(before)).toEqual(['register', 'unregister']);
+  });
+});
 
 describe('eol-lsp', () => {
   it('publishes diagnostics for the workspace after initialized', async () => {
@@ -153,7 +183,7 @@ describe('eol-lsp', () => {
     expect((await c.nextDiagnostics(uri(dir, '.python-version'))).length).toBeGreaterThan(0);
   });
 
-  it('merges severity overrides across didChangeConfiguration calls', async () => {
+  it('didChangeConfiguration replaces severity overrides (a removed setting falls back to .eolrc.toml)', async () => {
     const nvmrc = uri(repo('basic'), '.nvmrc');
     const py = uri(repo('basic'), '.python-version');
     const c = await start({ rootUri: uri(repo('basic')) });
@@ -163,8 +193,11 @@ describe('eol-lsp', () => {
     expect((await c.nextDiagnostics(nvmrc))[0]!.severity).toBe(DiagnosticSeverity.Hint);
     await c.nextDiagnostics(py);
     await c.sendNotification('workspace/didChangeConfiguration', { settings: { eol: { severity: { orange: 'error' } } } });
-    expect((await c.nextDiagnostics(nvmrc))[0]!.severity).toBe(DiagnosticSeverity.Hint); // red override kept
+    expect((await c.nextDiagnostics(nvmrc))[0]!.severity).toBe(DiagnosticSeverity.Error); // red override removed → config default
     expect((await c.nextDiagnostics(py))[0]!.severity).toBe(DiagnosticSeverity.Error);
+    await c.sendNotification('workspace/didChangeConfiguration', { settings: { eol: { severity: {} } } });
+    expect((await c.nextDiagnostics(nvmrc))[0]!.severity).toBe(DiagnosticSeverity.Error);
+    expect((await c.nextDiagnostics(py))[0]!.severity).not.toBe(DiagnosticSeverity.Error); // orange back to its config severity
   });
 
   it('a timed-out wait does not consume the next matching message', async () => {

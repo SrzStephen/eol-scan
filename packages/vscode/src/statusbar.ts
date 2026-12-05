@@ -2,7 +2,7 @@ import type { InventoryPayload } from '@eol-scan/core';
 import * as vscode from 'vscode';
 import type { InventoryStore } from './inventory-store.js';
 
-type Counts = { red: number; yellow: number; orange: number };
+type Counts = { red: number; yellow: number; orange: number; eoss: number };
 
 export function statusText(counts: Counts, catalog: InventoryPayload['catalog'], now: Date): { text: string; tooltip: string; background?: 'error' | 'warning' } {
   if (catalog.error) {
@@ -18,15 +18,20 @@ export function statusText(counts: Counts, catalog: InventoryPayload['catalog'],
   }
   const parts = [
     counts.red > 0 ? `$(error) ${counts.red}` : '',
+    counts.eoss > 0 ? `$(credit-card) ${counts.eoss}` : '',
     counts.yellow > 0 ? `$(warning) ${counts.yellow}` : '',
     counts.orange > 0 ? `$(info) ${counts.orange}` : '',
   ].filter(Boolean);
-  const background = counts.red > 0 ? 'error' : counts.yellow > 0 ? 'warning' : undefined;
+  const background = counts.red > 0 ? 'error' : counts.eoss > 0 || counts.yellow > 0 ? 'warning' : undefined;
   return { text: `$(shield) EOL ${parts.length > 0 ? parts.join(' ') : '✓'}`, tooltip: summary(counts), background };
 }
 
+export function countSummary(c: Counts): string {
+  return `${c.red} end of life, ${c.eoss} extended support only, ${c.yellow} ending soon, ${c.orange} active support ended`;
+}
+
 function summary(c: Counts): string {
-  return `${c.red} end of life, ${c.yellow} ending soon, ${c.orange} newer cycle available`;
+  return countSummary(c);
 }
 
 export function createStatusBar(store: InventoryStore): vscode.Disposable {

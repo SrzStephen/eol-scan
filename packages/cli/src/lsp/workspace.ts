@@ -2,7 +2,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { Diagnostic } from 'vscode-languageserver/node';
 import {
   allDetectors, ConfigError, loadConfig, scan,
-  type Catalog, type Config, type ConfigWarning, type InventoryItem, type ScanError, type Severity,
+  type Catalog, type Config, type ConfigWarning, type InventoryItem, type ReportTier, type ScanError, type Severity,
 } from '@eol-scan/core';
 import { configDiagnostics, toDiagnostics } from './diagnostics.js';
 
@@ -16,6 +16,8 @@ export interface FolderState {
   configWarnings: ConfigWarning[];
   items: InventoryItem[];
   errors: ScanError[];
+  /** Files the last scan read beyond the collected ones (GitLab includes, ...), watched even without findings. */
+  watch: string[];
   /** URIs this folder has published non-empty diagnostics for, so stale ones can be cleared. */
   published: Set<string>;
   /** Serialises rescans of one folder. */
@@ -24,7 +26,7 @@ export interface FolderState {
 }
 
 export function newFolder(uri: string, name: string, defaults: Config): FolderState {
-  return { uri, name, path: fileURLToPath(uri), config: defaults, configWarnings: [], items: [], errors: [], published: new Set(), chain: Promise.resolve() };
+  return { uri, name, path: fileURLToPath(uri), config: defaults, configWarnings: [], items: [], errors: [], watch: [], published: new Set(), chain: Promise.resolve() };
 }
 
 /** Reads the folder's own config. An invalid file is reported as a diagnostic and defaults are used instead. */
@@ -53,15 +55,16 @@ export async function scanFolder(f: FolderState, catalog: Catalog, today: string
   const r = await scan({ root: f.path, config: f.config, catalog, today });
   f.items = r.items.filter((i) => i.tier !== 'unknown' || f.config.unrecognised === 'hint');
   f.errors = r.errors;
+  f.watch = r.watch ?? [];
 }
 
-export function severitiesFor(f: FolderState, override: Partial<Record<'red' | 'yellow' | 'orange', Severity>> | undefined): Record<'red' | 'yellow' | 'orange', Severity> {
+export function severitiesFor(f: FolderState, override: Partial<Record<ReportTier, Severity>> | undefined): Record<ReportTier, Severity> {
   const t = f.config.tiers;
-  return { red: override?.red ?? t.red.severity, yellow: override?.yellow ?? t.yellow.severity, orange: override?.orange ?? t.orange.severity };
+  return { red: override?.red ?? t.red.severity, eoss: override?.eoss ?? t.eoss.severity, yellow: override?.yellow ?? t.yellow.severity, orange: override?.orange ?? t.orange.severity };
 }
 
 /** All diagnostics for a folder keyed by file URI, plus empty arrays for URIs that dropped out since the last publish. */
-export function folderDiagnostics(f: FolderState, override: Partial<Record<'red' | 'yellow' | 'orange', Severity>> | undefined): Map<string, Diagnostic[]> {
+export function folderDiagnostics(f: FolderState, override: Partial<Record<ReportTier, Severity>> | undefined): Map<string, Diagnostic[]> {
   const map = toDiagnostics(f.items, f.uri, severitiesFor(f, override), f.config.unrecognised);
   if (f.configPath !== undefined) {
     const cd = configDiagnostics(f.configError, f.configWarnings);
@@ -78,6 +81,20 @@ export function clearFolder(f: FolderState): Map<string, Diagnostic[]> {
   return map;
 }
 
-export function watcherGlobs(): string[] {
-  return [...new Set([...allDetectors.flatMap((d) => d.globs), '**/.eolrc.toml'])];
+/** Inputs that are read by detectors without being detector targets of their own. */
+const EXTRA_GLOBS = ['**/.eolrc.toml', '**/*.tfvars', '**/*.tfvars.json', '**/*.tfstate', '**/*.tfstate.backup', '**/.env*'];
+
+const anywhere = (g: string): string => (g.startsWith('**') ? g : `**/${g.replace(/^\.?\/+/, '')}`);
+
+/**
+ * Globs the client should watch: every detector glob, config and variable inputs, each folder's `config.include`
+ * globs, and files the scan read beyond the collected ones (e.g. GitLab `include:` targets, with or without findings).
+ */
+export function watcherGlobs(folders: Iterable<FolderState> = []): string[] {
+  const out = new Set<string>([...allDetectors.flatMap((d) => d.globs), ...EXTRA_GLOBS]);
+  for (const f of folders) {
+    for (const g of f.config.include) out.add(anywhere(g));
+    for (const w of f.watch) out.add(anywhere(w));
+  }
+  return [...out];
 }

@@ -1,83 +1,156 @@
-import type { Detector, Finding } from './types.js';
-import { rangeAt } from './util/position.js';
+import { hasResource, inheritsExtended, matchResource, terraformModule, type IacHit, type Parent, type Value } from '../iac/resources.js';
+import { bodyGetter, dirOf, loadDir, normalisePath, type DirModel, type Scope } from '../iac/tf-resolve.js';
 import { lowerBound } from '../ranges.js';
+import type { Range } from '../types.js';
+import type { DetectContext, Detector, Finding } from './types.js';
+import type { HclBlock, HclBody, HclExpr } from './util/hcl.js';
 
-const ATTR = /^(\s*)([A-Za-z_][\w-]*)\s*=\s*"([^"\n]*)"/;
+/** Module arguments that are not inputs. */
+const META = new Set(['source', 'version', 'count', 'for_each', 'providers', 'depends_on']);
+const MAX_MODULE_DEPTH = 3;
 
-interface Attr { value: string; start: number; end: number }
+const same = (a: Range, b: Range): boolean =>
+  a.start.line === b.start.line && a.start.character === b.start.character && a.end.line === b.end.line && a.end.character === b.end.character;
 
-/** Counts brace depth change of a line, ignoring braces in strings and trailing comments. */
-function depthDelta(line: string): number {
-  let d = 0;
-  let inStr = false;
-  for (let i = 0; i < line.length; i++) {
-    const c = line[i]!;
-    if (inStr) { if (c === '\\') i++; else if (c === '"') inStr = false; continue; }
-    if (c === '"') inStr = true;
-    else if (c === '#' || (c === '/' && line[i + 1] === '/')) break;
-    else if (c === '{') d++;
-    else if (c === '}') d--;
+/** Location of the attribute expression an attribute path ends at, for anchoring. */
+function exprAt(body: HclBody, path: string): HclExpr | undefined {
+  const segs = path.split('.');
+  let b: HclBody | undefined = body;
+  for (const s of segs) {
+    const a = b.attrs.get(s);
+    if (a) return a;
+    b = b.blocks.find((x) => x.type === s)?.body;
+    if (!b) return undefined;
   }
-  return d;
+  return undefined;
+}
+
+function finding(hit: IacHit, anchorFile: string, anchorExpr: HclExpr | undefined, context: string): Finding | undefined {
+  const raw: Value = hit.raw;
+  if (!raw.range || !raw.file) return undefined;
+  const f: Finding = {
+    detector: 'terraform', ecosystem: 'runtime', name: hit.product, product: hit.product, version: hit.version,
+    rawVersion: raw.text, source: 'iac', file: raw.file, range: raw.range, context,
+  };
+  if (anchorExpr && (raw.file !== anchorFile || !same(raw.range, anchorExpr.range))) f.anchor = { file: anchorFile, range: anchorExpr.range };
+  if (hit.extendedSupport) f.extendedSupport = hit.extendedSupport;
+  if (hit.extendedSupportReason) f.extendedSupportReason = hit.extendedSupportReason;
+  return f;
+}
+
+const via = (v: Value): string => (v.via ? ` (${v.via})` : '');
+
+const CLUSTER_REF = /^azurerm_kubernetes_cluster\.([A-Za-z_][\w-]*)(?:\[[^\]]*\])?\.id$/;
+
+/** The cluster a standalone node pool points at, when it is a resource in the same module directory. */
+function clusterParent(block: HclBlock, scope: Scope): Parent | undefined {
+  const ref = block.body.attrs.get('kubernetes_cluster_id')?.text.trim();
+  const name = ref && CLUSTER_REF.exec(ref)?.[1];
+  if (!name) return undefined;
+  for (const f of scope.model.files) {
+    for (const b of f.body.blocks) {
+      if (b.type === 'resource' && b.labels[0] === 'azurerm_kubernetes_cluster' && b.labels[1] === name) {
+        return { type: 'azurerm_kubernetes_cluster', get: bodyGetter(b.body, f.path, scope), label: `azurerm_kubernetes_cluster.${name}` };
+      }
+    }
+  }
+  return undefined;
+}
+
+function resourceFindings(block: HclBlock, file: string, scope: Scope, ctxPrefix: string, onlyFromOutside?: string): Finding[] {
+  const [type, name] = block.labels;
+  if (!type || !hasResource('terraform', type)) return [];
+  const out: Finding[] = [];
+  for (const hit of matchResource('terraform', type, bodyGetter(block.body, file, scope), inheritsExtended('terraform', type) ? clusterParent(block, scope) : undefined)) {
+    if (onlyFromOutside !== undefined && hit.raw.file !== undefined && dirOf(hit.raw.file) === onlyFromOutside) continue;
+    const f = finding(hit, file, exprAt(block.body, hit.attrPath), `${ctxPrefix}${type}.${name} ${hit.attrPath} ${hit.raw.text}${via(hit.raw)}`);
+    if (f) out.push(f);
+  }
+  return out;
+}
+
+function moduleFindings(block: HclBlock, file: string, scope: Scope, ctx: DetectContext, depth: number, seen: Set<string>): Finding[] {
+  const src = block.body.attrs.get('source');
+  if (src?.kind !== 'string' || typeof src.value !== 'string') return [];
+  const source = src.value;
+  const name = block.labels[0] ?? '?';
+  const known = terraformModule(source);
+  if (known) {
+    const used = new Map<string, string>();
+    const own = bodyGetter(block.body, file, scope);
+    const get = (path: string): Value | Value[] | undefined => {
+      const [head, ...rest] = path.split('.');
+      for (const input of known.inputs[head!] ?? []) {
+        if (!block.body.attrs.has(input)) continue;
+        used.set(head!, input);
+        return own([input, ...rest].join('.'));
+      }
+      return undefined;
+    };
+    const out: Finding[] = [];
+    for (const hit of matchResource('terraform', known.type, get)) {
+      const head = hit.attrPath.split('.')[0]!;
+      const input = used.get(head) ?? head;
+      const f = finding(hit, file, block.body.attrs.get(input), `${file} module.${name} (${known.source}) ${input} ${hit.raw.text}${via(hit.raw)}`);
+      if (f) out.push(f);
+    }
+    return out;
+  }
+  if (!source.startsWith('./') && !source.startsWith('../')) return [];
+  if (depth >= MAX_MODULE_DEPTH) return [];
+  const childDir = normalisePath(`${dirOf(file)}/${source}`);
+  if (childDir === undefined || seen.has(childDir)) return [];
+  const child = loadDir(childDir, ctx);
+  const inputs = new Map<string, { loc: { expr: HclExpr; file: string }; scope: Scope }>();
+  for (const [k, e] of block.body.attrs) if (!META.has(k)) inputs.set(k, { loc: { expr: e, file }, scope });
+  const childScope: Scope = { model: child, inputs };
+  const out: Finding[] = [];
+  const nextSeen = new Set([...seen, childDir]);
+  for (const f of child.files) {
+    for (const b of f.body.blocks) {
+      if (b.type === 'resource') out.push(...resourceFindings(b, f.path, childScope, `${file} module.${name} → `, childDir));
+      else if (b.type === 'module') {
+        out.push(...moduleFindings(b, f.path, childScope, ctx, depth + 1, nextSeen).filter((x) => dirOf(x.file) !== childDir));
+      }
+    }
+  }
+  return out;
+}
+
+function fileFindings(path: string, model: DirModel, ctx: DetectContext): Finding[] {
+  const tf = model.files.find((f) => f.path === path);
+  if (!tf) return [];
+  const scope: Scope = { model };
+  const out: Finding[] = [];
+  for (const b of tf.body.blocks) {
+    if (b.type === 'terraform') {
+      const rv = b.body.attrs.get('required_version');
+      if (rv?.kind === 'string' && typeof rv.value === 'string') {
+        const product = model.opentofu ? 'opentofu' : 'terraform';
+        const f: Finding = {
+          detector: 'terraform', ecosystem: 'runtime', name: product, product, rawVersion: rv.value, source: 'range',
+          file: path, range: rv.range, context: `${path} required_version ${rv.value}`,
+        };
+        const v = lowerBound(rv.value, 'ruby');
+        if (v !== undefined) f.version = v;
+        out.push(f);
+      }
+    } else if (b.type === 'resource') {
+      out.push(...resourceFindings(b, path, scope, `${path} `));
+    } else if (b.type === 'module') {
+      out.push(...moduleFindings(b, path, scope, ctx, 0, new Set([model.dir])));
+    }
+  }
+  const line = (f: Finding): number => (f.anchor?.file === path ? f.anchor.range.start.line : f.file === path ? f.range.start.line : 0);
+  return out.sort((a, b) => line(a) - line(b));
 }
 
 export const terraformDetectors: Detector[] = [{
-  id: 'terraform', globs: ['**/*.tf'], examples: ['main.tf', 'infra/network.tf'],
-  detect(file) {
-    const out: Finding[] = [];
-    const push = (product: string, a: Attr, source: 'range' | 'iac', what: string, version: string | undefined): void => {
-      const f: Finding = {
-        detector: 'terraform', ecosystem: 'runtime', name: product, product, rawVersion: a.value, source,
-        file: file.path, range: rangeAt(file.text, a.start, a.end), context: `${file.path} ${what} ${a.value}`,
-      };
-      if (version !== undefined) f.version = version;
-      out.push(f);
-    };
-    let depth = 0;
-    let block: { kind: string; type: string; attrs: Map<string, Attr> } | undefined;
-    let offset = 0;
-    for (const line of file.text.split('\n')) {
-      const base = offset;
-      offset += line.length + 1;
-      if (depth === 0) {
-        const m = /^\s*(?:(terraform)|resource\s+"([^"]+)"\s+"[^"]*")\s*\{/.exec(line);
-        if (m) block = { kind: m[1] ? 'terraform' : 'resource', type: m[2] ?? '', attrs: new Map() };
-      } else if (depth === 1 && block) {
-        const m = ATTR.exec(line);
-        if (m && !m[3]!.includes('${') && !m[3]!.includes('%{')) {
-          const start = base + m[0].length - m[3]!.length - 1;
-          block.attrs.set(m[2]!, { value: m[3]!, start, end: start + m[3]!.length });
-        }
-      }
-      depth += depthDelta(line);
-      if (depth <= 0) {
-        depth = 0;
-        if (block) { flush(block); block = undefined; }
-      }
-    }
-    function flush(b: { kind: string; type: string; attrs: Map<string, Attr> }): void {
-      const a = b.attrs;
-      if (b.kind === 'terraform') {
-        const rv = a.get('required_version');
-        if (rv) push('terraform', rv, 'range', 'required_version', lowerBound(rv.value, 'ruby'));
-      } else if (b.type === 'aws_lambda_function') {
-        const rt = a.get('runtime');
-        if (rt) push('aws-lambda', rt, 'iac', 'runtime', rt.value);
-      } else if (b.type === 'aws_db_instance' || b.type === 'aws_rds_cluster') {
-        const engine = a.get('engine')?.value;
-        const ev = a.get('engine_version');
-        const product = engine === 'postgres' ? 'amazon-rds-postgresql' : engine === 'mysql' ? 'amazon-rds-mysql' : undefined;
-        if (product && ev && /^\d/.test(ev.value)) {
-          // MySQL cycles are major.minor; PostgreSQL versions are kept as written.
-          const version = product === 'amazon-rds-mysql' ? ev.value.split('.').slice(0, 2).join('.') : ev.value;
-          push(product, ev, 'iac', `${b.type} engine_version`, version);
-        }
-      } else if (b.type === 'aws_eks_cluster') {
-        const v = a.get('version');
-        if (v && /^\d/.test(v.value)) push('amazon-eks', v, 'iac', 'version', v.value);
-      }
-    }
-    out.sort((x, y) => x.range.start.line - y.range.start.line);
-    return out;
+  id: 'terraform',
+  globs: ['**/*.tf', '**/*.tf.json', '**/*.tofu'],
+  examples: ['main.tf', 'infra/network.tf', 'main.tf.json', 'main.tofu'],
+  detect(file, ctx) {
+    const model = loadDir(dirOf(file.path), ctx, file);
+    return fileFindings(file.path, model, ctx);
   },
 }];

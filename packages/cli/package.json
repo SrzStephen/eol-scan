@@ -2,7 +2,7 @@
   "name": "eol-scan",
   "description": "Find end-of-life runtimes, container images and tooling in your repository, using endoflife.date data.",
   "keywords": ["end-of-life", "eol", "endoflife.date", "cli", "lsp", "security", "docker", "pre-commit", "sarif"],
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "MIT",
   "repository": {
     "type": "git",
